@@ -1,29 +1,29 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 import { Inter_Tight } from "next/font/google";
 import { site } from "@/content/site";
-
-/** One grotesk for everything, from body copy to poster-sized headlines; Geist Mono keeps the technical details. */
+/** Geist sets the light, editorial pages; Inter Tight still sets the journey, whose poster-sized name is fitted to it. */
 const display = Inter_Tight({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Carlos Mata",
   description:
-    "Software, data, and a little curiosity. Explore the work of Carlos Mata, Software & Data Engineer in Madrid.",
+    "Carlos Mata, creative director and software engineer in Madrid. Selected work in web, product and AI film.",
   icons: {
     icon: "/carlos_logo.svg",
   },
   openGraph: {
     title: site.name,
-    description: "Software, data, and a little curiosity.",
+    description: "Creative director and software engineer in Madrid.",
     type: "website",
   },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={`${display.variable} ${GeistSans.variable} ${GeistMono.variable}`}>
       <body>{children}</body>
     </html>
   );

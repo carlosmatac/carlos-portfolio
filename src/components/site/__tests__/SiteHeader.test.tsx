@@ -31,7 +31,7 @@ describe("Site header", () => {
     const list = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(list.hidden).toBe(false);
     const stations = within(list).getAllByRole("link");
-    expect(stations.map(link => link.getAttribute("href"))).toEqual(["/#earth", "/#st-louis", "/#granada", "/#brno", "/#munich", "/#madrid", "/next-station"]);
+    expect(stations.map(link => link.getAttribute("href"))).toEqual(["/journey#earth", "/journey#st-louis", "/journey#granada", "/journey#brno", "/journey#munich", "/journey#madrid", "/next-station"]);
     fireEvent.click(stations[2]);
     expect(list.hidden).toBe(true);
     fireEvent.click(toggle);
@@ -44,6 +44,7 @@ describe("Site header", () => {
   });
 
   it("marks the station the journey announces, and the current page", () => {
+    navigation.pathname = "/journey";
     const { rerender } = render(<SiteHeader />);
     act(() => { window.dispatchEvent(new CustomEvent("journey:stop", { detail: "granada" })); });
     fireEvent.click(screen.getByRole("button", { name: "Journey" }));
