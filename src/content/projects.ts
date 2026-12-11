@@ -536,3 +536,8 @@ export const projects: CaseStudy[] = [
     gallery: [],
   },
 ];
+
+/** Projects with real imagery: the rows of the home page and the top of /work. */
+export const selectedProjects = projects.filter(project => project.media);
+/** Earlier engineering projects, listed as plain rows under "Archive". */
+export const archiveProjects = projects.filter(project => !project.media);
