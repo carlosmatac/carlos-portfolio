@@ -140,8 +140,10 @@
 .edx[data-phase="3"] .edx-caret { display: none; }
 .edx[data-v="a"] .edx-msgs { transition: left 1.15s var(--edx-spring), top 1.15s var(--edx-spring), transform 1.15s var(--edx-spring); }
 .edx[data-v="a"][data-phase="3"] .edx-msgs { left: var(--ed-gutter); top: 46%; transform: translate(0, -50%) scale(.58); }
-.edx[data-v="a"] .edx-figure { transform: translateY(80px) scale(.93); filter: blur(16px); transition: opacity .9s .25s, transform 1.3s .25s var(--edx-spring), filter 1s .25s; }
-.edx[data-v="a"][data-phase="3"] .edx-figure { transform: none; filter: none; }
+/* While the pill talks, the page waits behind it as a soft wash of colour. */
+.edx[data-v="a"] .edx-figure { opacity: .6; transform: translateY(30px) scale(1.25); filter: blur(70px) saturate(1.5); transition: opacity 1s .15s, transform 1.4s .15s var(--edx-spring), filter 1.2s .15s; animation: edx-wash 1.6s both; }
+@keyframes edx-wash { from { opacity: 0; } }
+.edx[data-v="a"][data-phase="3"] .edx-figure { opacity: 1; transform: none; filter: none; }
 .edx[data-v="a"] .edx-nav { transform: translateY(-18px); }
 .edx[data-v="a"] .edx-loc { transform: translateY(14px); transition-delay: .55s; }
 
