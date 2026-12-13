@@ -3,7 +3,7 @@ import EditorialFooter from "@/components/editorial/EditorialFooter";
 import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
 import HeroIntro from "@/components/editorial/HeroIntro";
 import EditorialNav from "@/components/editorial/EditorialNav";
-import ProjectCards from "@/components/editorial/ProjectCards";
+import ProjectSplit from "@/components/editorial/ProjectSplit";
 import { selectedProjects } from "@/content/projects";
 import { site } from "@/content/site";
 import { career } from "@/content/timeline";
@@ -24,7 +24,7 @@ export default function HomePage() {
       <section className="ink-host" aria-labelledby="work-title">
         <Ink className="ink-start"><Hand>start here</Hand><Stroke shape="arrow" /></Ink>
         <h2 className="ed-section-label ed-caps" id="work-title" style={{ margin: 0, fontWeight: 400 }}>Recent work</h2>
-        <ProjectCards projects={selectedProjects} switcher />
+        <ProjectSplit projects={selectedProjects} />
       </section>
 
       <section className="ed-about" id="about" aria-labelledby="about-title">
@@ -34,7 +34,12 @@ export default function HomePage() {
           <p>{site.bio}</p>
           <ul className="ed-career">
             {career.map(item => (
-              <li key={item.place}><span className="ed-caps">{item.when}</span><strong>{item.role}</strong><span>{item.place}</span><span>{item.note}</span></li>
+              <li key={item.place}>
+                <span className="ed-caps">{item.when}</span>
+                <span><strong>{item.role}</strong><em>{item.place}</em></span>
+                <span className="ed-career-note">{item.note}</span>
+                {item.current && <Ink className="ink-current"><Hand>currently here</Hand><Stroke shape="arrow" /></Ink>}
+              </li>
             ))}
           </ul>
         </div>

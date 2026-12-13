@@ -1,6 +1,6 @@
 export const timeline = [
     {
-        year: "Feb 2026—Present",
+        year: "Feb—Sep 2026",
         event: "Co-founder, Aksum",
         role: "Internal knowledge platform",
         href: "https://www.aksum.ai/",
@@ -37,9 +37,9 @@ export const timeline = [
     },
 ];
 
-/** The about section of the light pages: only what I do now and where I come from. */
+/** The about section of the light pages, newest first: only what I do now and where I come from. */
 export const career = [
-    { role: "Co-founder", place: "Aksum", when: "Feb 2026 — Present", note: "Internal knowledge platform", href: "https://www.aksum.ai/" },
-    { role: "Data Engineer", place: "NFQ", when: "Mar 2026 — Present", note: "Madrid" },
+    { role: "Data Engineer", place: "NFQ", when: "Mar 2026 — Present", note: "Madrid", current: true },
+    { role: "Co-founder", place: "Aksum", when: "Feb — Sep 2026", note: "Internal knowledge platform" },
     { role: "Software Engineer", place: "HAT.tec", when: "2024 — Feb 2026", note: "Munich, Germany" },
 ];
