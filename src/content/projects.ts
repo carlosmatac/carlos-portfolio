@@ -9,7 +9,19 @@ export type ShowcaseImage = { src: string; alt: string; caption: string; width: 
 /** A short silent film taken from the live site. `tall` ones are portrait and sit two to a row. */
 export type ShowcaseFilm = { src: string; poster: string; alt: string; caption: string; tall?: boolean };
 
+/** One tile on a project page. `live` ones are rebuilt in code from the project's own site; `scroll` ones show the real page inside a device. */
+export type Piece = { caption: string; chapter: 0 | 1 | 2 | 3; size?: "full" | "half" } & (
+  | { kind: "live"; id: string }
+  | { kind: "film"; src: string; poster: string; alt: string }
+  | { kind: "image"; src: string; alt: string }
+  | { kind: "scroll"; device: "desktop" | "phone"; src: string; alt: string; seconds?: number }
+  | { kind: "palette"; colors: [name: string, hex: string][] }
+);
+
 export type ProjectShowcase = {
+  /** Background of the tiles on the project page. */
+  tint?: string;
+  pieces?: Piece[];
   films?: ShowcaseFilm[];
   diagram?: "aksum" | "zhivel" | "imagery" | "lineboil";
   facts?: { value: string; label: string }[];
@@ -40,7 +52,7 @@ export type CaseStudy = {
   featured?: boolean;
   media?: ProjectMedia;
   /** The card on the home page: a looping film (or a still) with the project's own headline set over it, like its hero. */
-  cover?: { video?: string; poster: string; headline: string[] };
+  cover?: { video?: string; poster: string; wide?: string; headline: string[] };
   palette?: ProjectPalette;
   showcase?: ProjectShowcase;
 
@@ -67,11 +79,20 @@ export const projects: CaseStudy[] = [
     status: "Shipped",
     duration: "Feb — Sep 2026",
     featured: true,
-    cover: { poster: "/images/work/aksum/cover.webp", headline: ["What your organisation", "knows, finally put to work."] },
+    cover: { poster: "/images/work/aksum/cover.webp", wide: "/images/work/aksum/port.webp", headline: ["What your organisation", "knows, finally put to work."] },
     media: { kind: "image", src: "/images/work/aksum/hero.webp", alt: "The aksum.ai home page: “What your organisation knows, finally put to work” over a painted port that dissolves into small squares", width: 1440, height: 900 },
     showcase: {
-      films: [
-        { src: "/videos/aksum-product.mp4", poster: "/images/work/aksum/product.webp", alt: "Silent video of the Aksum platform: an interview is uploaded, the relationship map is explored, the assistant prepares a meeting citing its sources and a report is generated", caption: "The platform in 30 seconds, with sample data" },
+      tint: "#e9e6dc",
+      pieces: [
+        { kind: "live", id: "aksum-hero", chapter: 0, caption: "The home page, rebuilt here: the painted port breaks into squares at its lower edge and wherever the cursor passes" },
+        { kind: "live", id: "aksum-logo", chapter: 0, caption: "The wordmark collapses into a single square, buds a few neighbours and writes the name again" },
+        { kind: "live", id: "aksum-map", chapter: 1, caption: "The map, drawn entirely in code: an interview goes in, people, companies and topics come out, and a question lights the path to its answer" },
+        { kind: "live", id: "aksum-pillars", chapter: 1, caption: "Capture, prepare, activate: the same isometric kit draws the three capabilities" },
+        { kind: "live", id: "aksum-button", chapter: 2, size: "half", caption: "Buttons fill with squares on hover" },
+        { kind: "palette", chapter: 2, size: "half", caption: "Paper, highland green and ochre", colors: [["Paper", "#F3F2EE"], ["Band", "#E9E6DC"], ["Green", "#1E5A45"], ["Deep", "#0F2A24"], ["Ochre", "#EDBE72"], ["Ink", "#151513"]] },
+        { kind: "live", id: "aksum-type", chapter: 2, size: "half", caption: "A serif for what matters, a mono for the labels" },
+        { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/aksum/scroll-phone.webp", alt: "aksum.ai scrolled on a phone", caption: "The whole page on a phone", seconds: 44 },
+        { kind: "scroll", device: "desktop", chapter: 3, src: "/images/work/aksum/scroll-desktop.webp", alt: "aksum.ai scrolled from top to bottom on a desktop", caption: "aksum.ai from top to bottom", seconds: 30 },
       ],
       diagram: "aksum",
       gallery: [
@@ -172,6 +193,16 @@ export const projects: CaseStudy[] = [
     cover: { video: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", headline: ["Arquitectura que", "nace del lugar."] },
     media: { kind: "image", src: "/images/work/andres-mata-arquitectura/hero.webp", alt: "The studio's home page: the sentence “Arquitectura que nace del lugar.” split in two by a film", width: 1440, height: 900 },
     showcase: {
+      tint: "#ece7df",
+      pieces: [
+        { kind: "film", chapter: 0, src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch", caption: "The film on the home page" },
+        { kind: "scroll", device: "desktop", chapter: 0, src: "/images/work/andres-mata-arquitectura/scroll-desktop.webp", alt: "The studio's website scrolled from top to bottom on a desktop", caption: "The site from top to bottom, composed as a drawing sheet", seconds: 36 },
+        { kind: "image", chapter: 1, size: "half", src: "/images/work/andres-mata-arquitectura/before.webp", alt: "A project photograph as the studio had it", caption: "Before" },
+        { kind: "image", chapter: 1, size: "half", src: "/images/work/andres-mata-arquitectura/after.webp", alt: "The same project photograph, redone", caption: "After: the project images redone" },
+        { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/andres-mata-arquitectura/scroll-phone.webp", alt: "The studio's website scrolled on a phone", caption: "The whole site on a phone", seconds: 50 },
+        { kind: "palette", chapter: 2, size: "half", caption: "Lime wash, stone, slate and almagra red", colors: [["Cal", "#F8F6F1"], ["Piedra", "#B9AD99"], ["Almagra", "#B8441C"], ["Almagra claro", "#E27A4A"], ["Pizarra", "#1A1917"]] },
+        { kind: "image", chapter: 3, src: "/images/work/andres-mata-arquitectura/footer.webp", alt: "The footer of the site with a hand-drawn sketch of a house and two figures", caption: "A hand-drawn footer" },
+      ],
       films: [
         { src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch, a house made of sheets", caption: "The film on the home page" },
       ],
@@ -288,6 +319,16 @@ export const projects: CaseStudy[] = [
     cover: { video: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", headline: ["Made to be", "noticed."] },
     media: { kind: "image", src: "/images/work/algoreto/hero.webp", alt: "The algoreto.com home page: a film of a man walking through a subway station, the words of what the studio does and “Made to be noticed.”", width: 1440, height: 900 },
     showcase: {
+      tint: "#0b1a10",
+      pieces: [
+        { kind: "film", chapter: 0, src: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", alt: "The film on the algoreto.com home page: a man in a grey overcoat, sunglasses and lime headphones walks through a city", caption: "The film that opens the home page" },
+        { kind: "scroll", device: "desktop", chapter: 0, src: "/images/work/algoreto/scroll-desktop.webp", alt: "algoreto.com scrolled from top to bottom on a desktop", caption: "algoreto.com from top to bottom", seconds: 34 },
+        { kind: "film", chapter: 1, size: "half", src: "/videos/carlos-mata.mp4", poster: "/images/work/algoreto/carlos-mata.webp", alt: "Animated portrait of Carlos Mata from the studio section", caption: "Carlos Mata, creative director" },
+        { kind: "film", chapter: 1, size: "half", src: "/videos/buenaventura-porcel.mp4", poster: "/images/work/algoreto/buenaventura-porcel.webp", alt: "Animated portrait of Buenaventura Porcel from the studio section", caption: "Buenaventura Porcel, strategy" },
+        { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/algoreto/scroll-phone.webp", alt: "algoreto.com scrolled on a phone", caption: "The whole site on a phone", seconds: 46 },
+        { kind: "palette", chapter: 2, size: "half", caption: "Forest, lime and paper", colors: [["Ink", "#020D06"], ["Stage", "#06180D"], ["Forest", "#032611"], ["Lime", "#C3FB2C"], ["Sage", "#DCE8D5"], ["Paper", "#F7F8F2"]] },
+        { kind: "film", chapter: 3, src: "/videos/algoreto-footer.mp4", poster: "/images/work/algoreto/footer.webp", alt: "The lime scene that closes every page of algoreto.com", caption: "The scene that closes every page" },
+      ],
       films: [
         { src: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", alt: "The film on the algoreto.com home page: a man in a grey overcoat, sunglasses and lime headphones walks through a city at rush hour", caption: "The film that opens algoreto.com" },
         { src: "/videos/carlos-mata.mp4", poster: "/images/work/algoreto/carlos-mata.webp", alt: "Animated portrait of Carlos Mata from the studio section", caption: "Carlos Mata, creative director", tall: true },

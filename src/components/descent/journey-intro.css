@@ -1,0 +1,15 @@
+/* The way into the journey: the home page's typing pill, in black. */
+.ji { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: #050506; color: #fff; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; transition: opacity .8s ease, visibility 0s .8s; }
+.ji[data-phase="typing"] { cursor: pointer; }
+.ji[data-phase="leaving"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.ji-pill { margin: 0; min-width: 2.2em; min-height: 2.2em; max-width: 21em; padding: .5em .85em; border-radius: 1.2em; background: #1b1b1d; font-size: clamp(20px, 2.3vw, 34px); line-height: 1.2; letter-spacing: -.02em; animation: ji-pop .75s cubic-bezier(.3, 1.5, .5, 1) both; }
+.ji-pill[data-empty="true"] { padding-inline: .7em; }
+.ji-pill i { display: inline-block; width: .07em; height: .95em; margin-left: .08em; vertical-align: -.12em; border-radius: 1px; background: currentColor; animation: ji-blink .9s steps(1) infinite; }
+.ji-button { appearance: none; border: 0; cursor: pointer; padding: .62em 1.15em; border-radius: 999px; background: #fff; color: #050506; font: inherit; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.02em; animation: ji-pop .7s cubic-bezier(.3, 1.5, .5, 1) both; transition: transform .25s, background .25s; }
+.ji-button:hover { transform: scale(1.05); }
+.ji-button:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
+.ji-button span { display: inline-block; margin-left: .2em; transition: transform .25s; }
+.ji-button:hover span { transform: translateX(.2em); }
+@keyframes ji-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes ji-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ji-pill, .ji-button { animation: none; } .ji { transition: none; } }

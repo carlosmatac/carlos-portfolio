@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import EditorialFooter from "@/components/editorial/EditorialFooter";
 import EditorialNav from "@/components/editorial/EditorialNav";
 import Film from "@/components/editorial/Film";
+import PieceTile from "@/components/editorial/pieces/Pieces";
 import { selectedProjects as projects } from "@/content/projects";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -86,6 +87,11 @@ export default async function CaseStudyPage({ params }: Props) {
               ))}
               {index === chapters.length - 1 && <ul className="ed-tags ed-caps">{project.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>}
             </div>
+            {showcase?.pieces ? (
+              <div className="cs-pieces" style={showcase.tint ? { ["--tint" as string]: showcase.tint } : undefined}>
+                {showcase.pieces.filter(piece => piece.chapter === index).map(piece => <PieceTile key={piece.caption} piece={piece} />)}
+              </div>
+            ) : (
             <div className="cs-visuals">
               {units.slice(index * share, (index + 1) * share).flat().map(visual => (
                 <figure key={visual.src} data-tall={visual.tall || undefined}>
@@ -96,6 +102,7 @@ export default async function CaseStudyPage({ params }: Props) {
                 </figure>
               ))}
             </div>
+            )}
           </section>
         ))}
 

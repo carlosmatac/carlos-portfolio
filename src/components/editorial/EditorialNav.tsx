@@ -8,7 +8,7 @@ export default function EditorialNav({ overlay = false }: { overlay?: boolean })
       <Link href="/">{site.name}</Link>
       <nav className="ed-nav-links" aria-label="Main">
         <Link href="/work">Work</Link>
-        <Link className="ed-nav-extra" href="/#about">About</Link>
+        <Link className="ed-nav-extra" href="/about">About</Link>
         <Link href="/#contact">Contact</Link>
         <Link className="ed-pill ed-nav-journey ed-caps" href="/journey">Journey</Link>
       </nav>

@@ -17,7 +17,7 @@ export default function HomePage() {
         <p className="ed-intro-statement">{site.manifesto}</p>
         <div className="ed-intro-side">
           <p>{site.bio}</p>
-          <Link className="ed-button ed-caps" href="#about">About me</Link>
+          <Link className="ed-button ed-caps" href="/about">About me</Link>
         </div>
       </section>
 
@@ -42,6 +42,7 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
+          <Link className="ed-button ed-caps ed-about-more" href="/about">See more about me →</Link>
         </div>
       </section>
 
