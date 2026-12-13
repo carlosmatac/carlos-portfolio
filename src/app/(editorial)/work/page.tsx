@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import EditorialFooter from "@/components/editorial/EditorialFooter";
 import EditorialNav from "@/components/editorial/EditorialNav";
-import ProjectSplit from "@/components/editorial/ProjectSplit";
+import ProjectGrid from "@/components/editorial/ProjectGrid";
 import { selectedProjects } from "@/content/projects";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export default function WorkPage() {
         <p className="ed-meta ed-caps"><span>{selectedProjects.length} projects</span><span>Web · Brand · Product</span></p>
       </div>
       <section aria-label="Selected projects">
-        <ProjectSplit projects={selectedProjects} />
+        <ProjectGrid projects={selectedProjects} />
       </section>
       <div style={{ height: "clamp(72px, 8.3vw, 120px)" }} />
       <EditorialFooter />

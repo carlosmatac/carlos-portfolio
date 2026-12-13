@@ -3,7 +3,7 @@ import EditorialFooter from "@/components/editorial/EditorialFooter";
 import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
 import HeroIntro from "@/components/editorial/HeroIntro";
 import EditorialNav from "@/components/editorial/EditorialNav";
-import ProjectSplit from "@/components/editorial/ProjectSplit";
+import ProjectGrid from "@/components/editorial/ProjectGrid";
 import { selectedProjects } from "@/content/projects";
 import { site } from "@/content/site";
 import { career } from "@/content/timeline";
@@ -24,7 +24,7 @@ export default function HomePage() {
       <section className="ink-host" aria-labelledby="work-title">
         <Ink className="ink-start"><Hand>start here</Hand><Stroke shape="arrow" /></Ink>
         <h2 className="ed-section-label ed-caps" id="work-title" style={{ margin: 0, fontWeight: 400 }}>Recent work</h2>
-        <ProjectSplit projects={selectedProjects} />
+        <ProjectGrid projects={selectedProjects} />
       </section>
 
       <section className="ed-about" id="about" aria-labelledby="about-title">

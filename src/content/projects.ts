@@ -6,7 +6,11 @@ export type ProjectPalette = readonly [string, string, string];
 export type ShowcaseImage = { src: string; alt: string; caption: string; width: number; height: number };
 
 /** Extra material for the largest projects: a diagram, key figures, a gallery and a before/after. */
+/** A short silent film taken from the live site. `tall` ones are portrait and sit two to a row. */
+export type ShowcaseFilm = { src: string; poster: string; alt: string; caption: string; tall?: boolean };
+
 export type ProjectShowcase = {
+  films?: ShowcaseFilm[];
   diagram?: "aksum" | "zhivel" | "imagery" | "lineboil";
   facts?: { value: string; label: string }[];
   gallery?: ShowcaseImage[];
@@ -63,9 +67,12 @@ export const projects: CaseStudy[] = [
     status: "Shipped",
     duration: "Feb — Sep 2026",
     featured: true,
-    cover: { poster: "/images/work/aksum/hero.webp", headline: ["What your organisation knows,", "finally put to work."] },
+    cover: { poster: "/images/work/aksum/cover.webp", headline: ["What your organisation", "knows, finally put to work."] },
     media: { kind: "image", src: "/images/work/aksum/hero.webp", alt: "The aksum.ai home page: “What your organisation knows, finally put to work” over a painted port that dissolves into small squares", width: 1440, height: 900 },
     showcase: {
+      films: [
+        { src: "/videos/aksum-product.mp4", poster: "/images/work/aksum/product.webp", alt: "Silent video of the Aksum platform: an interview is uploaded, the relationship map is explored, the assistant prepares a meeting citing its sources and a report is generated", caption: "The platform in 30 seconds, with sample data" },
+      ],
       diagram: "aksum",
       gallery: [
         { src: "/images/work/aksum/capabilities.webp", alt: "The capabilities section of aksum.ai: capture, prepare and activate, each drawn as an isometric object", caption: "From knowledge to action: capture, prepare, activate", width: 1440, height: 900 },
@@ -165,6 +172,9 @@ export const projects: CaseStudy[] = [
     cover: { video: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", headline: ["Arquitectura que", "nace del lugar."] },
     media: { kind: "image", src: "/images/work/andres-mata-arquitectura/hero.webp", alt: "The studio's home page: the sentence “Arquitectura que nace del lugar.” split in two by a film", width: 1440, height: 900 },
     showcase: {
+      films: [
+        { src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch, a house made of sheets", caption: "The film on the home page" },
+      ],
       facts: [
         { value: "1993", label: "the studio's first year" },
         { value: "35", label: "projects in the index" },
@@ -218,7 +228,7 @@ export const projects: CaseStudy[] = [
     role: "Design & development",
     status: "Shipped",
     featured: true,
-    cover: { poster: "/images/work/diego-prados/portada.webp", headline: ["Diego Prados"] },
+    cover: { poster: "/images/work/diego-prados/cover.webp", headline: ["Diego Prados"] },
     media: { kind: "image", src: "/images/work/diego-prados/portada.webp", alt: "Diego, drawn in pencil, lifts a black panel with his name; beside him, another drawing of him with his arms crossed, on light marble", width: 1800, height: 1200 },
     showcase: {
       diagram: "lineboil",
@@ -278,6 +288,12 @@ export const projects: CaseStudy[] = [
     cover: { video: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", headline: ["Made to be", "noticed."] },
     media: { kind: "image", src: "/images/work/algoreto/hero.webp", alt: "The algoreto.com home page: a film of a man walking through a subway station, the words of what the studio does and “Made to be noticed.”", width: 1440, height: 900 },
     showcase: {
+      films: [
+        { src: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", alt: "The film on the algoreto.com home page: a man in a grey overcoat, sunglasses and lime headphones walks through a city at rush hour", caption: "The film that opens algoreto.com" },
+        { src: "/videos/carlos-mata.mp4", poster: "/images/work/algoreto/carlos-mata.webp", alt: "Animated portrait of Carlos Mata from the studio section", caption: "Carlos Mata, creative director", tall: true },
+        { src: "/videos/buenaventura-porcel.mp4", poster: "/images/work/algoreto/buenaventura-porcel.webp", alt: "Animated portrait of Buenaventura Porcel from the studio section", caption: "Buenaventura Porcel, technical director", tall: true },
+        { src: "/videos/algoreto-footer.mp4", poster: "/images/work/algoreto/footer.webp", alt: "The lime scene that closes every page of algoreto.com", caption: "The scene that closes every page" },
+      ],
       facts: [
         { value: "2", label: "people: whoever has the idea draws it, codes it and animates it" },
         { value: "0", label: "middlemen: you always talk to the people doing the work" },
