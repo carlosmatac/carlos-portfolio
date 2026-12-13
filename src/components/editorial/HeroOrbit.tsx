@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// DEMO: photoreal orbit (generated video, every frame a keyframe) scrubbed by
-// the pointer. Loaded from the generator's CDN; host it in /public before shipping.
+// Photoreal orbit (generated video, every frame a keyframe) scrubbed by the pointer.
+// Still loaded from the generator's CDN; a still of the front view sits underneath, so
+// phones that will not fetch a video before it plays (iOS, data saver) never show an empty hero.
 const SRC = "https://d2ol7oe51mr4n9.cloudfront.net/user_3BcIkTtOe2EhkIglpUWuZcXFYE4/8fc7c1c9-3408-4403-9e7d-7b9f3a1556c1.mp4";
 
 export default function HeroOrbit() {
   const ref = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const video = ref.current;
@@ -22,6 +24,12 @@ export default function HeroOrbit() {
       target = Math.min(1, Math.max(0, event.clientX / window.innerWidth));
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+    // iOS ignores preload: a muted play, paused at once, is what makes it fetch the frames.
+    const onData = () => setReady(true);
+    video.addEventListener("loadeddata", onData);
+    if (video.readyState >= 2) onData();
+    video.muted = true;
+    video.play().then(() => video.pause()).catch(() => {});
     const start = performance.now();
     const tick = () => {
       frame = requestAnimationFrame(tick);
@@ -36,8 +44,15 @@ export default function HeroOrbit() {
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onMove);
+      video.removeEventListener("loadeddata", onData);
     };
   }, []);
 
-  return <video ref={ref} className="ed-hero-orbit" src={SRC} muted playsInline preload="auto" aria-label="Carlos, seen from the side the pointer is on" />;
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="ed-hero-orbit" data-covered={ready} src="/images/home/orbit-poster.webp" alt="" aria-hidden="true" />
+      <video ref={ref} className="ed-hero-orbit" data-ready={ready} src={SRC} muted playsInline preload="auto" aria-label="Carlos, seen from the side the pointer is on" />
+    </>
+  );
 }

@@ -101,6 +101,28 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
     return () => timers.current.forEach(window.clearTimeout);
   }, [variant, run]);
 
+  // Until the entrance has said its lines the page stays put: no scrolling, nothing below peeks in.
+  // A tap anywhere still cuts it short.
+  useEffect(() => {
+    if (phase >= 3) return;
+    // Coming back to the page already scrolled: skip the entrance instead of trapping the visitor mid-page.
+    if (window.scrollY > 40) { setPhase(3); return; }
+    const html = document.documentElement, body = document.body;
+    const before = [html.style.overflow, body.style.overflow, body.style.touchAction];
+    html.style.overflow = "hidden"; body.style.overflow = "hidden"; body.style.touchAction = "none";
+    const block = (event: Event) => event.preventDefault();
+    const keys = (event: KeyboardEvent) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "End", "Home", " "].includes(event.key)) event.preventDefault(); };
+    window.addEventListener("wheel", block, { passive: false });
+    window.addEventListener("touchmove", block, { passive: false });
+    window.addEventListener("keydown", keys);
+    return () => {
+      [html.style.overflow, body.style.overflow, body.style.touchAction] = before;
+      window.removeEventListener("wheel", block);
+      window.removeEventListener("touchmove", block);
+      window.removeEventListener("keydown", keys);
+    };
+  }, [phase]);
+
   const skip = useCallback(() => {
     timers.current.forEach(window.clearTimeout);
     setPhase(3);
