@@ -11,6 +11,13 @@ const VARIANTS = [
   { id: "c", label: "C · Typed" },
 ] as const;
 type Variant = (typeof VARIANTS)[number]["id"];
+const GLASS = [
+  { id: "solid", label: "Solid" },
+  { id: "frost", label: "Frosted" },
+  { id: "liquid", label: "Liquid" },
+  { id: "dark", label: "Dark" },
+] as const;
+type Glass = (typeof GLASS)[number]["id"];
 
 function Typed({ text, active }: { text: string; active: boolean }) {
   const [count, setCount] = useState(0);
@@ -63,6 +70,7 @@ function Island({ done, onDone }: { done: boolean; onDone: () => void }) {
 
 export default function HeroIntro({ nav }: { nav: ReactNode }) {
   const [variant, setVariant] = useState<Variant>("a");
+  const [glass, setGlass] = useState<Glass>("frost");
   const [phase, setPhase] = useState(0);
   const [run, setRun] = useState(0);
   const timers = useRef<number[]>([]);
@@ -70,6 +78,8 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("v");
     if (VARIANTS.some(item => item.id === wanted)) setVariant(wanted as Variant);
+    const look = new URLSearchParams(window.location.search).get("g");
+    if (GLASS.some(item => item.id === look)) setGlass(look as Glass);
   }, []);
 
   useEffect(() => {
@@ -92,7 +102,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
   };
 
   return (
-    <section className="ed-hero edx" data-v={variant} data-phase={phase} aria-label="Introduction" onClick={phase < 3 ? skip : undefined}>
+    <section className="ed-hero edx" data-v={variant} data-g={glass} data-phase={phase} aria-label="Introduction" onClick={phase < 3 ? skip : undefined}>
       <h1 className="edx-sr">Carlos Mata</h1>
       <div className="edx-nav">{nav}</div>
       <div className="edx-figure"><HeroCharacter /></div>
@@ -122,6 +132,10 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
           <button key={item.id} type="button" data-active={item.id === variant} onClick={() => choose(item.id)}>{item.label}</button>
         ))}
         <button type="button" onClick={() => setRun(value => value + 1)}>Replay</button>
+        {variant === "a" && <span className="edx-switch-sep" />}
+        {variant === "a" && GLASS.map(item => (
+          <button key={item.id} type="button" data-active={item.id === glass} onClick={() => { setGlass(item.id); setRun(value => value + 1); }}>{item.label}</button>
+        ))}
       </div>
     </section>
   );
