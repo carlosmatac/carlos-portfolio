@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 // DEMO: first test of the real character (Meshy image-to-3D, rigged), loaded
-// straight from the generator's CDN. `?m=sample` brings back the three.js
+// straight from the generator's CDN. `?m=3d` shows it and `?m=sample` brings back the three.js
 // sample avatar. Before shipping, compress the GLB and host it in /public.
 const MODELS = {
   me: "https://d8j0ntlcm91z4.cloudfront.net/user_3BcIkTtOe2EhkIglpUWuZcXFYE4/hf_20261213_154736_4490c31a-5bd3-4f65-9804-0abaa20dc87a.glb",

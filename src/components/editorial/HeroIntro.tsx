@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import HeroCharacter from "@/components/editorial/HeroCharacter";
+import HeroOrbit from "@/components/editorial/HeroOrbit";
 
 // DEMO: three takes on the entrance. Pick one, then remove the switcher.
 const LINES = ["Hello, I'm Carlos.", "I'm kind of a software engineer. But I also like designing cool stuff."];
@@ -78,7 +79,8 @@ function Island({ done, onDone }: { done: boolean; onDone: () => void }) {
 export default function HeroIntro({ nav }: { nav: ReactNode }) {
   const [variant, setVariant] = useState<Variant>("a");
   const [glass, setGlass] = useState<Glass>("solid");
-  const [colors, setColors] = useState<Colors>("aurora");
+  const [colors, setColors] = useState<Colors>("none");
+  const [figure, setFigure] = useState<"orbit" | "3d">("orbit");
   const [phase, setPhase] = useState(0);
   const [run, setRun] = useState(0);
   const timers = useRef<number[]>([]);
@@ -88,6 +90,8 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
     if (VARIANTS.some(item => item.id === wanted)) setVariant(wanted as Variant);
     const look = new URLSearchParams(window.location.search).get("g");
     if (GLASS.some(item => item.id === look)) setGlass(look as Glass);
+    const model = new URLSearchParams(window.location.search).get("m");
+    if (model === "3d" || model === "sample") setFigure("3d");
     const tint = new URLSearchParams(window.location.search).get("c");
     if (COLORS.some(item => item.id === tint)) setColors(tint as Colors);
   }, []);
@@ -116,7 +120,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
       <div className="edx-colors" aria-hidden="true"><i /><i /><i /><i /></div>
       <h1 className="edx-sr">Carlos Mata</h1>
       <div className="edx-nav">{nav}</div>
-      <div className="edx-figure"><HeroCharacter /></div>
+      <div className="edx-figure" data-figure={figure}>{figure === "orbit" ? <HeroOrbit /> : <HeroCharacter />}</div>
 
       <div className="edx-msgs" key={`${variant}-${run}`}>
         {variant === "a" && (
