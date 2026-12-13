@@ -8,7 +8,7 @@ import { career } from "@/content/timeline";
 
 export const metadata: Metadata = { title: "About · Carlos Mata", description: site.manifesto };
 
-// PLACEHOLDER COPY: written from what the site already says about Carlos. He will rewrite it and add his photo.
+// Draft copy shaped from how Carlos described himself (13 Dec 2026); the photo is still a placeholder.
 export default function AboutPage() {
   return (
     <>
@@ -25,8 +25,8 @@ export default function AboutPage() {
         <div className="ab-text">
           <p className="ab-lead">{site.manifesto}</p>
           <p>I’m Carlos. I work as a data engineer at NFQ in Madrid, and I’m a partner at algoreto, the studio where I direct and build websites, brands and AI film.</p>
-          <p>Before that I wrote software at HAT.tec in Munich and co-founded Aksum, an internal knowledge platform. I studied and lived in a few places on the way, from St. Louis to Granada and Brno; the journey tells that part.</p>
-          <p>I like the point where the two jobs meet: deciding how something should look and feel, and then being the one who makes it work.</p>
+          <p>I like to understand what I’m doing, and to stay in control of it. AI makes me much faster and I use it every day. What I won’t do is hand over something I can’t explain: if a part is critical I want to know how it works, and I want to be able to defend every decision in my work as my own.</p>
+          <p>The same goes for a brand or a film. To tell the story of a product you first have to soak in it: what it does, who it is for, why it exists, down to the last detail. You can’t tell a story you don’t understand. Know it perfectly first; that is how good stories get told.</p>
 
           <h2 className="ed-caps">Where I’ve worked</h2>
           <ul className="ed-career">

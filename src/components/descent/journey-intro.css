@@ -1,15 +1,33 @@
-/* The way into the journey: the home page's typing pill, in black. */
-.ji { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: #050506; color: #fff; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; transition: opacity .8s ease, visibility 0s .8s; }
+/* The way into the journey: the home page's typing pill, in black, over the blurred planet. */
+.ji { position: fixed; inset: 0; z-index: 200; outline: none; background: #05050659; -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); color: #fff; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; transition: opacity 1.2s ease, backdrop-filter 1.2s ease, -webkit-backdrop-filter 1.2s ease, background 1.2s ease; }
 .ji[data-phase="typing"] { cursor: pointer; }
-.ji[data-phase="leaving"] { opacity: 0; visibility: hidden; pointer-events: none; }
-.ji-pill { margin: 0; min-width: 2.2em; min-height: 2.2em; max-width: 21em; padding: .5em .85em; border-radius: 1.2em; background: #1b1b1d; font-size: clamp(20px, 2.3vw, 34px); line-height: 1.2; letter-spacing: -.02em; animation: ji-pop .75s cubic-bezier(.3, 1.5, .5, 1) both; }
-.ji-pill[data-empty="true"] { padding-inline: .7em; }
-.ji-pill i { display: inline-block; width: .07em; height: .95em; margin-left: .08em; vertical-align: -.12em; border-radius: 1px; background: currentColor; animation: ji-blink .9s steps(1) infinite; }
-.ji-button { appearance: none; border: 0; cursor: pointer; padding: .62em 1.15em; border-radius: 999px; background: #fff; color: #050506; font: inherit; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.02em; animation: ji-pop .7s cubic-bezier(.3, 1.5, .5, 1) both; transition: transform .25s, background .25s; }
-.ji-button:hover { transform: scale(1.05); }
+.ji[data-phase="leaving"] { opacity: 0; pointer-events: none; }
+.ji-pill, .jc-card { margin: 0; padding: .5em .85em; border-radius: 1.2em; background: #1b1b1dd9; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px #ffffff12; line-height: 1.25; letter-spacing: -.02em; }
+.ji-pill { position: absolute; left: 50%; top: 50%; width: max-content; max-width: min(21em, 88vw); min-height: 2.2em; font-size: clamp(20px, 2.3vw, 34px); transform: translate(-50%, -50%); animation: ji-pop .75s cubic-bezier(.3, 1.5, .5, 1) both; transition: left .9s cubic-bezier(.6, 0, .2, 1), top .9s cubic-bezier(.6, 0, .2, 1), transform .9s cubic-bezier(.6, 0, .2, 1), font-size .9s cubic-bezier(.6, 0, .2, 1), opacity .5s; }
+/* Said its line: it steps aside, to where the stops will tell their stories. */
+.ji:not([data-phase="typing"]) .ji-pill { left: 6vw; transform: translate(0, -50%); font-size: clamp(15px, 1.15vw, 18px); }
+.ji-pill i, .jc-card i { display: inline-block; width: .07em; height: .95em; margin-left: .08em; vertical-align: -.12em; border-radius: 1px; background: currentColor; animation: ji-blink .9s steps(1) infinite; }
+.ji-button { position: absolute; left: 50%; top: 50%; translate: -50% -50%; appearance: none; border: 0; cursor: pointer; padding: .62em 1.15em; border-radius: 999px; background: #fff; color: #050506; font: inherit; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.02em; animation: ji-pop .7s .45s cubic-bezier(.3, 1.5, .5, 1) both; transition: scale .25s; }
+.ji-button:hover { scale: 1.05; }
 .ji-button:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
 .ji-button span { display: inline-block; margin-left: .2em; transition: transform .25s; }
 .ji-button:hover span { transform: translateX(.2em); }
-@keyframes ji-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes ji-pop { from { opacity: 0; scale: .6; } }
 @keyframes ji-blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ji-pill, .ji-button { animation: none; } .ji { transition: none; } }
+
+/* The stops, told in pills at the side. The old text block stays in the page for screen readers only. */
+.descent-journey[data-cards] .earth-story, .descent-journey[data-cards] .earth-intro { opacity: 0 !important; pointer-events: none; }
+.jc { position: fixed; z-index: 30; left: 6vw; top: 50%; transform: translateY(-50%); width: min(430px, 38vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: #fff; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; cursor: default; }
+.jc-card { font-size: clamp(15px, 1.15vw, 18px); animation: ji-pop .5s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: left center; }
+.jc-card[data-kind="label"], .jc-card[data-kind="facts"] { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #c9ced8; }
+.jc-card[data-kind="city"] { font-size: clamp(26px, 2.8vw, 44px); letter-spacing: -.035em; background: #fff; color: #050506; }
+.jc-card[data-kind="title"] { font-size: clamp(18px, 1.5vw, 23px); }
+.jc-card[data-kind="story"] { color: #e6e8ee; }
+@media (max-width: 760px) {
+  .ji:not([data-phase="typing"]) .ji-pill { left: 5vw; top: 22%; font-size: 14px; max-width: 80vw; }
+  .jc { left: 5vw; top: 84px; transform: none; width: 90vw; gap: 6px; }
+  .jc-card { font-size: 14px; }
+  .jc-card[data-kind="city"] { font-size: 26px; }
+  .jc-card[data-kind="title"] { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .ji-pill, .ji-button, .jc-card { animation: none; } .ji, .ji-pill { transition: none; } }
