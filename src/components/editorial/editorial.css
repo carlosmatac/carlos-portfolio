@@ -151,6 +151,26 @@
 .edx[data-g="frost"] .edx-island { background: rgba(255, 255, 255, .42); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 10px 34px rgba(0, 0, 0, .09), inset 0 1px 0 rgba(255, 255, 255, .9); }
 .edx[data-g="liquid"] .edx-island { background: linear-gradient(135deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, .28)); -webkit-backdrop-filter: blur(7px) saturate(2.2) brightness(1.06); backdrop-filter: blur(7px) saturate(2.2) brightness(1.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .65), inset 0 7px 10px -4px rgba(255, 255, 255, .85), inset 0 -8px 14px -6px rgba(255, 255, 255, .5), 0 14px 44px rgba(0, 0, 0, .14); }
 .edx[data-g="dark"] .edx-island { background: rgba(18, 18, 18, .58); color: #fff; -webkit-backdrop-filter: blur(22px) saturate(1.9); backdrop-filter: blur(22px) saturate(1.9); border: 1px solid rgba(255, 255, 255, .2); box-shadow: 0 12px 40px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .22); }
+/* Colour washes behind the hero */
+.edx-colors { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+.edx:not([data-c="none"]) .edx-colors { opacity: 1; }
+.edx-colors i { position: absolute; width: 44vw; height: 44vw; border-radius: 50%; filter: blur(90px); opacity: .5; animation: edx-drift 16s ease-in-out infinite alternate; transition: left 1.2s var(--edx-ease), right 1.2s var(--edx-ease), top 1.2s var(--edx-ease), bottom 1.2s var(--edx-ease), width 1.2s, height 1.2s, opacity 1.2s; }
+.edx-colors i:nth-child(1) { background: #4285f4; left: -6%; top: -22%; }
+.edx-colors i:nth-child(2) { background: #ea4335; left: 62%; top: -16%; animation-delay: -6s; }
+.edx-colors i:nth-child(3) { background: #fbbc05; left: 14%; top: 52%; animation-delay: -11s; }
+.edx-colors i:nth-child(4) { background: #34a853; left: 60%; top: 56%; animation-delay: -3s; }
+@keyframes edx-drift { to { transform: translate(7vw, 5vh) scale(1.18); } }
+.edx[data-c="edges"] .edx-colors i { width: 30vw; height: 30vw; opacity: .6; }
+.edx[data-c="edges"] .edx-colors i:nth-child(1) { left: -16%; top: -30%; }
+.edx[data-c="edges"] .edx-colors i:nth-child(2) { left: 86%; top: -26%; }
+.edx[data-c="edges"] .edx-colors i:nth-child(3) { left: -14%; top: 70%; }
+.edx[data-c="edges"] .edx-colors i:nth-child(4) { left: 84%; top: 72%; }
+.edx[data-c="halo"] .edx-colors i { width: 24vw; height: 24vw; opacity: .55; filter: blur(70px); }
+.edx[data-c="halo"] .edx-colors i:nth-child(1) { left: 30%; top: 4%; }
+.edx[data-c="halo"] .edx-colors i:nth-child(2) { left: 46%; top: 10%; }
+.edx[data-c="halo"] .edx-colors i:nth-child(3) { left: 32%; top: 44%; }
+.edx[data-c="halo"] .edx-colors i:nth-child(4) { left: 46%; top: 48%; }
+@media (prefers-reduced-motion: reduce) { .edx-colors i { animation: none; } }
 .edx-switch-sep { width: 1px; margin: 6px 4px; background: rgba(255, 255, 255, .3); }
 
 .edx[data-v="b"] .edx-msgs { align-items: flex-start; }
@@ -177,5 +197,7 @@
   .edx[data-v][data-phase="3"] .edx-msgs { left: 50%; top: 11%; transform: translate(-50%, 0) scale(.86); }
   .edx[data-v="b"] .edx-msgs { align-items: center; }
   .edx-loc { display: none; }
-  .edx-switch button { padding: 7px 9px; font-size: 11px; }
+  .edx-switch { max-width: 96vw; flex-wrap: wrap; justify-content: center; border-radius: 18px; }
+  .edx-switch button { padding: 6px 8px; font-size: 10px; }
+  .edx-colors i { width: 80vw; height: 80vw; }
 }
