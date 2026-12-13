@@ -18,7 +18,15 @@ import { JOURNEY_STOP_EVENT, STATIONS } from "@/content/stations";
 /** Phones and tablets travel with buttons: native scrolling could leave them resting inside a transition. */
 export const STEPPED_QUERY = "(hover: none) and (pointer: coarse)";
 
-export default function DescentExperience() {
+/** Fired on window to make the journey take one step (detail: 1 or -1), as its own buttons do. */
+export const JOURNEY_STEP_EVENT = "journey:step";
+
+/**
+ * `withoutCover` starts the journey at the Earth and never goes above it: the old cover
+ * (name and logo) is unreachable, whether by scrolling, the keyboard or the back button.
+ */
+export default function DescentExperience({ withoutCover = false }: { withoutCover?: boolean } = {}) {
+  const floor = withoutCover ? EARTH_STOP : 0;
   const journey = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -82,6 +90,7 @@ export default function DescentExperience() {
     }
 
     function moveTo(destination: number, explicit = false) {
+      destination = Math.max(floor, destination);
       flight = null; seek = null;
       target = progress;
       if (reduced.matches) {
@@ -197,7 +206,7 @@ export default function DescentExperience() {
       if (measured && (pageHeight !== previousHeight || sectionTop !== previousTop)) {
         writeScroll(busy() ? progress : target);
       } else if (!measured) {
-        target = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / pageHeight));
+        target = Math.max(floor, Math.min(1, (window.scrollY - sectionTop) / pageHeight));
         measured = true;
       }
     }
@@ -207,7 +216,10 @@ export default function DescentExperience() {
       if (busy() && touchScrolling() && !touching && Math.abs(window.scrollY - writtenScroll) < window.innerHeight / 2) return;
       // Scrollbar dragging, browser history and native accessibility navigation remain usable.
       flight = null; seek = null;
-      const destination = Math.max(0, Math.min(1, (window.scrollY - sectionTop) / pageHeight));
+      const raw = (window.scrollY - sectionTop) / pageHeight;
+      const destination = Math.max(floor, Math.min(1, raw));
+      // Nothing lies above the floor: a scroll that tries to go there is put back.
+      if (raw < floor - 2 / pageHeight && !busy()) writeScroll(floor);
       if (touchScrolling() && destination !== target) {
         swiped = true;
         swipeDirection = Math.sign(destination - target);
@@ -303,9 +315,11 @@ export default function DescentExperience() {
     measure(); progress = target;
     const initialDestination = anchorProgress(location.hash.slice(1));
     if (initialDestination !== undefined) {
-      progress = target = initialDestination;
+      progress = target = Math.max(floor, initialDestination);
       writeScroll(progress);
-    }
+    } else if (floor > 0) writeScroll(progress);
+    function onStepRequest(event: Event) { step(Number((event as CustomEvent<number>).detail) || 1); }
+    window.addEventListener(JOURNEY_STEP_EVENT, onStepRequest);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", measure);
     window.addEventListener("hashchange", onHashChange);
@@ -336,6 +350,7 @@ export default function DescentExperience() {
       window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", measure);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener(JOURNEY_STEP_EVENT, onStepRequest);
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("visibilitychange", onVisibility);
       reduced.removeEventListener("change", onMotionPreference);
@@ -347,10 +362,10 @@ export default function DescentExperience() {
       delete document.documentElement.dataset.journeyStop;
       observer.disconnect(); scene?.dispose(); pattern.dispose();
     };
-  }, []);
+  }, [floor]);
 
   return (
-    <main className="descent-journey" ref={journey} style={{
+    <main className="descent-journey" ref={journey} data-cards={withoutCover || undefined} style={{
       "--journey-height": `${(JOURNEY.totalH + 1) * 100}svh`,
       "--journey-reduced-height": `${(JOURNEY.totalH / 2 + 1) * 100}svh`,
     } as CSSProperties}>

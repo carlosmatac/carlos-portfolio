@@ -6,7 +6,23 @@ export type ProjectPalette = readonly [string, string, string];
 export type ShowcaseImage = { src: string; alt: string; caption: string; width: number; height: number };
 
 /** Extra material for the largest projects: a diagram, key figures, a gallery and a before/after. */
+/** A short silent film taken from the live site. `tall` ones are portrait and sit two to a row. */
+export type ShowcaseFilm = { src: string; poster: string; alt: string; caption: string; tall?: boolean };
+
+/** One tile on a project page. `live` ones are rebuilt in code from the project's own site; `scroll` ones show the real page inside a device. */
+export type Piece = { caption: string; chapter: 0 | 1 | 2 | 3; size?: "full" | "half" } & (
+  | { kind: "live"; id: string }
+  | { kind: "film"; src: string; poster: string; alt: string }
+  | { kind: "image"; src: string; alt: string }
+  | { kind: "scroll"; device: "desktop" | "phone"; src: string; alt: string; seconds?: number }
+  | { kind: "palette"; colors: [name: string, hex: string][] }
+);
+
 export type ProjectShowcase = {
+  /** Background of the tiles on the project page. */
+  tint?: string;
+  pieces?: Piece[];
+  films?: ShowcaseFilm[];
   diagram?: "aksum" | "zhivel" | "imagery" | "lineboil";
   facts?: { value: string; label: string }[];
   gallery?: ShowcaseImage[];
@@ -35,6 +51,8 @@ export type CaseStudy = {
   /** The largest recent projects: shown bigger and first on the work board. */
   featured?: boolean;
   media?: ProjectMedia;
+  /** The card on the home page: a looping film (or a still) with the project's own headline set over it, like its hero. */
+  cover?: { video?: string; poster: string; wide?: string; headline: string[] };
   palette?: ProjectPalette;
   showcase?: ProjectShowcase;
 
@@ -54,26 +72,38 @@ export const projects: CaseStudy[] = [
     slug: "aksum",
     palette: ["#6d5bd0", "#c49a6c", "#222a52"],
     title: "Aksum",
-    oneLiner: "Internal knowledge platform that puts what an organisation knows to work",
+    oneLiner: "An internal knowledge platform: I co-founded it, and its brand and website are ours",
     tags: ["Next.js", "TypeScript", "Supabase", "pgvector", "OpenAI", "AssemblyAI"],
     year: "2026",
-    role: "Co-founder",
+    role: "Co-founder · brand, web & platform",
     status: "Shipped",
-    duration: "Since Feb 2026",
+    duration: "Feb — Sep 2026",
     featured: true,
-    media: { kind: "video", src: "/videos/aksum.mp4", poster: "/images/work/aksum-poster.webp", alt: "Aksum product overview video", width: 1440, height: 800 },
+    cover: { poster: "/images/work/aksum/cover.webp", wide: "/images/work/aksum/port.webp", headline: ["What your organisation", "knows, finally put to work."] },
+    media: { kind: "image", src: "/images/work/aksum/hero.webp", alt: "The aksum.ai home page: “What your organisation knows, finally put to work” over a painted port that dissolves into small squares", width: 1440, height: 900 },
     showcase: {
+      tint: "#e9e6dc",
+      pieces: [
+        { kind: "live", id: "aksum-hero", chapter: 0, caption: "The home page, rebuilt here: the painted port breaks into squares at its lower edge and wherever the cursor passes" },
+        { kind: "live", id: "aksum-logo", chapter: 0, caption: "The wordmark collapses into a single square, buds a few neighbours and writes the name again" },
+        { kind: "live", id: "aksum-map", chapter: 1, caption: "The map, drawn entirely in code: an interview goes in, people, companies and topics come out, and a question lights the path to its answer" },
+        { kind: "live", id: "aksum-pillars", chapter: 1, caption: "Capture, prepare, activate: the same isometric kit draws the three capabilities" },
+        { kind: "live", id: "aksum-button", chapter: 2, size: "half", caption: "Buttons fill with squares on hover" },
+        { kind: "palette", chapter: 2, size: "half", caption: "Paper, highland green and ochre", colors: [["Paper", "#F3F2EE"], ["Band", "#E9E6DC"], ["Green", "#1E5A45"], ["Deep", "#0F2A24"], ["Ochre", "#EDBE72"], ["Ink", "#151513"]] },
+        { kind: "live", id: "aksum-type", chapter: 2, size: "half", caption: "A serif for what matters, a mono for the labels" },
+        { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/aksum/scroll-phone.webp", alt: "aksum.ai scrolled on a phone", caption: "The whole page on a phone", seconds: 44 },
+        { kind: "scroll", device: "desktop", chapter: 3, src: "/images/work/aksum/scroll-desktop.webp", alt: "aksum.ai scrolled from top to bottom on a desktop", caption: "aksum.ai from top to bottom", seconds: 30 },
+      ],
       diagram: "aksum",
       gallery: [
-        { src: "/images/work/aksum/capture.webp", alt: "Interview audio, PDFs, meeting notes and emails flowing into Aksum and coming out as people, companies, topics and sources", caption: "Capture: sources become structured knowledge", width: 768, height: 508 },
-        { src: "/images/work/aksum/meeting.webp", alt: "A meeting brief for Meridian Capital with the contact, prior conversations, open opportunities and next follow-up", caption: "Prepare: a brief before every meeting", width: 836, height: 552 },
-        { src: "/images/work/aksum/activate.webp", alt: "A market report, social post, executive brief and newsletter generated from internal knowledge", caption: "Activate: reports and content grounded in your sources", width: 806, height: 538 },
-        { src: "/images/work/aksum/graph.webp", alt: "The knowledge graph linking people, organisations, documents, events, projects and topics", caption: "The knowledge graph behind every answer", width: 1280, height: 720 },
+        { src: "/images/work/aksum/capabilities.webp", alt: "The capabilities section of aksum.ai: capture, prepare and activate, each drawn as an isometric object", caption: "From knowledge to action: capture, prepare, activate", width: 1440, height: 900 },
+        { src: "/images/work/aksum/map.webp", alt: "The isometric map of aksum.ai, with cards for a meeting and a person connected to the Aksum logo at the centre", caption: "See how everything connects: a map drawn in code", width: 1440, height: 900 },
+        { src: "/images/work/aksum/closing.webp", alt: "The closing section of aksum.ai: “Ready to turn your knowledge into advantage?” over the painted port", caption: "The painted port returns to close the page", width: 1440, height: 900 },
       ],
     },
 
     context:
-      "Aksum turns interviews, transcripts, documents and conversations into structured knowledge that sales, strategy and communication teams can reuse. Built for media, consulting and research teams working in emerging markets, it prepares meeting briefs, answers questions grounded in the organisation's own sources and drafts reports.",
+      "Aksum turns meetings, documents and conversations into reusable internal knowledge, ready for sales, strategy and communication. I co-founded it and was part of it from February to September 2026; its brand and its website, aksum.ai, are our work.",
     problem: [
       "Critical knowledge is scattered across recordings, PDFs, notes and people's memories.",
       "Generic chat assistants answer without the organisation's own sources, people or relationships.",
@@ -83,17 +113,15 @@ export const projects: CaseStudy[] = [
       "Ingestion pipeline for audio and documents: transcription (AssemblyAI), extraction, chunking, embeddings and grounding.",
       "Knowledge graph of people, companies, topics and relationships, with evidence and confidence, on PostgreSQL and pgvector.",
       "Agentic RAG copilot that combines hybrid internal retrieval, graph-traversal tools and optional web search (Vercel AI SDK, OpenAI).",
-      "Human-in-the-loop review: transcript corrections, entity editing, aliases and merges, with safe reprocessing.",
+      "A one-page website in English and Spanish: a painted port that dissolves into pixels, three capabilities drawn as isometric objects and a map, drawn in code, that shows how everything connects.",
     ],
     outcome: [
-      "Meeting briefs, grounded answers and templated reports with PDF export and sharing.",
-      "Multi-tenant workspaces with roles, invitations and row-level security on Supabase.",
-      "Live product at aksum.ai.",
+      "Website live at aksum.ai.",
+      "Meeting briefs, grounded answers and reports built from the organisation's own sources.",
     ],
-    highlights: ["Knowledge Graph", "Agentic RAG", "Human-in-the-loop"],
+    highlights: ["Knowledge Graph", "Agentic RAG", "Brand & Web"],
     links: [
       { label: "Visit aksum.ai", href: "https://www.aksum.ai/" },
-      { label: "GitHub Repo", href: "https://github.com/carlosmatac/sovereign-data" },
     ],
     gallery: [],
   },
@@ -155,54 +183,72 @@ export const projects: CaseStudy[] = [
     slug: "andres-mata-arquitectura",
     palette: ["#b4543a", "#d8c3a5", "#2f2a26"],
     title: "Andrés Mata Arquitectura",
-    oneLiner: "Website for an architecture studio in Granada, working since 1993",
-    tags: ["React 19", "Vite", "Tailwind v4", "Motion", "Gemini API", "Vercel"],
+    oneLiner: "The new website of an architecture studio with more than three decades of work in Granada",
+    tags: ["React 19", "Vite", "Tailwind v4", "Motion", "Art direction", "Film"],
     year: "2026",
-    role: "Design & development",
-    status: "In progress",
+    role: "Design, development & film",
+    status: "Shipped",
+    duration: "Sep — Dec 2026",
     featured: true,
-    media: { kind: "image", src: "/images/work/andres-mata-arquitectura.webp", alt: "The studio's home page: “Arquitectura que nace del lugar”, beside an animated grid of reference buildings", width: 1280, height: 800 },
+    cover: { video: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", headline: ["Arquitectura que", "nace del lugar."] },
+    media: { kind: "image", src: "/images/work/andres-mata-arquitectura/hero.webp", alt: "The studio's home page: the sentence “Arquitectura que nace del lugar.” split in two by a film", width: 1440, height: 900 },
     showcase: {
-      diagram: "imagery",
+      tint: "#ece7df",
+      pieces: [
+        { kind: "live", id: "amc-sheet", chapter: 0, caption: "The whole site is one drawing sheet: two construction lines run from top to bottom, and the headlines rise from behind them" },
+        { kind: "film", chapter: 0, src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch", caption: "The film that crosses the home page" },
+        { kind: "live", id: "amc-drawing", chapter: 1, caption: "Every picture arrives as an ink drawing and fills in, worked out live from the photograph itself. Move the cursor over it: a window turns back into drawing" },
+        { kind: "image", chapter: 1, size: "half", src: "/images/work/andres-mata-arquitectura/before.webp", alt: "A project photograph as the studio had it", caption: "Before" },
+        { kind: "image", chapter: 1, size: "half", src: "/images/work/andres-mata-arquitectura/after.webp", alt: "The same project photograph, redone", caption: "After: the project images redone" },
+        { kind: "live", id: "amc-logo", chapter: 2, size: "half", caption: "The wordmark" },
+        { kind: "live", id: "amc-type", chapter: 2, size: "half", caption: "A light serif, and one or two words in red earth" },
+        { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/andres-mata-arquitectura/scroll-phone.webp", alt: "The studio's website scrolled on a phone", caption: "The whole site on a phone", seconds: 50 },
+        { kind: "palette", chapter: 2, size: "half", caption: "Lime wash, stone, slate and almagra red", colors: [["Cal", "#F8F6F1"], ["Piedra", "#B9AD99"], ["Almagra", "#B8441C"], ["Almagra claro", "#E27A4A"], ["Pizarra", "#1A1917"]] },
+        { kind: "live", id: "amc-boil", chapter: 3, caption: "The footer: four redrawings of the same ink sketch shown in turn, so the lines tremble and the two figures walk" },
+        { kind: "scroll", device: "desktop", chapter: 3, src: "/images/work/andres-mata-arquitectura/scroll-desktop.webp", alt: "The studio's website scrolled from top to bottom on a desktop", caption: "The site from top to bottom", seconds: 36 },
+      ],
+      films: [
+        { src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch, a house made of sheets", caption: "The film on the home page" },
+      ],
       facts: [
         { value: "1993", label: "the studio's first year" },
-        { value: "17", label: "municipalities with built work" },
-        { value: "47", label: "source images upgraded for the web" },
+        { value: "35", label: "projects in the index" },
+        { value: "39", label: "images redone from the original renders and photos" },
       ],
       compare: {
-        before: "/images/work/andres-mata-arquitectura/elvira-before.webp",
-        after: "/images/work/andres-mata-arquitectura/elvira-after.webp",
-        alt: "A residential building on calle Elvira, Granada",
-        caption: "The same photo before and after the image pipeline: light and colour change, the building's geometry does not.",
+        before: "/images/work/andres-mata-arquitectura/before.webp",
+        after: "/images/work/andres-mata-arquitectura/after.webp",
+        alt: "House for a couple of artists in Nigüelas",
+        caption: "From the old render to today's image: realistic light and materials, the same geometry.",
         width: 1200, height: 800,
       },
       gallery: [
-        { src: "/images/work/andres-mata-arquitectura/estudio.webp", alt: "The studio section: a portrait of the architect next to “33 años haciendo arquitectura en Granada”", caption: "The studio, in its own words", width: 1280, height: 800 },
-        { src: "/images/work/andres-mata-arquitectura/obra.webp", alt: "A horizontal carousel of selected work: a holiday home with a pool and a multi-purpose building in Motril", caption: "Selected work, one project at a time", width: 1280, height: 800 },
-        { src: "/images/work/andres-mata-arquitectura/territorio.webp", alt: "An engraved dark map of the province of Granada, from Sierra Nevada to the Mediterranean, with the studio's projects", caption: "The territory map, from the Mulhacén to the Mediterranean", width: 1280, height: 800 },
+        { src: "/images/work/andres-mata-arquitectura/film.webp", alt: "The home page film at full screen, a stone arch against the sky, with “Arquitectura que nace del lugar.” over it", caption: "The film opens to full screen as you scroll", width: 1440, height: 900 },
+        { src: "/images/work/andres-mata-arquitectura/manifesto.webp", alt: "The manifesto section: a house in Nigüelas, half photograph and half line drawing", caption: "From drawing to photograph", width: 1440, height: 900 },
+        { src: "/images/work/andres-mata-arquitectura/index.webp", alt: "The index of projects, with the list on the left and a holiday home with a pool on the right", caption: "The index: all 35 projects", width: 1440, height: 900 },
+        { src: "/images/work/andres-mata-arquitectura/footer.webp", alt: "The footer of the site with a hand-drawn sketch of a house and two figures", caption: "A hand-drawn footer", width: 1440, height: 900 },
       ],
     },
 
     context:
-      "A new website for an architecture studio that has worked in Granada since 1993, from village houses in the Alpujarra to housing blocks and hotels. The design language sits between whitewash and concrete, and every decision serves the real buildings.",
+      "Andrés Mata Caro has run an architecture studio in Granada since 1993: houses in the Alpujarra and the Lecrín Valley, apartment buildings, public buildings and urban planning. His new website is composed as a drawing sheet, with a film on the home page and the images of his projects redone.",
     problem: [
-      "Decades of work lived on an outdated site, with low-resolution photos and old renders.",
-      "Technical drawings and plans had to stay exact; any image improvement could not invent geometry.",
-      "The studio's roots in the territory of Granada were not visible anywhere.",
+      "His previous website was made with a generic page builder.",
+      "Many projects could only be seen in renders from years ago, with simple textures and low resolution.",
     ],
     approach: [
-      "An animated modular grid in the hero: tangent curves, arcades and dimension lines draw and erase themselves, revealing reference buildings one cell at a time.",
-      "An image pipeline for the old photos: the studio's own retouches when available, otherwise Gemini retouching that must preserve the real building geometry. Plans are never sent to the AI.",
-      "An engraved map of the province that places every project from its coordinates, with an affine fit and residual correction.",
-      "Smooth scrolling, scroll-spy navigation and a hand-drawn “line boil” footer animation.",
+      "A website like a drawing sheet: construction lines run from the home page to the footer and organise studio, manifesto, services, index and contact, in the colours of lime, slate and red ochre.",
+      "A film on the home page that splits the sentence in two; as you scroll it opens to full screen and the two halves meet again over it.",
+      "Images arrive as a drawing and are gradually revealed, and under the cursor a window turns back into line.",
+      "39 images redone from the original renders and photos, keeping the exact geometry of each project. The urban planning drawings are only upscaled, never redrawn by AI.",
     ],
     outcome: [
-      "One source of truth for projects feeding both the interface and the image pipeline.",
-      "Deployed on Vercel behind a private preview until launch.",
+      "All 35 projects from the previous website, migrated and filterable by building and urban planning.",
+      "Live at andres-mata-caro.es, replacing the previous site.",
     ],
-    highlights: ["Art Direction", "Image Pipeline", "Interactive Map"],
+    highlights: ["Art Direction", "Film", "Imagery"],
     links: [
-      { label: "GitHub Repo", href: "https://github.com/carlosmatac/arquitecture-web" },
+      { label: "Visit andres-mata-caro.es", href: "https://www.andres-mata-caro.es/" },
     ],
     gallery: [],
   },
@@ -217,6 +263,7 @@ export const projects: CaseStudy[] = [
     role: "Design & development",
     status: "Shipped",
     featured: true,
+    cover: { poster: "/images/work/diego-prados/cover.webp", headline: ["Diego Prados"] },
     media: { kind: "image", src: "/images/work/diego-prados/portada.webp", alt: "Diego, drawn in pencil, lifts a black panel with his name; beside him, another drawing of him with his arms crossed, on light marble", width: 1800, height: 1200 },
     showcase: {
       diagram: "lineboil",
@@ -266,47 +313,65 @@ export const projects: CaseStudy[] = [
     slug: "algoreto",
     palette: ["#c3fb2c", "#dce8d5", "#032611"],
     title: "algoreto",
-    oneLiner: "Three technical partners bringing AI and software to Spanish small businesses, starting for free",
-    tags: ["React", "Vinext", "Canvas", "Neon", "Vercel"],
+    oneLiner: "A creative studio: launch videos for startups, and the websites and brands that go with them",
+    tags: ["Launch films", "Web design", "Branding", "Art direction", "Motion"],
     year: "2026",
-    role: "Partner",
-    status: "In progress",
+    role: "Partner · creative director",
+    status: "Shipped",
     duration: "Since Sep 2026",
     featured: true,
-    media: { kind: "image", src: "/images/work/algoreto.webp", alt: "The algoreto.com home page: “Tu negocio puede funcionar mejor.” over a lime drawing of squares, rings and cables on deep green", width: 1280, height: 800 },
+    cover: { video: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", headline: ["Made to be", "noticed."] },
+    media: { kind: "image", src: "/images/work/algoreto/hero.webp", alt: "The algoreto.com home page: a film of a man walking through a subway station, the words of what the studio does and “Made to be noticed.”", width: 1440, height: 900 },
     showcase: {
+      tint: "#0b1a10",
+      pieces: [
+        { kind: "live", id: "algoreto-strips", chapter: 0, caption: "The home page, rebuilt here: the film is cut into strips and each one is a revolving door with one of the things we do behind it. Hover them" },
+        { kind: "live", id: "algoreto-logo", chapter: 0, size: "half", caption: "The symbol and the hand-drawn lettering" },
+        { kind: "live", id: "algoreto-badge", chapter: 0, size: "half", caption: "The call to action goes round an arrow, and speeds up on hover" },
+        { kind: "live", id: "algoreto-title", chapter: 1, caption: "Every letter of the title changes weight with its distance to the cursor" },
+        { kind: "live", id: "algoreto-slogan", chapter: 1, caption: "The studio's motto, as a poster" },
+        { kind: "film", chapter: 2, size: "half", src: "/videos/carlos-mata.mp4", poster: "/images/work/algoreto/carlos-mata.webp", alt: "Animated portrait of Carlos Mata from the studio section", caption: "Carlos Mata, creative director" },
+        { kind: "film", chapter: 2, size: "half", src: "/videos/buenaventura-porcel.mp4", poster: "/images/work/algoreto/buenaventura-porcel.webp", alt: "Animated portrait of Buenaventura Porcel from the studio section", caption: "Buenaventura Porcel, strategy" },
+        { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/algoreto/scroll-phone.webp", alt: "algoreto.com scrolled on a phone", caption: "The whole site on a phone", seconds: 46 },
+        { kind: "palette", chapter: 2, size: "half", caption: "Forest, lime and paper", colors: [["Ink", "#020D06"], ["Stage", "#06180D"], ["Forest", "#032611"], ["Lime", "#C3FB2C"], ["Sage", "#DCE8D5"], ["Paper", "#F7F8F2"]] },
+        { kind: "live", id: "algoreto-filters", chapter: 3, caption: "The film that closes every page is never shown as it is: four filters written by hand (pixel, ASCII, halftone and CRT) take turns" },
+        { kind: "scroll", device: "desktop", chapter: 3, src: "/images/work/algoreto/scroll-desktop.webp", alt: "algoreto.com scrolled from top to bottom on a desktop", caption: "algoreto.com from top to bottom", seconds: 34 },
+      ],
+      films: [
+        { src: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", alt: "The film on the algoreto.com home page: a man in a grey overcoat, sunglasses and lime headphones walks through a city at rush hour", caption: "The film that opens algoreto.com" },
+        { src: "/videos/carlos-mata.mp4", poster: "/images/work/algoreto/carlos-mata.webp", alt: "Animated portrait of Carlos Mata from the studio section", caption: "Carlos Mata, creative director", tall: true },
+        { src: "/videos/buenaventura-porcel.mp4", poster: "/images/work/algoreto/buenaventura-porcel.webp", alt: "Animated portrait of Buenaventura Porcel from the studio section", caption: "Buenaventura Porcel, technical director", tall: true },
+        { src: "/videos/algoreto-footer.mp4", poster: "/images/work/algoreto/footer.webp", alt: "The lime scene that closes every page of algoreto.com", caption: "The scene that closes every page" },
+      ],
       facts: [
-        { value: "3", label: "technical partners" },
-        { value: "0 €", label: "for our work in the first projects" },
-        { value: "3", label: "steps: listen, build small, measure" },
+        { value: "2", label: "people: whoever has the idea draws it, codes it and animates it" },
+        { value: "0", label: "middlemen: you always talk to the people doing the work" },
       ],
       gallery: [
-        { src: "/images/work/algoreto/portfolio.webp", alt: "The algoreto portfolio page: “Proyectos reales. Problemas de verdad.”", caption: "A page for every project", width: 1280, height: 800 },
-        { src: "/images/work/algoreto/case.webp", alt: "The case page of the Andrés Mata Caro architecture studio on algoreto, with sector, date, deliverables and builder", caption: "Each case: where it started, what we built, where it stands", width: 1280, height: 800 },
-        { src: "/images/work/algoreto/builder.webp", alt: "Carlos Mata's builder profile on algoreto, with his studies, work and projects", caption: "Every project has the names of who built it", width: 1280, height: 800 },
+        { src: "/images/work/algoreto/manifesto.webp", alt: "The manifesto on algoreto.com: “A small brand can look like a big one. It takes a clear idea, craft and care for the details almost nobody looks at.”", caption: "The manifesto", width: 1440, height: 900 },
+        { src: "/images/work/algoreto/work.webp", alt: "Selected work on algoreto.com: the cards of Aksum, Andrés Mata Caro and La Soldadera", caption: "Selected work: three to start with", width: 1440, height: 900 },
+        { src: "/images/work/algoreto/studio.webp", alt: "The studio section of algoreto.com: “Two people. All the craft.” with the animated portraits of Carlos Mata and Buenaventura Porcel", caption: "Two people. All the craft.", width: 1440, height: 900 },
+        { src: "/images/work/algoreto/contact.webp", alt: "The contact block of algoreto.com in lime: “Got something in the works?”", caption: "Got something in the works?", width: 1440, height: 900 },
       ],
     },
 
     context:
-      "algoreto is a project, not a company: three technical partners who bring AI and software to Spanish small businesses and organisations. Websites, connected tools and simpler everyday tasks, with AI only where it makes sense. The first projects are free in exchange for a real problem, honest feedback and permission to publish measurable results.",
+      "algoreto is the creative studio I run with Buenaventura Porcel. We make launch videos for startups, and design the websites and brands that go with them, from the first idea to the final cut. We are engineers who design.",
     problem: [
-      "Small businesses lose hours to manual work, scattered knowledge and tools that do not talk to each other.",
-      "Most have no technical team, and little reason to trust jargon about AI.",
-      "We wanted real projects and real feedback, not more theory.",
+      "A small brand can look like a big one, but it takes a clear idea, craft and care for the details almost nobody looks at.",
+      "That work usually gets split between several suppliers, and something is lost at every handover.",
     ],
     approach: [
-      "A fair exchange: no fee for our work in the first projects; in return, context, time to test and agreement on what can be published.",
-      "Start small: understand the problem, build one thing with the client, then compare time, steps or errors before and after.",
-      "Its own website in plain Spanish, with a page per project and per builder, an animated hand-drawn hero and the original logo vectorised to SVG.",
-      "Builders and their projects live in Neon Postgres and are read at build time into a static export on Vercel.",
+      "No middlemen: whoever comes up with the idea is the one who draws it, codes it and animates it.",
+      "The studio's own website as its first case: a film on the home page, a portfolio with a page for every project and a Lab for what we make on our own.",
     ],
     outcome: [
-      "First cases: the bilingual website and menu panel of La Soldadera, a Mexican restaurant in Madrid; the Andrés Mata Caro architecture studio; and Diego Prados' personal site. Aksum is the partners' own product.",
-      "Every case says where it started, what was built and where it stands, with no invented numbers.",
+      "Selected work on the site: Aksum, the Andrés Mata Caro architecture studio and La Soldadera, a restaurant in Madrid.",
+      "Open to new projects.",
     ],
-    highlights: ["AI for Small Businesses", "Fair Exchange", "Measurable Results"],
+    highlights: ["Launch Films", "Web", "Brand"],
     links: [
-      { label: "Visit algoreto.com", href: "https://algoreto.com/" },
+      { label: "Visit algoreto.com", href: "https://www.algoreto.com/" },
     ],
     gallery: [],
   },
@@ -536,3 +601,10 @@ export const projects: CaseStudy[] = [
     gallery: [],
   },
 ];
+
+/** Projects with real imagery: the rows of the home page and the top of /work. */
+/** The light pages show only these, in this order. The journey keeps the full list. */
+const SELECTED = ["aksum", "algoreto", "andres-mata-arquitectura", "diego-prados"];
+export const selectedProjects = SELECTED.map(slug => projects.find(project => project.slug === slug)!);
+/** Earlier engineering projects, listed as plain rows under "Archive". */
+export const archiveProjects = projects.filter(project => !project.media);

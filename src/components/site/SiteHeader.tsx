@@ -13,7 +13,7 @@ const SOCIAL = [
   { href: site.links.x, label: "X (Twitter)", Icon: XIcon },
 ];
 
-/** Floating bar shared by every page. On the home page the journey listens for the station links. */
+/** Top bar of the dark pages, laid out like the light one. On /journey the journey listens for the station links. */
 export default function SiteHeader() {
   const pathname = usePathname();
   const [journeyOpen, setJourneyOpen] = useState(false);
@@ -22,7 +22,7 @@ export default function SiteHeader() {
   const header = useRef<HTMLElement>(null);
   const journeyButton = useRef<HTMLButtonElement>(null);
   const menuId = useId(), stationsId = useId();
-  const home = pathname === "/";
+  const home = pathname === "/journey";
 
   useEffect(() => {
     const onStop = (event: Event) => setStop((event as CustomEvent<string>).detail);
@@ -51,13 +51,15 @@ export default function SiteHeader() {
   return (
     <header className="site-header" ref={header} data-menu={menuOpen ? "open" : "closed"}>
       <div className="site-bar">
-        {/* On the home page the journey itself handles this link and flies back to the start. */}
-        <Link className="site-home" href="/" data-journey-target="top" aria-current={home ? "page" : undefined}
-          onClick={event => { close(); if (home) event.preventDefault(); }}>
+        {/* Back to the light, editorial home page. */}
+        <Link className="site-home" href="/" onClick={close}>
           <LogoMark className="site-logo" />
-          <span>Home</span>
+          <span>{site.name}</span>
         </Link>
         <nav className="site-links" id={menuId} aria-label="Main">
+          <Link className="site-link" href="/work" aria-current={pathname.startsWith("/work") ? "page" : undefined} onClick={close}>Work</Link>
+          <Link className="site-link" href="/about" onClick={close}>About</Link>
+          <Link className="site-link" href="/#contact" onClick={close}>Contact</Link>
           <div className="site-journey" data-open={journeyOpen}>
             <button type="button" ref={journeyButton} className="site-link" aria-expanded={journeyOpen} aria-controls={stationsId}
               aria-current={home ? "true" : undefined} onClick={() => setJourneyOpen(open => !open)}>
@@ -68,7 +70,7 @@ export default function SiteHeader() {
               <ul>
                 {STATIONS.map((station, index) => (
                   <li key={station.id}>
-                    <a href={`/#${station.id}`} data-journey-target={station.id} aria-current={current === station.id ? "step" : undefined} onClick={close}>
+                    <a href={`/journey#${station.id}`} data-journey-target={station.id} aria-current={current === station.id ? "step" : undefined} onClick={close}>
                       <span className="site-station-index">{String(index).padStart(2, "0")}</span>
                       <span className="site-station-name">{station.label}</span>
                       <span className="site-station-detail">{station.detail}</span>
@@ -85,7 +87,6 @@ export default function SiteHeader() {
               </ul>
             </div>
           </div>
-          <Link className="site-link" href="/work" aria-current={pathname.startsWith("/work") ? "page" : undefined} onClick={close}>My work</Link>
           <span className="site-divider" aria-hidden="true" />
           <ul className="site-social">
             {SOCIAL.map(({ href, label, Icon }) => (

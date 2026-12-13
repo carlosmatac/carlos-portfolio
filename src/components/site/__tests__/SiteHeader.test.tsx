@@ -9,11 +9,11 @@ afterEach(() => { cleanup(); navigation.pathname = "/"; });
 describe("Site header", () => {
   it("offers Home with the logo, the journey, the work board and icon-only social profiles", () => {
     render(<SiteHeader />);
-    const home = screen.getByRole("link", { name: "Home" });
+    const home = screen.getByRole("link", { name: "Carlos Mata" });
     expect(home.getAttribute("href")).toBe("/");
     expect(home.querySelector("svg")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Journey" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "My work" }).getAttribute("href")).toBe("/work");
+    expect(screen.getByRole("link", { name: "Work" }).getAttribute("href")).toBe("/work");
     const social = [["GitHub", "https://github.com/carlosmatac"], ["LinkedIn", "https://www.linkedin.com/in/carlos-mata-carrillo/"], ["X (Twitter)", "https://x.com/carlosmatacar"]];
     for (const [label, href] of social) {
       const link = screen.getByRole("link", { name: label });
@@ -31,7 +31,7 @@ describe("Site header", () => {
     const list = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(list.hidden).toBe(false);
     const stations = within(list).getAllByRole("link");
-    expect(stations.map(link => link.getAttribute("href"))).toEqual(["/#earth", "/#st-louis", "/#granada", "/#brno", "/#munich", "/#madrid", "/next-station"]);
+    expect(stations.map(link => link.getAttribute("href"))).toEqual(["/journey#earth", "/journey#st-louis", "/journey#granada", "/journey#brno", "/journey#munich", "/journey#madrid", "/next-station"]);
     fireEvent.click(stations[2]);
     expect(list.hidden).toBe(true);
     fireEvent.click(toggle);
@@ -44,13 +44,14 @@ describe("Site header", () => {
   });
 
   it("marks the station the journey announces, and the current page", () => {
+    navigation.pathname = "/journey";
     const { rerender } = render(<SiteHeader />);
     act(() => { window.dispatchEvent(new CustomEvent("journey:stop", { detail: "granada" })); });
     fireEvent.click(screen.getByRole("button", { name: "Journey" }));
     expect(screen.getByRole("link", { name: /Granada/ }).getAttribute("aria-current")).toBe("step");
     navigation.pathname = "/work";
     rerender(<SiteHeader />);
-    expect(screen.getByRole("link", { name: "My work" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Work" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: /Granada/ }).getAttribute("aria-current")).toBeNull();
   });
 
@@ -60,7 +61,7 @@ describe("Site header", () => {
     fireEvent.click(toggle);
     expect(container.querySelector(".site-header")?.getAttribute("data-menu")).toBe("open");
     expect(screen.getByRole("button", { name: "Close menu" }).getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByRole("link", { name: "My work" }));
+    fireEvent.click(screen.getByRole("link", { name: "Work" }));
     expect(container.querySelector(".site-header")?.getAttribute("data-menu")).toBe("closed");
   });
 });

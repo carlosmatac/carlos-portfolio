@@ -1,0 +1,51 @@
+/* The way into the journey: the home page's typing pill, in black, over the blurred planet. */
+.ji { position: fixed; inset: 0; z-index: 200; outline: none; background: #05050659; -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); color: #fff; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; transition: opacity 1.2s ease, backdrop-filter 1.2s ease, -webkit-backdrop-filter 1.2s ease, background 1.2s ease; }
+.ji[data-phase="typing"] { cursor: pointer; }
+.ji[data-phase="leaving"] { opacity: 0; pointer-events: none; }
+.ji-pill, .jc-card { margin: 0; padding: .5em .85em; border-radius: 1.2em; background: #1b1b1dd9; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px #ffffff12; line-height: 1.25; letter-spacing: -.02em; }
+.ji-pill { position: absolute; left: 50%; top: 50%; width: max-content; max-width: min(21em, 88vw); min-height: 2.2em; font-size: clamp(20px, 2.3vw, 34px); transform: translate(-50%, -50%); animation: ji-pop .75s cubic-bezier(.3, 1.5, .5, 1) both; transition: left .9s cubic-bezier(.6, 0, .2, 1), top .9s cubic-bezier(.6, 0, .2, 1), transform .9s cubic-bezier(.6, 0, .2, 1), font-size .9s cubic-bezier(.6, 0, .2, 1), opacity .5s; }
+/* Said its line: it steps aside, to where the stops will tell their stories. */
+.ji:not([data-phase="typing"]) .ji-pill { left: 6vw; transform: translate(0, -50%); font-size: clamp(15px, 1.15vw, 18px); }
+.ji-pill i, .jc-card i { display: inline-block; width: .07em; height: .95em; margin-left: .08em; vertical-align: -.12em; border-radius: 1px; background: currentColor; animation: ji-blink .9s steps(1) infinite; }
+.ji-button { position: absolute; left: 50%; top: 50%; translate: -50% -50%; appearance: none; border: 0; cursor: pointer; padding: .62em 1.15em; border-radius: 999px; background: #fff; color: #050506; font: inherit; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.02em; animation: ji-pop .7s .45s cubic-bezier(.3, 1.5, .5, 1) both; transition: scale .25s; }
+.ji-button:hover { scale: 1.05; }
+.ji-button:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
+.ji-button span { display: inline-block; margin-left: .2em; transition: transform .25s; }
+.ji-button:hover span { transform: translateX(.2em); }
+@keyframes ji-pop { from { opacity: 0; scale: .6; } }
+@keyframes ji-blink { 50% { opacity: 0; } }
+
+/* The stops, told in pills at the side. The old text block stays in the page for screen readers only. */
+.descent-journey[data-cards] .earth-story, .descent-journey[data-cards] .earth-intro { opacity: 0 !important; pointer-events: none; }
+.jc { position: fixed; z-index: 30; left: 6vw; top: 50%; transform: translateY(-50%); width: min(430px, 38vw); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: #fff; font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; cursor: default; }
+.jc-card { font-size: clamp(15px, 1.15vw, 18px); animation: ji-pop .5s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: left center; }
+.jc-card[data-kind="label"], .jc-card[data-kind="facts"] { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #c9ced8; }
+.jc-card[data-kind="city"] { font-size: clamp(26px, 2.8vw, 44px); letter-spacing: -.035em; background: #fff; color: #050506; }
+.jc-card[data-kind="title"] { font-size: clamp(18px, 1.5vw, 23px); }
+.jc-card[data-kind="story"] { color: #e6e8ee; }
+@media (max-width: 760px) {
+  .ji:not([data-phase="typing"]) .ji-pill { left: 5vw; top: 22%; font-size: 14px; max-width: 80vw; }
+  .jc { left: 5vw; top: 84px; transform: none; width: 90vw; gap: 6px; }
+  .jc-card { font-size: 14px; }
+  .jc-card[data-kind="city"] { font-size: 26px; }
+  .jc-card[data-kind="title"] { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .ji-pill, .ji-button, .jc-card { animation: none; } .ji, .ji-pill { transition: none; } }
+
+/* Leaving a stop: every card is pulled to one point at the side and is gone before the flight starts. */
+.jc[data-leaving] { pointer-events: none; }
+.jc[data-leaving] .jc-card { animation: jc-crush .6s cubic-bezier(.7, 0, .84, 0) both; animation-delay: calc(var(--i) * 28ms); transform-origin: 0 50%; }
+@keyframes jc-crush {
+  0% { transform: none; opacity: 1; filter: none; }
+  45% { transform: translate(0, calc((2.5 - var(--i)) * 26px)) scale(.55, .5); opacity: 1; border-radius: 999px; }
+  100% { transform: translate(-3vw, calc((2.5 - var(--i)) * 62px)) scale(0); opacity: 0; filter: blur(6px); border-radius: 999px; }
+}
+@media (prefers-reduced-motion: reduce) { .jc[data-leaving] .jc-card { animation: none; opacity: 0; } }
+
+/* The boxes: pure black, with a light that keeps running round the edge of the box being written. */
+@property --ja { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes ja-spin { to { --ja: 360deg; } }
+.ji-pill, .jc-card:not([data-kind="city"]) { border: 1.5px solid transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(#060607, #060607) padding-box, linear-gradient(#ffffff26, #ffffff26) border-box; }
+.ji-pill, .jc-card[data-writing]:not([data-kind="city"]) { background: linear-gradient(#060607, #060607) padding-box, conic-gradient(from var(--ja), #ffffff12 0deg, #ffffff12 200deg, #4f6bff 260deg, #a78bfa 300deg, #fff 335deg, #ffffff12 360deg) border-box; animation: ji-pop .6s cubic-bezier(.3, 1.5, .5, 1) both, ja-spin 2.6s linear infinite; box-shadow: 0 0 34px #4f6bff40; }
+.jc[data-leaving] .jc-card { animation: jc-crush .6s cubic-bezier(.7, 0, .84, 0) both; animation-delay: calc(var(--i) * 28ms); }
+.jc-card[data-kind="city"] { background: #fff; }

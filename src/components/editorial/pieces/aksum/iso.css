@@ -1,0 +1,59 @@
+.iso-scene { --ink: #151513; stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
+.iso-scene * { vector-effect: non-scaling-stroke; }
+.iso-scene text { stroke: none; }
+.iso-scene .route { fill: none; stroke-width: 1.2; stroke-dasharray: 1 6; animation: iso-flow 1.1s linear infinite; }
+.iso-scene .route.thin { opacity: 0.45; }
+.iso-scene .pk { fill: #1E5A45; stroke: none; }
+.iso-scene .ring { stroke-dasharray: 1 6; opacity: 0.3; }
+.iso-scene .relp { fill: none; stroke: #151513; stroke-width: 1.5; vector-effect: none; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.75s ease, stroke 0.5s, stroke-width 0.5s; }
+.iso-scene .pill rect { fill: #F8F7F3; stroke: #151513; transition: fill 0.5s; }
+.iso-scene .pill text { font: 500 9.5px var(--font-geist-mono), monospace; fill: #151513; }
+.iso-scene .leader { fill: none; stroke-dasharray: 1 4; opacity: 0.7; }
+.iso-scene .bg { fill: #fff; stroke: #C9C7BF; filter: drop-shadow(0 8px 14px rgb(21 21 19 / 0.09)); }
+.iso-scene .ty, .iso-scene .lab { font: 500 9.5px var(--font-geist-mono), monospace; letter-spacing: 0.1em; }
+.iso-scene .lab { fill: #8B8A84; }
+.iso-scene .val { font: 500 13px var(--font-geist-sans), sans-serif; fill: #151513; }
+.iso-scene .meta { font: 400 10.5px var(--font-geist-sans), sans-serif; fill: #8B8A84; }
+.iso-scene .k { font: 500 10px var(--font-geist-mono), monospace; fill: #B8843A; }
+.iso-scene .m { font-weight: 600; }
+.iso-scene .wv { transform-box: fill-box; transform-origin: center; animation: iso-wave 1.1s ease-in-out infinite alternate; }
+.iso-scene .pulse { transform-box: fill-box; transform-origin: center; animation: iso-pulse 3s ease-out infinite; }
+.iso-scene .bob { animation: iso-bob 4.5s ease-in-out infinite; }
+
+/* The map's choreography (lib/iso-map-engine.ts) toggles on / dim / hot. */
+.iso-map .node { opacity: 0; transform: translateY(16px); transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.iso-map .node.on { opacity: 1; transform: none; }
+.iso-map .node.on.dim { opacity: 0.22; }
+.iso-map .ecard.node { transform: translateY(8px) scale(0.96); transform-box: fill-box; transform-origin: center; transition-delay: 0.18s; }
+.iso-map .ecard.node.on { transform: none; }
+.iso-map .spoke { opacity: 0; transition: opacity 0.6s ease 0.3s; }
+.iso-map .spoke.on { opacity: 1; }
+.iso-map .spoke.on.dim { opacity: 0.12; }
+.iso-map .rel { opacity: 0; transition: opacity 0.35s ease; }
+.iso-map .rel.on { opacity: 1; }
+.iso-map .rel.on.dim { opacity: 0.13; }
+.iso-map .rel.on .relp { stroke-dashoffset: 0; }
+.iso-map .pill { transition: opacity 0.4s ease 0.45s; }
+.iso-map .rel.hot .relp { stroke: #B8843A; stroke-width: 2.6; }
+.iso-map .pill.hot rect { fill: #EDBE72; }
+.iso-map .tok { stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 3px 4px rgb(21 21 19 / 0.25)); }
+.iso-map .ping { fill: none; stroke: #B8843A; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.iso-map .ping.go { animation: iso-ping 1.3s ease-out; }
+.iso-map .b { opacity: 0; transform: translateY(10px); transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.iso-map .b.on { opacity: 1; transform: none; }
+.iso-map .b .row { opacity: 0; transition: opacity 0.5s ease; }
+.iso-map .b .row.on { opacity: 1; }
+.iso-map .b.light .val { font-weight: 400; }
+.iso-map .b.dark .bg { fill: #0F2A24; stroke: #0F2A24; }
+.iso-map .b.dark .val { fill: #F3F2EE; }
+.iso-map .b.dark .lab { fill: #8FB5A6; }
+.iso-map .b.dark .k { fill: #EDBE72; }
+.iso-map .b.dark .leader { stroke: #0F2A24; }
+
+/* Step buttons under the map: a rule that fills while the step plays. */
+
+@keyframes iso-ping { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(6); opacity: 0; } }
+@keyframes iso-flow { to { stroke-dashoffset: -7; } }
+@keyframes iso-wave { from { transform: scaleY(0.35); } to { transform: scaleY(1.15); } }
+@keyframes iso-pulse { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes iso-bob { 50% { transform: translateY(-6px); } }

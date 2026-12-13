@@ -94,7 +94,7 @@ export default function NextStation() {
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 3.5 13 8l-4.5 4.5" /></svg>
           </a>
           <a className="ns-secondary" href={site.links.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
-          <Link className="ns-restart" href="/">
+          <Link className="ns-restart" href="/journey">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.4-3.4M3 2.6v2.6h2.6" /></svg>
             Start the journey again
           </Link>

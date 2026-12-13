@@ -39,13 +39,13 @@ describe("Featured projects", () => {
     expect(featured).toEqual(["aksum", "zhivel", "andres-mata-arquitectura", "diego-prados", "algoreto"]);
     expect(projects.slice(0, 5).map(project => project.slug)).toEqual(featured);
     const links = Object.fromEntries(projects.slice(0, 5).map(project => [project.slug, project.links?.map(link => link.href)]));
-    expect(links.aksum).toEqual(["https://www.aksum.ai/", "https://github.com/carlosmatac/sovereign-data"]);
+    expect(links.aksum).toEqual(["https://www.aksum.ai/"]);
     expect(links.zhivel).toEqual(["https://zhivel.vercel.app/", "https://github.com/pdsdm/hackspain"]);
-    expect(links["andres-mata-arquitectura"]).toEqual(["https://github.com/carlosmatac/arquitecture-web"]);
+    expect(links["andres-mata-arquitectura"]).toEqual(["https://www.andres-mata-caro.es/"]);
     expect(links["diego-prados"]).toEqual(["https://www.diegoprados.com/", "https://github.com/carlosmatac/diego-portfolio"]);
-    expect(links.algoreto).toEqual(["https://algoreto.com/"]);
+    expect(links.algoreto).toEqual(["https://www.algoreto.com/"]);
     expect(projects.find(project => project.slug === "zhivel")?.media).toMatchObject({ kind: "video", src: "/videos/zhivel.mp4" });
-    expect(projects.find(project => project.slug === "aksum")?.media).toMatchObject({ kind: "video", src: "/videos/aksum.mp4" });
+    expect(projects.find(project => project.slug === "aksum")?.media).toMatchObject({ kind: "image", src: "/images/work/aksum/hero.webp" });
   });
 
   it("keeps every image and video of the projects in public/", () => {
@@ -64,15 +64,14 @@ describe("Featured projects", () => {
 });
 
 describe("Work board", () => {
-  it("loops the Zhivel and Aksum videos silently on the board and offers them with controls in the details", async () => {
+  it("loops the Zhivel video silently on the board and offers them with controls in the details", async () => {
     await act(async () => { render(<WorkBoard />); });
-    for (const slug of ["zhivel", "aksum"]) {
+    for (const slug of ["zhivel"]) {
       const loop = document.querySelector<HTMLVideoElement>(`.react-flow__node[data-id="${slug}"] video`)!;
       expect(loop.muted, slug).toBe(true);
       expect(loop.loop, slug).toBe(true);
       expect(loop.controls, slug).toBe(false);
     }
-    expect(document.querySelector('.react-flow__node[data-id="aksum"] video')?.getAttribute("poster")).toBe("/images/work/aksum-poster.webp");
     expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
     expect(document.querySelector('.react-flow__node[data-id="aksum"] .board-card')?.getAttribute("data-featured")).toBe("true");
     fireEvent.click(document.querySelector('.react-flow__node[data-id="zhivel"]')!);
@@ -212,12 +211,12 @@ describe("Project window", () => {
     expect(document.activeElement).toBe(links.at(-1));
   });
 
-  it("explains Aksum with an animated pipeline and four screenshots of the product", async () => {
+  it("explains Aksum with an animated pipeline, the new website and the product", async () => {
     await openProject("aksum");
     const diagram = screen.getByText("How Aksum works").closest("figure")!;
     expect([...diagram.querySelectorAll("h4")].map(stage => stage.textContent)).toEqual(["Capture", "Connect", "Retrieve", "Activate"]);
-    expect(document.querySelectorAll(".detail-gallery img")).toHaveLength(4);
-    expect(screen.getByRole("img", { name: /knowledge graph linking people/ })).toBeInTheDocument();
+    expect(document.querySelectorAll(".detail-gallery img")).toHaveLength(3);
+    expect(screen.getByRole("img", { name: /isometric map of aksum\.ai/ })).toBeInTheDocument();
   });
 
   it("shows Zhivel's key figures and an architecture diagram described for screen readers", async () => {
@@ -243,9 +242,9 @@ describe("Project window", () => {
   it("explains algoreto and links to its website", async () => {
     await openProject("algoreto");
     const dialog = screen.getByRole("dialog", { name: "algoreto" });
-    expect(dialog.textContent).toContain("three technical partners");
-    expect(dialog.textContent).toContain("first projects are free");
-    expect(screen.getByRole("link", { name: /Visit algoreto\.com/ }).getAttribute("href")).toBe("https://algoreto.com/");
+    expect(dialog.textContent).toContain("engineers who design");
+    expect(dialog.textContent).toContain("No middlemen");
+    expect(screen.getByRole("link", { name: /Visit algoreto\.com/ }).getAttribute("href")).toBe("https://www.algoreto.com/");
   });
 
   it("lets the architecture project wipe between the original photo and the result", async () => {
@@ -255,8 +254,8 @@ describe("Project window", () => {
     expect(compare.style.getPropertyValue("--split")).toBe("50%");
     fireEvent.change(slider, { target: { value: "20" } });
     expect(compare.style.getPropertyValue("--split")).toBe("20%");
-    expect(screen.getByRole("img", { name: /original photo$/ }).getAttribute("src")).toContain("elvira-before");
-    expect(screen.getByRole("img", { name: /after the pipeline$/ }).getAttribute("src")).toContain("elvira-after");
+    expect(screen.getByRole("img", { name: /original photo$/ }).getAttribute("src")).toContain("/before.webp");
+    expect(screen.getByRole("img", { name: /after the pipeline$/ }).getAttribute("src")).toContain("/after.webp");
   });
 });
 
