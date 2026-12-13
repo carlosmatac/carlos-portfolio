@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import DescentExperience from "@/components/descent/DescentExperience";
+import JourneyBoxes from "@/components/descent/JourneyBoxes";
 import JourneyCards from "@/components/descent/JourneyCards";
 import JourneyIntro from "@/components/descent/JourneyIntro";
 
@@ -15,6 +16,7 @@ export default function JourneyPage() {
       <JourneyIntro />
       <DescentExperience withoutCover />
       <JourneyCards />
+      <JourneyBoxes />
     </>
   );
 }

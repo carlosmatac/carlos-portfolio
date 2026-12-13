@@ -207,7 +207,7 @@
 }
 
 /* ── Marker identity (demo): strokes and notes drawn by hand over the page ── */
-.ed { --ink: #ff4b1f; }
+.ed { --ink: #1f3a9e; }
 .ink { position: absolute; z-index: 3; display: block; pointer-events: none; color: var(--ink); --d: 0s; }
 .ink-stroke { position: absolute; display: block; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .ink-stroke[preserveAspectRatio="none"] { stroke-width: 2.4; }
@@ -481,3 +481,10 @@
 .am-type p { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .am-type p span:first-child { font-family: var(--font-source-serif), Georgia, serif; font-weight: 300; font-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .am-v, .am-h, .am-head b { animation: none; } }
+
+/* Social profiles in the top bar. */
+.ed-nav-social { display: inline-flex; align-items: center; gap: 14px; }
+.ed-nav-social a { display: grid; place-items: center; }
+.ed-nav-social a:hover { color: var(--ed-soft); }
+.ed-nav-social svg { width: 17px; height: 17px; }
+@media (max-width: 760px) { .ed-nav-social { display: none; } }

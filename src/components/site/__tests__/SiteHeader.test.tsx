@@ -9,11 +9,11 @@ afterEach(() => { cleanup(); navigation.pathname = "/"; });
 describe("Site header", () => {
   it("offers Home with the logo, the journey, the work board and icon-only social profiles", () => {
     render(<SiteHeader />);
-    const home = screen.getByRole("link", { name: "Home" });
+    const home = screen.getByRole("link", { name: "Carlos Mata" });
     expect(home.getAttribute("href")).toBe("/");
     expect(home.querySelector("svg")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Journey" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "My work" }).getAttribute("href")).toBe("/work");
+    expect(screen.getByRole("link", { name: "Work" }).getAttribute("href")).toBe("/work");
     const social = [["GitHub", "https://github.com/carlosmatac"], ["LinkedIn", "https://www.linkedin.com/in/carlos-mata-carrillo/"], ["X (Twitter)", "https://x.com/carlosmatacar"]];
     for (const [label, href] of social) {
       const link = screen.getByRole("link", { name: label });
@@ -51,7 +51,7 @@ describe("Site header", () => {
     expect(screen.getByRole("link", { name: /Granada/ }).getAttribute("aria-current")).toBe("step");
     navigation.pathname = "/work";
     rerender(<SiteHeader />);
-    expect(screen.getByRole("link", { name: "My work" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Work" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: /Granada/ }).getAttribute("aria-current")).toBeNull();
   });
 
@@ -61,7 +61,7 @@ describe("Site header", () => {
     fireEvent.click(toggle);
     expect(container.querySelector(".site-header")?.getAttribute("data-menu")).toBe("open");
     expect(screen.getByRole("button", { name: "Close menu" }).getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByRole("link", { name: "My work" }));
+    fireEvent.click(screen.getByRole("link", { name: "Work" }));
     expect(container.querySelector(".site-header")?.getAttribute("data-menu")).toBe("closed");
   });
 });

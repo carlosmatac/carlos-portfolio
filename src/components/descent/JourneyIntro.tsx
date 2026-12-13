@@ -52,7 +52,7 @@ export default function JourneyIntro() {
       onKeyDown={event => { if (!["Enter", " ", "Tab"].includes(event.key) || event.target === event.currentTarget) event.stopPropagation(); }}
       onClick={phase === "typing" ? () => { setShown(LINE); setPhase("button"); } : undefined}
     >
-      <p className="ji-pill" aria-label={LINE}>
+      <p className="ji-pill" data-writing aria-label={LINE}>
         <span aria-hidden="true">{phase === "typing" ? shown : LINE}</span>{phase === "typing" && <i aria-hidden="true" />}
       </p>
       {phase !== "typing" && <button type="button" className="ji-button" onClick={go} autoFocus>First stop <span aria-hidden="true">→</span></button>}

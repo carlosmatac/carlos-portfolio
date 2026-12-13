@@ -13,7 +13,7 @@ const SOCIAL = [
   { href: site.links.x, label: "X (Twitter)", Icon: XIcon },
 ];
 
-/** Floating bar of the dark pages. On /journey the journey listens for the station links. */
+/** Top bar of the dark pages, laid out like the light one. On /journey the journey listens for the station links. */
 export default function SiteHeader() {
   const pathname = usePathname();
   const [journeyOpen, setJourneyOpen] = useState(false);
@@ -54,9 +54,12 @@ export default function SiteHeader() {
         {/* Back to the light, editorial home page. */}
         <Link className="site-home" href="/" onClick={close}>
           <LogoMark className="site-logo" />
-          <span>Home</span>
+          <span>{site.name}</span>
         </Link>
         <nav className="site-links" id={menuId} aria-label="Main">
+          <Link className="site-link" href="/work" aria-current={pathname.startsWith("/work") ? "page" : undefined} onClick={close}>Work</Link>
+          <Link className="site-link" href="/about" onClick={close}>About</Link>
+          <Link className="site-link" href="/#contact" onClick={close}>Contact</Link>
           <div className="site-journey" data-open={journeyOpen}>
             <button type="button" ref={journeyButton} className="site-link" aria-expanded={journeyOpen} aria-controls={stationsId}
               aria-current={home ? "true" : undefined} onClick={() => setJourneyOpen(open => !open)}>
@@ -84,7 +87,6 @@ export default function SiteHeader() {
               </ul>
             </div>
           </div>
-          <Link className="site-link" href="/work" aria-current={pathname.startsWith("/work") ? "page" : undefined} onClick={close}>My work</Link>
           <span className="site-divider" aria-hidden="true" />
           <ul className="site-social">
             {SOCIAL.map(({ href, label, Icon }) => (

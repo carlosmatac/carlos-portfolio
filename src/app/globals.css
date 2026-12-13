@@ -361,3 +361,22 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 1px solid 
   .invitation-scroll, .earth-footer > span { display: none; }
   .invitation-tap { display: inline; }
 }
+
+/* The dark pages' top bar takes the layout of the light one: name on the left, links on the right, no capsule. */
+@media (min-width: 641px) {
+  .site-header { top: 0; left: 0; transform: none; width: 100%; max-width: none; padding: clamp(16px, 2.1vw, 30px) clamp(18px, 2.8vw, 40px); font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; pointer-events: none; }
+  .site-bar { justify-content: space-between; height: auto; padding: 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  .site-bar > * { pointer-events: auto; }
+  .site-home { font-size: 18px; font-weight: 400; color: #fff; letter-spacing: -.01em; margin: 0; padding: 0; }
+  .site-logo { width: 22px; height: 22px; color: #fff; }
+  .site-links { gap: clamp(14px, 2vw, 28px); }
+  .site-link { min-height: 0; padding: 0; font-size: 18px; font-weight: 400; color: #fff; background: none !important; }
+  .site-link:hover { color: #aab1c0; }
+  .site-journey > .site-link { padding: 9px 18px; border: 1px solid #fff; background: #fff !important; color: #050506; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .site-journey > .site-link:hover { color: #050506; }
+  .site-dropdown { left: auto; right: 0; transform: none; animation: none; }
+  .site-divider { display: none; }
+  .site-social { gap: 14px; }
+  .site-social a { width: auto; height: auto; color: #fff; background: none !important; }
+  .site-social a:hover { color: #aab1c0; }
+}
