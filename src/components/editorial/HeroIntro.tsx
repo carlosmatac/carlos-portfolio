@@ -6,7 +6,7 @@ import HeroCharacter from "@/components/editorial/HeroCharacter";
 // DEMO: three takes on the entrance. Pick one, then remove the switcher.
 const LINES = ["Hello, I'm Carlos.", "I'm kind of a software engineer. But I also like designing cool stuff."];
 const VARIANTS = [
-  { id: "a", label: "A · One pill" },
+  { id: "a", label: "A · Motion" },
   { id: "b", label: "B · Chat" },
   { id: "c", label: "C · Typed" },
 ] as const;
@@ -26,6 +26,41 @@ function Typed({ text, active }: { text: string; active: boolean }) {
   );
 }
 
+// Variant A: one pill that types, empties and retypes, like a system message.
+function Island({ done, onDone }: { done: boolean; onDone: () => void }) {
+  const [shown, setShown] = useState("");
+  const finish = useRef(onDone);
+  finish.current = onDone;
+  useEffect(() => {
+    let cancelled = false;
+    const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+    const type = async (text: string, ms: number) => {
+      for (let i = 1; i <= text.length && !cancelled; i++) { setShown(text.slice(0, i)); await wait(ms); }
+    };
+    const erase = async (text: string, ms: number) => {
+      for (let i = text.length - 1; i >= 0 && !cancelled; i -= 2) { setShown(text.slice(0, Math.max(i, 0))); await wait(ms); }
+      if (!cancelled) setShown("");
+    };
+    (async () => {
+      await wait(650);
+      await type(LINES[0], 26);
+      await wait(900);
+      await erase(LINES[0], 14);
+      await wait(260);
+      await type(LINES[1], 15);
+      await wait(1300);
+      if (!cancelled) finish.current();
+    })();
+    return () => { cancelled = true; };
+  }, []);
+  const text = done ? LINES[1] : shown;
+  return (
+    <p className="edx-pill edx-island" data-empty={text === ""} aria-label={LINES.join(" ")}>
+      <span aria-hidden="true">{text}</span><i className="edx-caret" aria-hidden="true" />
+    </p>
+  );
+}
+
 export default function HeroIntro({ nav }: { nav: ReactNode }) {
   const [variant, setVariant] = useState<Variant>("a");
   const [phase, setPhase] = useState(0);
@@ -40,6 +75,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setPhase(3);
     setPhase(0);
+    if (variant === "a") return; // the pill drives its own sequence
     timers.current = [[350, 1], [1900, 2], [5000, 3]].map(([delay, next]) => window.setTimeout(() => setPhase(next), delay));
     return () => timers.current.forEach(window.clearTimeout);
   }, [variant, run]);
@@ -63,7 +99,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
 
       <div className="edx-msgs" key={`${variant}-${run}`}>
         {variant === "a" && (
-          <p className="edx-pill edx-pill-solo"><span key={phase >= 2 ? 1 : 0} className="edx-swap">{LINES[phase >= 2 ? 1 : 0]}</span></p>
+          <Island done={phase >= 3} onDone={() => setPhase(3)} />
         )}
         {variant === "b" && (
           <>
