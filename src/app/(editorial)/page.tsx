@@ -1,7 +1,7 @@
 import Link from "next/link";
 import ArchiveList from "@/components/editorial/ArchiveList";
 import EditorialFooter from "@/components/editorial/EditorialFooter";
-import HeroCharacter from "@/components/editorial/HeroCharacter";
+import HeroIntro from "@/components/editorial/HeroIntro";
 import EditorialNav from "@/components/editorial/EditorialNav";
 import ProjectRows from "@/components/editorial/ProjectRows";
 import { projects, selectedProjects } from "@/content/projects";
@@ -11,13 +11,7 @@ import { timeline } from "@/content/timeline";
 export default function HomePage() {
   return (
     <>
-      <section className="ed-hero" aria-label="Introduction">
-        <HeroCharacter />
-        <EditorialNav overlay />
-        <p className="ed-hero-loc ed-caps"><span>Located in {site.location.split(",")[0]}</span><span className="ed-soft">{site.coordinates}</span></p>
-        <p className="ed-hero-role">{site.role[0]}<br />{site.role[1]}</p>
-        <h1 className="ed-hero-name">{site.name}</h1>
-      </section>
+      <HeroIntro nav={<EditorialNav overlay />} />
 
       <section className="ed-intro">
         <p className="ed-intro-statement">{site.manifesto}</p>
