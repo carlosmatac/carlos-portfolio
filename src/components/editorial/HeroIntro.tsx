@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import HeroCharacter from "@/components/editorial/HeroCharacter";
 import HeroOrbit from "@/components/editorial/HeroOrbit";
+import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
 
 // DEMO: three takes on the entrance. Pick one, then remove the switcher.
 const LINES = ["Hello, I'm Carlos.", "I'm kind of a software engineer. But I also like designing cool stuff."];
@@ -141,6 +142,10 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
       </div>
 
       <p className="edx-loc ed-caps">Madrid · Partner at algoreto</p>
+
+      <Ink className="ink-me" on={phase >= 3}><Stroke shape="arrow" /><Hand>that’s me</Hand></Ink>
+      <Ink className="ink-both" on={phase >= 3}><Stroke shape="arrow" /><Hand>both. really.</Hand></Ink>
+      <Ink className="ink-scroll" on={phase >= 3}><Hand>there’s more down here</Hand><Stroke shape="arrow" /></Ink>
 
       <div className="edx-switch" onClick={event => event.stopPropagation()}>
         {VARIANTS.map(item => (
