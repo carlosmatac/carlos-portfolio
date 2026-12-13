@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import AboutArt from "@/components/editorial/AboutArt";
 import EditorialFooter from "@/components/editorial/EditorialFooter";
 import EditorialNav from "@/components/editorial/EditorialNav";
 import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
@@ -8,7 +9,7 @@ import { career } from "@/content/timeline";
 
 export const metadata: Metadata = { title: "About · Carlos Mata", description: site.manifesto };
 
-// Draft copy shaped from how Carlos described himself (13 Dec 2026); the photo is still a placeholder.
+// Draft copy shaped from how Carlos described himself (13 Dec 2026).
 export default function AboutPage() {
   return (
     <>
@@ -18,10 +19,7 @@ export default function AboutPage() {
         <h1 className="ed-h1">About</h1>
       </header>
       <section className="ab">
-        <div className="ab-photo" role="img" aria-label="A photo of Carlos will go here">
-          <span className="ed-caps">Photo</span>
-          <Ink><Hand>me, soon</Hand></Ink>
-        </div>
+        <AboutArt />
         <div className="ab-text">
           <p className="ab-lead">{site.manifesto}</p>
           <p>I’m Carlos. I work as a data engineer at NFQ in Madrid, and I’m a partner at algoreto, the studio where I direct and build websites, brands and AI film.</p>

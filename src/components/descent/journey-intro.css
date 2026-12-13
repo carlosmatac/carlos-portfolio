@@ -42,36 +42,10 @@
 }
 @media (prefers-reduced-motion: reduce) { .jc[data-leaving] .jc-card { animation: none; opacity: 0; } }
 
-/* Demo switcher for the box styles. */
-.jb { position: fixed; z-index: 210; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 14px; border-radius: 999px; background: #0b0b0de6; box-shadow: inset 0 0 0 1px #ffffff1f; color: #9aa3b2; font: 11px/1 var(--font-geist-mono), ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
-.jb span { margin-right: 6px; }
-.jb button { appearance: none; border: 0; cursor: pointer; padding: 8px 12px; border-radius: 999px; background: none; color: #d5dae4; font: inherit; letter-spacing: inherit; text-transform: inherit; }
-.jb button[aria-pressed="true"] { background: #fff; color: #050506; }
-
-/* Style 1, Halo: pure black, with a light that keeps running round the edge of the box being written. */
+/* The boxes: pure black, with a light that keeps running round the edge of the box being written. */
 @property --ja { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes ja-spin { to { --ja: 360deg; } }
-[data-jbox="halo"] .ji-pill, [data-jbox="halo"] .jc-card:not([data-kind="city"]) { border: 1.5px solid transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(#060607, #060607) padding-box, linear-gradient(#ffffff26, #ffffff26) border-box; }
-[data-jbox="halo"] .ji-pill, [data-jbox="halo"] .jc-card[data-writing]:not([data-kind="city"]) { background: linear-gradient(#060607, #060607) padding-box, conic-gradient(from var(--ja), #ffffff12 0deg, #ffffff12 200deg, #4f6bff 260deg, #a78bfa 300deg, #fff 335deg, #ffffff12 360deg) border-box; animation: ji-pop .6s cubic-bezier(.3, 1.5, .5, 1) both, ja-spin 2.6s linear infinite; box-shadow: 0 0 34px #4f6bff40; }
-[data-jbox="halo"] .jc[data-leaving] .jc-card { animation: jc-crush .6s cubic-bezier(.7, 0, .84, 0) both; animation-delay: calc(var(--i) * 28ms); }
-[data-jbox="halo"] .jc-card[data-kind="city"] { background: #fff; }
-
-/* Style 2, Glass: clear frosted glass, you still see the planet through it. */
-[data-jbox="glass"] .ji-pill, [data-jbox="glass"] .jc-card { background: linear-gradient(135deg, #ffffff2e, #ffffff10); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: inset 0 0 0 1px #ffffff40, inset 0 1px 0 #ffffff66, 0 18px 40px #00000050; color: #fff; border-radius: 1.4em; }
-[data-jbox="glass"] .jc-card[data-kind="city"] { background: linear-gradient(135deg, #ffffff66, #ffffff2a); color: #fff; }
-[data-jbox="glass"] .jc-card[data-kind="label"], [data-jbox="glass"] .jc-card[data-kind="facts"] { color: #fff; }
-
-/* Style 3, Paper: white notes like the home page, slightly crooked, on the dark planet. */
-[data-jbox="paper"] .ji-pill, [data-jbox="paper"] .jc-card { background: #f5f5f2; color: #111; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 14px 34px #00000070; border-radius: .7em; }
-[data-jbox="paper"] .jc-card:nth-child(odd) { rotate: -1.1deg; }
-[data-jbox="paper"] .jc-card:nth-child(even) { rotate: .8deg; margin-left: 14px; }
-[data-jbox="paper"] .jc-card[data-kind="label"], [data-jbox="paper"] .jc-card[data-kind="facts"] { background: #1f3a9e; color: #fff; }
-[data-jbox="paper"] .jc-card[data-kind="story"] { color: #222; }
-[data-jbox="paper"] .jc-card[data-kind="city"] { background: #f5f5f2; }
-
-/* Style 4, No box: only the words, each line on its own black strip, like film subtitles. */
-[data-jbox="bare"] .ji-pill, [data-jbox="bare"] .jc-card { padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-radius: 0; line-height: 1.5; }
-[data-jbox="bare"] .ji-pill > span, [data-jbox="bare"] .jc-card > span { padding: .12em .4em; background: #050506; color: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-[data-jbox="bare"] .jc-card[data-kind="city"] { background: none; }
-[data-jbox="bare"] .jc-card[data-kind="city"] > span { background: #fff; color: #050506; }
-[data-jbox="bare"] .jc { gap: 12px; }
+.ji-pill, .jc-card:not([data-kind="city"]) { border: 1.5px solid transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(#060607, #060607) padding-box, linear-gradient(#ffffff26, #ffffff26) border-box; }
+.ji-pill, .jc-card[data-writing]:not([data-kind="city"]) { background: linear-gradient(#060607, #060607) padding-box, conic-gradient(from var(--ja), #ffffff12 0deg, #ffffff12 200deg, #4f6bff 260deg, #a78bfa 300deg, #fff 335deg, #ffffff12 360deg) border-box; animation: ji-pop .6s cubic-bezier(.3, 1.5, .5, 1) both, ja-spin 2.6s linear infinite; box-shadow: 0 0 34px #4f6bff40; }
+.jc[data-leaving] .jc-card { animation: jc-crush .6s cubic-bezier(.7, 0, .84, 0) both; animation-delay: calc(var(--i) * 28ms); }
+.jc-card[data-kind="city"] { background: #fff; }
