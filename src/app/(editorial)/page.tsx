@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ArchiveList from "@/components/editorial/ArchiveList";
 import EditorialFooter from "@/components/editorial/EditorialFooter";
+import HeroCharacter from "@/components/editorial/HeroCharacter";
 import EditorialNav from "@/components/editorial/EditorialNav";
 import ProjectRows from "@/components/editorial/ProjectRows";
 import { projects, selectedProjects } from "@/content/projects";
@@ -11,8 +12,7 @@ export default function HomePage() {
   return (
     <>
       <section className="ed-hero" aria-label="Introduction">
-        <video className="ed-hero-video" src="/videos/carlos-mata.mp4" poster="/images/home/carlos-mata.webp" autoPlay muted loop playsInline
-          aria-label="Portrait of Carlos Mata" />
+        <HeroCharacter />
         <EditorialNav overlay />
         <p className="ed-hero-loc ed-caps"><span>Located in {site.location.split(",")[0]}</span><span className="ed-soft">{site.coordinates}</span></p>
         <p className="ed-hero-role">{site.role[0]}<br />{site.role[1]}</p>
