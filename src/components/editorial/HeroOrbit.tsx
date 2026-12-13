@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 // DEMO: photoreal orbit (generated video, every frame a keyframe) scrubbed by
 // the pointer. Loaded from the generator's CDN; host it in /public before shipping.
-const SRC = "https://d2ol7oe51mr4n9.cloudfront.net/user_3BcIkTtOe2EhkIglpUWuZcXFYE4/b909ac8d-2284-4854-b778-962fdb4fe095.mp4";
+const SRC = "https://d2ol7oe51mr4n9.cloudfront.net/user_3BcIkTtOe2EhkIglpUWuZcXFYE4/8fc7c1c9-3408-4403-9e7d-7b9f3a1556c1.mp4";
 
 export default function HeroOrbit() {
   const ref = useRef<HTMLVideoElement>(null);
