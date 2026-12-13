@@ -1,12 +1,12 @@
 import type { SVGProps } from "react";
-import { LOGO } from "@/components/descent/intro-logo-art";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
+/** The personal mark: a thick C, an open ring with round ends. Black or white only. */
 export function LogoMark(props: IconProps) {
   return (
-    <svg viewBox={`0 0 ${LOGO.viewBox} ${LOGO.viewBox}`} fill="currentColor" aria-hidden="true" {...props}>
-      {LOGO.paths.map(d => <path key={d} d={d} />)}
+    <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true" {...props}>
+      <path transform="translate(3.85 0)" d="M79.73 23.23A40 40 0 1 0 79.73 76.77A10 10 0 0 0 64.86 63.38A20 20 0 1 1 64.86 36.62A10 10 0 0 0 79.73 23.23Z" />
     </svg>
   );
 }

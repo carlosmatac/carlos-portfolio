@@ -195,13 +195,17 @@ export const projects: CaseStudy[] = [
     showcase: {
       tint: "#ece7df",
       pieces: [
-        { kind: "film", chapter: 0, src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch", caption: "The film on the home page" },
-        { kind: "scroll", device: "desktop", chapter: 0, src: "/images/work/andres-mata-arquitectura/scroll-desktop.webp", alt: "The studio's website scrolled from top to bottom on a desktop", caption: "The site from top to bottom, composed as a drawing sheet", seconds: 36 },
+        { kind: "live", id: "amc-sheet", chapter: 0, caption: "The whole site is one drawing sheet: two construction lines run from top to bottom, and the headlines rise from behind them" },
+        { kind: "film", chapter: 0, src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch", caption: "The film that crosses the home page" },
+        { kind: "live", id: "amc-drawing", chapter: 1, caption: "Every picture arrives as an ink drawing and fills in, worked out live from the photograph itself. Move the cursor over it: a window turns back into drawing" },
         { kind: "image", chapter: 1, size: "half", src: "/images/work/andres-mata-arquitectura/before.webp", alt: "A project photograph as the studio had it", caption: "Before" },
         { kind: "image", chapter: 1, size: "half", src: "/images/work/andres-mata-arquitectura/after.webp", alt: "The same project photograph, redone", caption: "After: the project images redone" },
+        { kind: "live", id: "amc-logo", chapter: 2, size: "half", caption: "The wordmark" },
+        { kind: "live", id: "amc-type", chapter: 2, size: "half", caption: "A light serif, and one or two words in red earth" },
         { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/andres-mata-arquitectura/scroll-phone.webp", alt: "The studio's website scrolled on a phone", caption: "The whole site on a phone", seconds: 50 },
         { kind: "palette", chapter: 2, size: "half", caption: "Lime wash, stone, slate and almagra red", colors: [["Cal", "#F8F6F1"], ["Piedra", "#B9AD99"], ["Almagra", "#B8441C"], ["Almagra claro", "#E27A4A"], ["Pizarra", "#1A1917"]] },
-        { kind: "image", chapter: 3, src: "/images/work/andres-mata-arquitectura/footer.webp", alt: "The footer of the site with a hand-drawn sketch of a house and two figures", caption: "A hand-drawn footer" },
+        { kind: "live", id: "amc-boil", chapter: 3, caption: "The footer: four redrawings of the same ink sketch shown in turn, so the lines tremble and the two figures walk" },
+        { kind: "scroll", device: "desktop", chapter: 3, src: "/images/work/andres-mata-arquitectura/scroll-desktop.webp", alt: "The studio's website scrolled from top to bottom on a desktop", caption: "The site from top to bottom", seconds: 36 },
       ],
       films: [
         { src: "/videos/andres-mata-hero.mp4", poster: "/images/work/andres-mata-arquitectura/film.webp", alt: "The film on the studio's home page: a chalk line, a shadow climbing a staircase, a stone arch, a house made of sheets", caption: "The film on the home page" },
@@ -321,13 +325,17 @@ export const projects: CaseStudy[] = [
     showcase: {
       tint: "#0b1a10",
       pieces: [
-        { kind: "film", chapter: 0, src: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", alt: "The film on the algoreto.com home page: a man in a grey overcoat, sunglasses and lime headphones walks through a city", caption: "The film that opens the home page" },
-        { kind: "scroll", device: "desktop", chapter: 0, src: "/images/work/algoreto/scroll-desktop.webp", alt: "algoreto.com scrolled from top to bottom on a desktop", caption: "algoreto.com from top to bottom", seconds: 34 },
-        { kind: "film", chapter: 1, size: "half", src: "/videos/carlos-mata.mp4", poster: "/images/work/algoreto/carlos-mata.webp", alt: "Animated portrait of Carlos Mata from the studio section", caption: "Carlos Mata, creative director" },
-        { kind: "film", chapter: 1, size: "half", src: "/videos/buenaventura-porcel.mp4", poster: "/images/work/algoreto/buenaventura-porcel.webp", alt: "Animated portrait of Buenaventura Porcel from the studio section", caption: "Buenaventura Porcel, strategy" },
+        { kind: "live", id: "algoreto-strips", chapter: 0, caption: "The home page, rebuilt here: the film is cut into strips and each one is a revolving door with one of the things we do behind it. Hover them" },
+        { kind: "live", id: "algoreto-logo", chapter: 0, size: "half", caption: "The symbol and the hand-drawn lettering" },
+        { kind: "live", id: "algoreto-badge", chapter: 0, size: "half", caption: "The call to action goes round an arrow, and speeds up on hover" },
+        { kind: "live", id: "algoreto-title", chapter: 1, caption: "Every letter of the title changes weight with its distance to the cursor" },
+        { kind: "live", id: "algoreto-slogan", chapter: 1, caption: "The studio's motto, as a poster" },
+        { kind: "film", chapter: 2, size: "half", src: "/videos/carlos-mata.mp4", poster: "/images/work/algoreto/carlos-mata.webp", alt: "Animated portrait of Carlos Mata from the studio section", caption: "Carlos Mata, creative director" },
+        { kind: "film", chapter: 2, size: "half", src: "/videos/buenaventura-porcel.mp4", poster: "/images/work/algoreto/buenaventura-porcel.webp", alt: "Animated portrait of Buenaventura Porcel from the studio section", caption: "Buenaventura Porcel, strategy" },
         { kind: "scroll", device: "phone", chapter: 2, size: "half", src: "/images/work/algoreto/scroll-phone.webp", alt: "algoreto.com scrolled on a phone", caption: "The whole site on a phone", seconds: 46 },
         { kind: "palette", chapter: 2, size: "half", caption: "Forest, lime and paper", colors: [["Ink", "#020D06"], ["Stage", "#06180D"], ["Forest", "#032611"], ["Lime", "#C3FB2C"], ["Sage", "#DCE8D5"], ["Paper", "#F7F8F2"]] },
-        { kind: "film", chapter: 3, src: "/videos/algoreto-footer.mp4", poster: "/images/work/algoreto/footer.webp", alt: "The lime scene that closes every page of algoreto.com", caption: "The scene that closes every page" },
+        { kind: "live", id: "algoreto-filters", chapter: 3, caption: "The film that closes every page is never shown as it is: four filters written by hand (pixel, ASCII, halftone and CRT) take turns" },
+        { kind: "scroll", device: "desktop", chapter: 3, src: "/images/work/algoreto/scroll-desktop.webp", alt: "algoreto.com scrolled from top to bottom on a desktop", caption: "algoreto.com from top to bottom", seconds: 34 },
       ],
       films: [
         { src: "/videos/algoreto-hero.mp4", poster: "/images/work/algoreto/hero.webp", alt: "The film on the algoreto.com home page: a man in a grey overcoat, sunglasses and lime headphones walks through a city at rush hour", caption: "The film that opens algoreto.com" },

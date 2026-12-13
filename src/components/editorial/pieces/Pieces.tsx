@@ -3,6 +3,8 @@
 import type { ComponentType } from "react";
 import Film from "@/components/editorial/Film";
 import type { Piece } from "@/content/projects";
+import { AlgoBadge, AlgoFilters, AlgoLogo, AlgoSlogan, AlgoStrips, AlgoTitle } from "./algoreto/AlgoretoPieces";
+import { AmcBoil, AmcDrawing, AmcLogo, AmcSheet, AmcType } from "./amc/AmcPieces";
 import { AksumButton, AksumHero, AksumLogo, AksumMap, AksumPillars, AksumType } from "./aksum/AksumPieces";
 
 /** Pieces rebuilt in code, by id. `frame` puts one inside a browser window. */
@@ -13,6 +15,17 @@ const LIVE: Record<string, { Component: ComponentType; frame?: boolean }> = {
   "aksum-map": { Component: AksumMap },
   "aksum-pillars": { Component: AksumPillars },
   "aksum-type": { Component: AksumType },
+  "amc-sheet": { Component: AmcSheet, frame: true },
+  "amc-drawing": { Component: AmcDrawing },
+  "amc-logo": { Component: AmcLogo },
+  "amc-boil": { Component: AmcBoil },
+  "amc-type": { Component: AmcType },
+  "algoreto-strips": { Component: AlgoStrips, frame: true },
+  "algoreto-title": { Component: AlgoTitle },
+  "algoreto-badge": { Component: AlgoBadge },
+  "algoreto-slogan": { Component: AlgoSlogan },
+  "algoreto-logo": { Component: AlgoLogo },
+  "algoreto-filters": { Component: AlgoFilters },
 };
 
 function Browser({ children }: { children: React.ReactNode }) {

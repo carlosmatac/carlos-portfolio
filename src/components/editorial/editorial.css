@@ -386,3 +386,98 @@
 .ab-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 .ed-about-more { align-self: flex-start; margin-top: 6px; }
 @media (max-width: 760px) { .ab { grid-template-columns: 1fr; } .ab-photo { position: static; } }
+
+.ed-nav-brand { display: inline-flex; align-items: center; gap: 10px; }
+.ed-nav-brand svg { width: 22px; height: 22px; }
+
+/* algoreto, rebuilt */
+@font-face { font-family: "Manrope"; src: url(/fonts/Manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url(/fonts/IBMPlexMono-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+.al { --al-ink: #020d06; --al-stage: #06180d; --al-forest: #032611; --al-lime: #c3fb2c; --al-paper: #f7f8f2; width: 100%; font-family: "Manrope", var(--font-geist-sans), sans-serif; color: var(--al-paper); background: var(--al-ink); }
+.al-hero { container-type: inline-size; padding: 5% 0 4%; }
+.al-strips { position: relative; aspect-ratio: 16 / 7.2; overflow: hidden; }
+.al-strips > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.al-strips[data-live="true"] > video { opacity: 0; }
+.al-strips-row { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); perspective: 1600px; }
+.al-strip { position: relative; container-type: size; }
+.al-strip + .al-strip { box-shadow: -1px 0 0 #020d06b3; }
+.al-strip-door { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, .1, .2, 1); }
+.al-strip[data-flip="true"] .al-strip-door { transform: rotateY(180deg); }
+.al-strip-face { position: absolute; inset: 0; display: block; width: 100%; height: 100%; backface-visibility: hidden; }
+.al-strips:not([data-live="true"]) canvas.al-strip-face { opacity: 0; }
+.al-strip-back { display: grid; place-items: center; overflow: hidden; background: var(--al-lime); color: var(--al-forest); transform: rotateY(180deg); }
+.al-strip[data-tone="1"] .al-strip-back { background: var(--al-forest); color: var(--al-lime); }
+.al-strip-back span { writing-mode: vertical-rl; rotate: 180deg; font-size: min(58cqw, calc(88cqh / (var(--n) * .56))); font-weight: 800; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.al-slogan { margin: 4% 5% 0; font-size: 6.4cqw; font-weight: 700; letter-spacing: -.06em; line-height: 1; }
+.al-slogan span { color: var(--al-lime); }
+.al-title { height: 100%; display: grid; place-items: center; container-type: inline-size; padding: 14% 6%; cursor: default; }
+.al-title p { margin: 0; font-size: 9.2cqw; letter-spacing: -.055em; line-height: 1; white-space: nowrap; }
+.al-title i { font-style: normal; font-variation-settings: "wght" 300; }
+.al-title i[data-lime] { color: var(--al-lime); }
+.al-badge { height: 100%; display: grid; place-items: center; background: var(--al-stage); }
+.al-spin { position: relative; display: grid; place-items: center; width: 52%; aspect-ratio: 1; border-radius: 50%; background: var(--al-lime); color: var(--al-forest); transition: background-color .25s, scale .35s; }
+.al-spin:hover { background: var(--al-paper); scale: 1.06; }
+.al-spin-text { position: absolute; inset: 0; width: 100%; height: 100%; animation: al-spin 16s linear infinite; }
+.al-spin:hover .al-spin-text { animation-duration: 5s; }
+.al-spin-text text { fill: currentColor; font: 400 17px "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+.al-spin-arrow { width: 30%; height: 30%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s; }
+.al-spin:hover .al-spin-arrow { transform: translate(3px, -3px); }
+@keyframes al-spin { to { transform: rotate(360deg); } }
+.al-poster { position: relative; container-type: inline-size; aspect-ratio: 570 / 265; overflow: hidden; background: var(--al-lime); color: var(--al-forest); }
+.al-poster p { position: absolute; z-index: 1; inset: 8% auto auto 5%; margin: 0; font-size: 9cqw; font-weight: 600; line-height: 1.08; letter-spacing: -.058em; }
+.al-poster p span { display: block; overflow: hidden; }
+.al-poster p b { display: inline-block; font-weight: inherit; animation: al-rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+.al-poster[data-on="false"] p b { animation-play-state: paused; }
+@keyframes al-rise { from { opacity: 0; transform: translateY(65%); } }
+.al-poster svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 20; }
+.al-poster circle { animation: al-drift 7s ease-in-out infinite alternate; }
+.al-poster circle:nth-child(2) { animation-duration: 9s; animation-direction: alternate-reverse; }
+@keyframes al-drift { from { transform: translate(-10px, 6px); } to { transform: translate(12px, -8px); } }
+.al-logo { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%; padding: 12% 10%; background: var(--al-stage); }
+.al-logo svg { display: block; fill: var(--al-lime); }
+.al-logo-symbol { width: 26%; }
+.al-logo-word { width: 78%; }
+.al-logo-outline { width: 78%; fill: none !important; stroke: var(--al-lime); stroke-width: 2.5; stroke-dasharray: 3 2; animation: al-dash 3s linear infinite; opacity: .8; -webkit-mask-image: linear-gradient(100deg, #0006 35%, #000 50%, #0006 65%); mask-image: linear-gradient(100deg, #0006 35%, #000 50%, #0006 65%); -webkit-mask-size: 300% 100%; mask-size: 300% 100%; }
+@keyframes al-dash { from { stroke-dashoffset: 0; -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { stroke-dashoffset: -25; -webkit-mask-position: 0 0; mask-position: 0 0; } }
+.al-filters { position: relative; aspect-ratio: 16 / 8; overflow: hidden; }
+.al-filters video, .al-filters canvas, .al-filters > i { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.al-filters canvas { image-rendering: pixelated; }
+.al-filters[data-fx="crt"] canvas { display: none; }
+.al-filters[data-fx="crt"] video { filter: contrast(1.25) saturate(1.35) brightness(1.08) blur(.4px); }
+.al-filters > i { display: none; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, #020d06d9 100%), repeating-linear-gradient(to bottom, #020d0600 0 2px, #020d0680 2px 4px), repeating-linear-gradient(to right, #c3fb2c0f 0 1px, transparent 1px 3px); }
+.al-filters[data-fx="crt"] > i { display: block; }
+.al-filters ul { position: absolute; left: 12px; bottom: 12px; margin: 0; padding: 0; list-style: none; display: flex; gap: 6px; font: 400 10.5px "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+.al-filters li { padding: 5px 9px; border-radius: 999px; background: #020d06cc; color: #9aa896; }
+.al-filters li[data-active="true"] { background: var(--al-lime); color: var(--al-forest); }
+@media (max-width: 760px) { .al-strips-row { grid-template-columns: repeat(4, 1fr); } .al-strip:nth-child(n + 5) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .al-spin-text, .al-poster p b, .al-poster circle, .al-logo-outline { animation: none; } }
+
+/* Andrés Mata Arquitectura, rebuilt */
+.am { --am-cal: #f8f6f1; --am-pizarra: #1a1917; --am-almagra: #b8441c; width: 100%; background: var(--am-cal); color: var(--am-pizarra); }
+.am-sheet { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; }
+.am-v, .am-h { position: absolute; background: #1a191733; }
+.am-v { top: 0; bottom: 0; width: 1px; transform-origin: top; animation: am-line-y 1.7s cubic-bezier(.22, 1, .36, 1) both; }
+.am-h { left: 0; right: 0; height: 1px; transform-origin: left; animation: am-line-x 1.7s cubic-bezier(.22, 1, .36, 1) both; }
+.am-v:nth-of-type(2) { transform-origin: bottom; animation-delay: .1s; }
+.am-h:nth-of-type(4) { transform-origin: right; animation-delay: .2s; }
+@keyframes am-line-x { from { transform: scaleX(0); } }
+@keyframes am-line-y { from { transform: scaleY(0); } }
+.am-cap { position: absolute; font-size: max(8px, 1.5cqw); color: #1a1917b3; }
+.am-head { position: absolute; margin: 0; font-family: var(--font-source-serif), Georgia, serif; font-weight: 300; font-size: 6.2cqw; line-height: 1.08; letter-spacing: -.025em; }
+.am-head span { display: block; overflow: hidden; padding-bottom: .08em; }
+.am-head b { display: block; font-weight: inherit; animation: am-rise 1.2s .1s cubic-bezier(.22, 1, .36, 1) both; }
+.am-head em, .am-type em { font-style: normal; color: var(--am-almagra); }
+@keyframes am-rise { from { transform: translateY(110%); } }
+.am-sheet[data-on="false"] * { animation-play-state: paused; }
+.am-drawing { aspect-ratio: 16 / 10; }
+.am-plate { width: 100%; height: 100%; background: var(--am-cal); }
+.am-logo { height: 100%; display: grid; place-items: center; padding: 14%; }
+.am-logo svg { display: block; width: 100%; }
+.am-boil { padding: 8% 0 0; }
+.am-boil > div { position: relative; aspect-ratio: 2400 / 759; }
+.am-boil img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.am-type { height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 12%; }
+.am-type strong { font-family: var(--font-source-serif), Georgia, serif; font-weight: 300; font-size: clamp(26px, 3.1vw, 42px); line-height: 1.08; letter-spacing: -.025em; }
+.am-type p { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.am-type p span:first-child { font-family: var(--font-source-serif), Georgia, serif; font-weight: 300; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .am-v, .am-h, .am-head b { animation: none; } }

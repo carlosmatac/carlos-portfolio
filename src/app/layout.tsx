@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description:
     "Carlos Mata, creative director and software engineer in Madrid. Selected work in web, product and AI film.",
   icons: {
-    icon: "/carlos_logo.svg",
+    icon: "/brand/logo-c.svg",
   },
   openGraph: {
     title: site.name,
