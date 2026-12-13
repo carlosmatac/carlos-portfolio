@@ -43,7 +43,7 @@ describe("Featured projects", () => {
     expect(links.zhivel).toEqual(["https://zhivel.vercel.app/", "https://github.com/pdsdm/hackspain"]);
     expect(links["andres-mata-arquitectura"]).toEqual(["https://github.com/carlosmatac/arquitecture-web"]);
     expect(links["diego-prados"]).toEqual(["https://www.diegoprados.com/", "https://github.com/carlosmatac/diego-portfolio"]);
-    expect(links.algoreto).toEqual(["https://algoreto.com/"]);
+    expect(links.algoreto).toEqual(["https://www.algoreto.com/"]);
     expect(projects.find(project => project.slug === "zhivel")?.media).toMatchObject({ kind: "video", src: "/videos/zhivel.mp4" });
     expect(projects.find(project => project.slug === "aksum")?.media).toMatchObject({ kind: "video", src: "/videos/aksum.mp4" });
   });
@@ -212,11 +212,11 @@ describe("Project window", () => {
     expect(document.activeElement).toBe(links.at(-1));
   });
 
-  it("explains Aksum with an animated pipeline and four screenshots of the product", async () => {
+  it("explains Aksum with an animated pipeline, the new website and the product", async () => {
     await openProject("aksum");
     const diagram = screen.getByText("How Aksum works").closest("figure")!;
     expect([...diagram.querySelectorAll("h4")].map(stage => stage.textContent)).toEqual(["Capture", "Connect", "Retrieve", "Activate"]);
-    expect(document.querySelectorAll(".detail-gallery img")).toHaveLength(4);
+    expect(document.querySelectorAll(".detail-gallery img")).toHaveLength(8);
     expect(screen.getByRole("img", { name: /knowledge graph linking people/ })).toBeInTheDocument();
   });
 
@@ -243,9 +243,9 @@ describe("Project window", () => {
   it("explains algoreto and links to its website", async () => {
     await openProject("algoreto");
     const dialog = screen.getByRole("dialog", { name: "algoreto" });
-    expect(dialog.textContent).toContain("three technical partners");
-    expect(dialog.textContent).toContain("first projects are free");
-    expect(screen.getByRole("link", { name: /Visit algoreto\.com/ }).getAttribute("href")).toBe("https://algoreto.com/");
+    expect(dialog.textContent).toContain("engineers who design");
+    expect(dialog.textContent).toContain("No middlemen");
+    expect(screen.getByRole("link", { name: /Visit algoreto\.com/ }).getAttribute("href")).toBe("https://www.algoreto.com/");
   });
 
   it("lets the architecture project wipe between the original photo and the result", async () => {

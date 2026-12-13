@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import EditorialFooter from "@/components/editorial/EditorialFooter";
 import EditorialNav from "@/components/editorial/EditorialNav";
-import { projects } from "@/content/projects";
+import { selectedProjects as projects } from "@/content/projects";
 
 type Props = { params: Promise<{ slug: string }> };
 

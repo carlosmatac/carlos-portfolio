@@ -251,3 +251,67 @@
   .ink-more .ink-hand { left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .ink-stroke path, .ink-hand, .ed-row-title::after { transition: none; } }
+
+/* ── Project cards (demo): each project as its own small hero, film and headline ── */
+.pc { padding: 28px var(--ed-gutter) 0; }
+.pc-switch { display: flex; gap: 8px; margin-bottom: 24px; }
+.pc-switch button { border: 1px solid var(--ed-ink); border-radius: 99px; padding: 8px 14px; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.pc-switch button[data-active="true"] { background: var(--ed-ink); color: #fff; }
+.pc-list { list-style: none; margin: 0; padding: 0; }
+.pc-card { position: relative; display: block; overflow: hidden; border-radius: 22px; background: #111; color: #fff; isolation: isolate; }
+.pc-card[data-dark] { color: #111; }
+.pc-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); z-index: -2; }
+.pc-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0005 0, transparent 26%, transparent 46%, #000a 100%); }
+.pc-card[data-dark]::after { background: linear-gradient(180deg, #fff8 0, transparent 26%, transparent 50%, #fffc 100%); }
+.pc-card:hover .pc-media { transform: scale(1.04); }
+.pc-top { position: absolute; inset: 22px 24px auto; display: flex; justify-content: space-between; }
+.pc-headline { position: absolute; left: 24px; right: 24px; bottom: 24px; display: flex; flex-direction: column; font-size: clamp(30px, 4.2vw, 64px); line-height: .98; font-weight: 500; letter-spacing: -.045em; }
+.pc-open { position: absolute; right: 24px; bottom: 28px; padding: 10px 16px; border-radius: 99px; background: #fff; color: #111; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+.pc-card:hover .pc-open, .pc-card:focus-visible .pc-open { opacity: 1; transform: none; }
+.pc-caption { margin: 14px 4px 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: baseline; font-size: 15px; }
+.pc-caption strong { font-weight: 500; }
+.pc-caption span { color: var(--ed-soft); }
+.pc-caption em { font-style: normal; color: var(--ed-soft); font-family: var(--font-geist-mono), monospace; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+
+/* 1 · Posters: two columns of tall cards, the second column drops half a card */
+.pc[data-layout="posters"] .pc-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 24px; }
+.pc[data-layout="posters"] .pc-card { aspect-ratio: 4 / 4.7; }
+.pc[data-layout="posters"] .pc-item:nth-child(even) { margin-top: 18%; }
+.pc[data-layout="posters"] .pc-headline { font-size: clamp(26px, 3.1vw, 48px); }
+.pc[data-layout="posters"] .pc-open { top: 16px; bottom: auto; right: 50%; transform: translate(50%, -8px); }
+.pc[data-layout="posters"] .pc-card:hover .pc-open { transform: translate(50%, 0); }
+.pc[data-layout="posters"] .pc-caption { grid-template-columns: minmax(0, 1fr) auto; }
+.pc[data-layout="posters"] .pc-caption strong { display: none; }
+
+/* 2 · Reel: one row you drag sideways */
+.pc[data-layout="reel"] { padding-right: 0; }
+.pc[data-layout="reel"] .pc-list { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 var(--ed-gutter) 18px 0; scrollbar-width: thin; }
+.pc[data-layout="reel"] .pc-item { flex: 0 0 min(64vw, 980px); min-width: 0; scroll-snap-align: start; }
+.pc[data-layout="reel"] .pc-card { aspect-ratio: 16 / 10; }
+
+/* 3 · Stack: full-width cards that pile up as you scroll */
+.pc[data-layout="stack"] .pc-item { position: sticky; top: calc(84px + var(--n) * 14px); margin-bottom: 40px; }
+.pc[data-layout="stack"] .pc-card { height: min(78vh, 760px); box-shadow: 0 -18px 40px -24px #0006; }
+.pc[data-layout="stack"] .pc-headline { font-size: clamp(36px, 6vw, 96px); }
+.pc[data-layout="stack"] .pc-caption { display: none; }
+.pc[data-layout="stack"] .pc-top { font-size: 13px; }
+
+/* About as cards */
+.ed-career { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.ed-career li { background: #fff; border-radius: 18px; padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 4px; min-height: 190px; font-size: 15px; box-shadow: 0 1px 0 #0001; }
+.ed-career .ed-caps { color: var(--ed-soft); margin-bottom: auto; }
+.ed-career strong { font-size: clamp(20px, 1.9vw, 26px); line-height: 1.05; font-weight: 500; letter-spacing: -.03em; }
+.ed-career span:last-child { color: var(--ed-soft); }
+
+@media (max-width: 760px) {
+  .pc[data-layout="posters"] .pc-list { grid-template-columns: 1fr; gap: 36px; }
+  .pc[data-layout="posters"] .pc-item:nth-child(even) { margin-top: 0; }
+  .pc[data-layout="reel"] .pc-item { flex-basis: 84vw; }
+  .pc[data-layout="reel"] .pc-card { aspect-ratio: 4 / 5; }
+  .pc[data-layout="stack"] .pc-card { height: 68vh; }
+  .pc-caption { grid-template-columns: 1fr !important; gap: 2px; }
+  .pc-open { display: none; }
+  .ed-career { grid-template-columns: 1fr; }
+  .ed-career li { min-height: 0; gap: 2px; }
+  .ed-career .ed-caps { margin-bottom: 14px; }
+}

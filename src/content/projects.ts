@@ -35,6 +35,8 @@ export type CaseStudy = {
   /** The largest recent projects: shown bigger and first on the work board. */
   featured?: boolean;
   media?: ProjectMedia;
+  /** The card on the home page: a looping film (or a still) with the project's own headline set over it, like its hero. */
+  cover?: { video?: string; poster: string; headline: string[]; dark?: boolean };
   palette?: ProjectPalette;
   showcase?: ProjectShowcase;
 
@@ -54,17 +56,22 @@ export const projects: CaseStudy[] = [
     slug: "aksum",
     palette: ["#6d5bd0", "#c49a6c", "#222a52"],
     title: "Aksum",
-    oneLiner: "Internal knowledge platform that puts what an organisation knows to work",
+    oneLiner: "Our own product: brand, website and platform that put what an organisation knows to work",
     tags: ["Next.js", "TypeScript", "Supabase", "pgvector", "OpenAI", "AssemblyAI"],
     year: "2026",
-    role: "Co-founder",
-    status: "Shipped",
+    role: "Co-founder · brand, web & platform",
+    status: "In progress",
     duration: "Since Feb 2026",
     featured: true,
+    cover: { video: "/videos/aksum-port.mp4", poster: "/images/work/covers/aksum-port.webp", headline: ["What your organisation knows,", "finally put to work."] },
     media: { kind: "video", src: "/videos/aksum.mp4", poster: "/images/work/aksum-poster.webp", alt: "Aksum product overview video", width: 1440, height: 800 },
     showcase: {
       diagram: "aksum",
       gallery: [
+        { src: "/images/work/aksum/web-home.webp", alt: "The aksum.ai home page: the headline over a painting of a port that dissolves into small squares", caption: "The new aksum.ai: a painted port that dissolves into pixels", width: 1440, height: 900 },
+        { src: "/images/work/aksum/web-mapa.webp", alt: "An isometric map drawn in code showing how sources, people and reports connect inside Aksum", caption: "An isometric map, drawn in code, shows how everything connects", width: 1440, height: 900 },
+        { src: "/images/work/aksum/web-capacidades.webp", alt: "The capabilities section of aksum.ai", caption: "What changes for sales, strategy and communication", width: 1440, height: 900 },
+        { src: "/images/work/aksum/web-respuesta.webp", alt: "An answer from the Aksum assistant with the interview or document it comes from", caption: "Every answer points back to its source", width: 1440, height: 900 },
         { src: "/images/work/aksum/capture.webp", alt: "Interview audio, PDFs, meeting notes and emails flowing into Aksum and coming out as people, companies, topics and sources", caption: "Capture: sources become structured knowledge", width: 768, height: 508 },
         { src: "/images/work/aksum/meeting.webp", alt: "A meeting brief for Meridian Capital with the contact, prior conversations, open opportunities and next follow-up", caption: "Prepare: a brief before every meeting", width: 836, height: 552 },
         { src: "/images/work/aksum/activate.webp", alt: "A market report, social post, executive brief and newsletter generated from internal knowledge", caption: "Activate: reports and content grounded in your sources", width: 806, height: 538 },
@@ -88,7 +95,8 @@ export const projects: CaseStudy[] = [
     outcome: [
       "Meeting briefs, grounded answers and templated reports with PDF export and sharing.",
       "Multi-tenant workspaces with roles, invitations and row-level security on Supabase.",
-      "Live product at aksum.ai.",
+      "Brand and website redesigned in December 2026: one page in English and Spanish, a painted port in the hero and an isometric map drawn in code.",
+      "Website live at aksum.ai; the platform is in development.",
     ],
     highlights: ["Knowledge Graph", "Agentic RAG", "Human-in-the-loop"],
     links: [
@@ -161,6 +169,7 @@ export const projects: CaseStudy[] = [
     role: "Design & development",
     status: "In progress",
     featured: true,
+    cover: { video: "/videos/andres-mata-hero.mp4", poster: "/images/work/covers/andres-mata-hero.webp", headline: ["Arquitectura que", "nace del lugar."] },
     media: { kind: "image", src: "/images/work/andres-mata-arquitectura.webp", alt: "The studio's home page: “Arquitectura que nace del lugar”, beside an animated grid of reference buildings", width: 1280, height: 800 },
     showcase: {
       diagram: "imagery",
@@ -217,6 +226,7 @@ export const projects: CaseStudy[] = [
     role: "Design & development",
     status: "Shipped",
     featured: true,
+    cover: { poster: "/images/work/diego-prados/portada.webp", headline: [] },
     media: { kind: "image", src: "/images/work/diego-prados/portada.webp", alt: "Diego, drawn in pencil, lifts a black panel with his name; beside him, another drawing of him with his arms crossed, on light marble", width: 1800, height: 1200 },
     showcase: {
       diagram: "lineboil",
@@ -266,47 +276,46 @@ export const projects: CaseStudy[] = [
     slug: "algoreto",
     palette: ["#c3fb2c", "#dce8d5", "#032611"],
     title: "algoreto",
-    oneLiner: "Three technical partners bringing AI and software to Spanish small businesses, starting for free",
-    tags: ["React", "Vinext", "Canvas", "Neon", "Vercel"],
+    oneLiner: "A two-person studio making websites, brands and launch films for small brands that want to look big",
+    tags: ["Web design", "Branding", "Launch films", "AI video", "Next.js", "Vercel"],
     year: "2026",
-    role: "Partner",
-    status: "In progress",
+    role: "Partner · design, code & film",
+    status: "Shipped",
     duration: "Since Sep 2026",
     featured: true,
-    media: { kind: "image", src: "/images/work/algoreto.webp", alt: "The algoreto.com home page: “Tu negocio puede funcionar mejor.” over a lime drawing of squares, rings and cables on deep green", width: 1280, height: 800 },
+    cover: { video: "/videos/algoreto-hero.mp4", poster: "/images/work/covers/algoreto-hero.webp", headline: ["Made to be", "noticed."] },
+    media: { kind: "video", src: "/videos/algoreto-hero.mp4", poster: "/images/work/covers/algoreto-hero.webp", alt: "The film on the algoreto.com home page: a man in a grey overcoat, sunglasses and lime headphones walks with purpose through a city at rush hour", width: 1280, height: 720 },
     showcase: {
       facts: [
-        { value: "3", label: "technical partners" },
-        { value: "0 €", label: "for our work in the first projects" },
-        { value: "3", label: "steps: listen, build small, measure" },
+        { value: "2", label: "people: whoever has the idea draws it, codes it and animates it" },
+        { value: "3", label: "crafts under one roof: web, brand and film" },
+        { value: "ES · EN", label: "the studio works and publishes in both" },
       ],
       gallery: [
-        { src: "/images/work/algoreto/portfolio.webp", alt: "The algoreto portfolio page: “Proyectos reales. Problemas de verdad.”", caption: "A page for every project", width: 1280, height: 800 },
-        { src: "/images/work/algoreto/case.webp", alt: "The case page of the Andrés Mata Caro architecture studio on algoreto, with sector, date, deliverables and builder", caption: "Each case: where it started, what we built, where it stands", width: 1280, height: 800 },
-        { src: "/images/work/algoreto/builder.webp", alt: "Carlos Mata's builder profile on algoreto, with his studies, work and projects", caption: "Every project has the names of who built it", width: 1280, height: 800 },
+        { src: "/images/work/algoreto/algoreto-explica.webp", alt: "A frame of the film that explains what algoreto does", caption: "The studio explained in a short film", width: 1920, height: 1080 },
+        { src: "/images/work/algoreto/footer-scene.webp", alt: "The scene that closes every page of algoreto.com", caption: "The scene that closes every page", width: 2400, height: 1018 },
+        { src: "/images/work/algoreto/made-to-be-noticed.webp", alt: "“Made to be noticed”, a Lab piece made as a LinkedIn cover", caption: "Lab: what the studio makes on its own, without a client", width: 2400, height: 400 },
       ],
     },
 
     context:
-      "algoreto is a project, not a company: three technical partners who bring AI and software to Spanish small businesses and organisations. Websites, connected tools and simpler everyday tasks, with AI only where it makes sense. The first projects are free in exchange for a real problem, honest feedback and permission to publish measurable results.",
+      "algoreto is the studio I run with Ventura Porcel. We are engineers who design: websites, brands and launch films for small brands, made by the same two people who talk to the client. The site opens with its own film and the line “Made to be noticed.”",
     problem: [
-      "Small businesses lose hours to manual work, scattered knowledge and tools that do not talk to each other.",
-      "Most have no technical team, and little reason to trust jargon about AI.",
-      "We wanted real projects and real feedback, not more theory.",
+      "A small brand can look like a big one, but it takes a clear idea, craft and care for the details almost nobody looks at.",
+      "Most small teams get that work split between an agency, a developer and a video editor, and something is lost at every handover.",
     ],
     approach: [
-      "A fair exchange: no fee for our work in the first projects; in return, context, time to test and agreement on what can be published.",
-      "Start small: understand the problem, build one thing with the client, then compare time, steps or errors before and after.",
-      "Its own website in plain Spanish, with a page per project and per builder, an animated hand-drawn hero and the original logo vectorised to SVG.",
-      "Builders and their projects live in Neon Postgres and are read at build time into a static export on Vercel.",
+      "No middlemen: whoever comes up with the idea is the one who draws it, codes it and animates it.",
+      "The studio's own website as the first case: a hero film, a page for every project and a Lab for what we make without a client.",
+      "AI video and image generation directed like a shoot, with its own written playbook, next to hand-written code and motion.",
     ],
     outcome: [
-      "First cases: the bilingual website and menu panel of La Soldadera, a Mexican restaurant in Madrid; the Andrés Mata Caro architecture studio; and Diego Prados' personal site. Aksum is the partners' own product.",
-      "Every case says where it started, what was built and where it stands, with no invented numbers.",
+      "Published work for La Soldadera, a Mexican restaurant in Madrid; the Andrés Mata Caro architecture studio; Diego Prados' personal site; and Aksum, our own product.",
+      "A Lab section with numbered pieces, each with its own page.",
     ],
-    highlights: ["AI for Small Businesses", "Fair Exchange", "Measurable Results"],
+    highlights: ["Web", "Brand", "Film"],
     links: [
-      { label: "Visit algoreto.com", href: "https://algoreto.com/" },
+      { label: "Visit algoreto.com", href: "https://www.algoreto.com/" },
     ],
     gallery: [],
   },
@@ -538,6 +547,8 @@ export const projects: CaseStudy[] = [
 ];
 
 /** Projects with real imagery: the rows of the home page and the top of /work. */
-export const selectedProjects = projects.filter(project => project.media);
+/** The light pages show only these, in this order. The journey keeps the full list. */
+const SELECTED = ["aksum", "algoreto", "andres-mata-arquitectura", "diego-prados"];
+export const selectedProjects = SELECTED.map(slug => projects.find(project => project.slug === slug)!);
 /** Earlier engineering projects, listed as plain rows under "Archive". */
 export const archiveProjects = projects.filter(project => !project.media);

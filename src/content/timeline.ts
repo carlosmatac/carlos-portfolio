@@ -36,3 +36,10 @@ export const timeline = [
         role: "St. Louis, Missouri, USA",
     },
 ];
+
+/** The about section of the light pages: only what I do now and where I come from. */
+export const career = [
+    { role: "Co-founder", place: "Aksum", when: "Feb 2026 — Present", note: "Internal knowledge platform", href: "https://www.aksum.ai/" },
+    { role: "Data Engineer", place: "NFQ", when: "Mar 2026 — Present", note: "Madrid" },
+    { role: "Software Engineer", place: "HAT.tec", when: "2024 — Feb 2026", note: "Munich, Germany" },
+];
