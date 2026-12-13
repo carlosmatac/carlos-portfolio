@@ -4,9 +4,13 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-// DEMO: placeholder character (three.js sample avatar). It stands in for the
-// real character so the interaction can be judged before anything is made.
-const MODEL = "/models/demo-character.glb";
+// DEMO: first test of the real character (Meshy image-to-3D, rigged), loaded
+// straight from the generator's CDN. `?m=sample` brings back the three.js
+// sample avatar. Before shipping, compress the GLB and host it in /public.
+const MODELS = {
+  me: "https://d8j0ntlcm91z4.cloudfront.net/user_3BcIkTtOe2EhkIglpUWuZcXFYE4/hf_20261213_154736_4490c31a-5bd3-4f65-9804-0abaa20dc87a.glb",
+  sample: "/models/demo-character.glb",
+};
 const BODY_TURN = 0.85; // radians at the edge of the screen
 const HEAD_TURN = 0.4;
 const HEAD_TILT = 0.22;
@@ -54,7 +58,8 @@ export default function HeroCharacter() {
     const rest = new Map<THREE.Object3D, THREE.Quaternion>();
     let height = 1.8;
 
-    new GLTFLoader().load(MODEL, gltf => {
+    const wanted = new URLSearchParams(window.location.search).get("m");
+    new GLTFLoader().load(wanted === "sample" ? MODELS.sample : MODELS.me, gltf => {
       if (disposed) return;
       const model = gltf.scene;
       const bone = (name: string) => model.getObjectByName(name);
@@ -79,8 +84,8 @@ export default function HeroCharacter() {
       height = box.max.y - box.min.y;
       model.position.y -= box.min.y;
       head = bone("Head");
-      neck = bone("Neck");
-      spine = bone("Spine2") ?? bone("Spine1") ?? bone("Spine");
+      neck = bone("Neck") ?? bone("neck");
+      spine = bone("Spine2") ?? bone("Spine02") ?? bone("Spine1") ?? bone("Spine01") ?? bone("Spine");
       for (const b of [head, neck, spine]) if (b) rest.set(b, b.quaternion.clone());
       rig.add(model);
       resize();
