@@ -159,6 +159,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
 
   return (
     <section className="ed-hero edx" data-v={variant} data-g={glass} data-c={colors} data-phase={phase} aria-label="Introduction" onClick={phase < 3 ? skip : undefined}>
+      <div className="edx-veil" aria-hidden="true" />
       <div className="edx-colors" aria-hidden="true"><i /><i /><i /><i /></div>
       <h1 className="edx-sr">Carlos Mata</h1>
       <div className="edx-nav">{nav}</div>

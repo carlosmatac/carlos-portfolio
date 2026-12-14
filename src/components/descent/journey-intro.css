@@ -8,7 +8,11 @@
 /* Said its line: it steps aside, to where the stops will tell their stories. */
 .ji:not([data-phase="typing"]) .ji-stack { left: 6vw; transform: translate(0, -50%); font-size: clamp(15px, 1.15vw, 18px); }
 .ji-pill i, .jc-card i { display: inline-block; width: .07em; height: .95em; margin-left: .08em; vertical-align: -.12em; border-radius: 1px; background: currentColor; animation: ji-blink .9s steps(1) infinite; }
-.ji-button { position: absolute; left: 50%; top: 50%; translate: -50% -50%; appearance: none; border: 0; cursor: pointer; padding: .62em 1.15em; border-radius: 999px; background: #fff; color: #050506; font: inherit; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.02em; animation: ji-pop .7s .45s cubic-bezier(.3, 1.5, .5, 1) both; transition: scale .25s; }
+.ji-actions { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: center; gap: 14px; }
+.ji-back { appearance: none; cursor: pointer; padding: .62em 1.1em; border-radius: 999px; border: 1.5px solid #ffffff66; background: #0606078c; color: #fff; font: inherit; font-size: clamp(16px, 1.6vw, 24px); letter-spacing: -.02em; text-decoration: none; animation: ji-pop .7s .55s cubic-bezier(.3, 1.5, .5, 1) both; transition: border-color .25s, background .25s; }
+.ji-back:hover { border-color: #fff; background: #060607; }
+.ji-back:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
+.ji-button { appearance: none; border: 0; cursor: pointer; padding: .62em 1.15em; border-radius: 999px; background: #fff; color: #050506; font: inherit; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.02em; animation: ji-pop .7s .45s cubic-bezier(.3, 1.5, .5, 1) both; transition: scale .25s; }
 .ji-button:hover { scale: 1.05; }
 .ji-button:focus-visible { outline: 2px solid #fff; outline-offset: 6px; }
 .ji-button span { display: inline-block; margin-left: .2em; transition: transform .25s; }
@@ -53,7 +57,11 @@
 
 /* The intro line in two pills: the second grows in under the first, which rises to make room. */
 .ji-grow { display: grid; grid-template-rows: 0fr; margin-top: -10px; transition: grid-template-rows .55s cubic-bezier(.3, 1.4, .45, 1), margin-top .55s cubic-bezier(.3, 1.4, .45, 1); }
-.ji-grow > div { min-height: 0; overflow: hidden; padding: 0 30px 30px 0; margin: 0 -30px -30px 0; }
+.ji-grow > div { min-height: 0; overflow: hidden; }
+/* Once it has grown, stop clipping: the clip would cut the pill's glow into a square. */
+.ji-grow[data-on] > div { animation: ji-unclip 0s .6s both; }
+@keyframes ji-unclip { to { overflow: visible; } }
 .ji-grow[data-on] { grid-template-rows: 1fr; margin-top: 0; }
 .ji-grow:not([data-on]) .ji-pill { animation: none; opacity: 0; }
 .ji-grow[data-on] .ji-pill { animation: ji-pop .6s .12s cubic-bezier(.3, 1.5, .5, 1) both, ja-spin 2.6s linear infinite; }
+@media (max-width: 760px) { .ji-actions { flex-direction: column-reverse; gap: 12px; } }

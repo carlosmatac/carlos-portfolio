@@ -50,6 +50,12 @@ export default function JourneyIntro() {
     window.dispatchEvent(new CustomEvent(JOURNEY_STEP_EVENT, { detail: 1 }));
     window.setTimeout(() => setPhase("gone"), 1300);
   };
+  // Back to where the visitor came from on this site, or to the home page.
+  const back = () => {
+    const fromHere = document.referrer && new URL(document.referrer).origin === window.location.origin;
+    if (fromHere && window.history.length > 1) window.history.back();
+    else window.location.assign("/");
+  };
   // The journey listens for wheel, keys and touches on the window: while the intro is up they stop here.
   const hold = (event: React.SyntheticEvent) => event.stopPropagation();
   return (
@@ -71,7 +77,12 @@ export default function JourneyIntro() {
           </div>
         </div>
       </div>
-      {phase !== "typing" && <button type="button" className="ji-button" onClick={go} autoFocus>First stop <span aria-hidden="true">→</span></button>}
+      {phase !== "typing" && (
+        <div className="ji-actions">
+          <button type="button" className="ji-back" onClick={back}><span aria-hidden="true">←</span> Go back</button>
+          <button type="button" className="ji-button" onClick={go} autoFocus>First stop <span aria-hidden="true">→</span></button>
+        </div>
+      )}
     </div>
   );
 }
