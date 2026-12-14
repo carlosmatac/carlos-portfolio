@@ -1,17 +1,16 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-// A short pop of colour around a pill: it appears, then clears itself. Four looks to compare.
+// A quick marker flourish around a pill: it is drawn, then wiped away. Five looks to compare.
 export const BURSTS = [
-  { id: "confetti", label: "1 · Confetti" },
-  { id: "marker", label: "2 · Marker" },
-  { id: "doodles", label: "3 · Doodles" },
-  { id: "sparkles", label: "4 · Sparkles" },
+  { id: "lines", label: "1 · Lines" },
+  { id: "border", label: "2 · Border" },
+  { id: "circle", label: "3 · Circle" },
+  { id: "underline", label: "4 · Underline" },
+  { id: "corners", label: "5 · Corners" },
 ] as const;
 export type BurstKind = (typeof BURSTS)[number]["id"];
-
-const PALETTE = ["#1f3a9e", "#ff5a36", "#ffd23f", "#3ec7a5", "#b18cff", "#ff8fc7"];
 
 // Deterministic pseudo-random numbers so every replay looks the same.
 function rand(seed: number) {
@@ -27,28 +26,8 @@ function edge(angle: number) {
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
-function Confetti() {
-  return (
-    <>
-      {Array.from({ length: 34 }, (_, i) => {
-        const angle = (i / 34) * Math.PI * 2 + rand(i) * .3;
-        const { left, top, c, s } = edge(angle);
-        const reach = 1.6 + rand(i + 50) * 2.6;
-        const style: Vars = {
-          left, top,
-          "--x": `${c * reach * 1.6}em`, "--y": `${s * reach - .6}em`,
-          "--r": `${(rand(i + 7) - .5) * 900}deg`,
-          "--delay": `${rand(i + 3) * .12}s`,
-          background: PALETTE[i % PALETTE.length],
-        };
-        return <i key={i} className="bst-confetti" data-shape={i % 3} style={style} />;
-      })}
-    </>
-  );
-}
-
 // Comic emphasis lines in the marker blue, drawn out from the pill and wiped away.
-function Marker() {
+function Lines() {
   return (
     <>
       {/* Only the ends and the underside: lines shooting up would cross the pill above. */}
@@ -71,51 +50,66 @@ function Marker() {
   );
 }
 
-const DOODLES = [
-  { d: "M20 20m-2 0a2 2 0 1 0 4 0a5 5 0 1 0-10 0a9 9 0 1 0 18 0a13 13 0 1 0-26 0", left: "-7%", top: "-120%" },
-  { d: "M20 3 L24 15 L37 15 L27 23 L31 36 L20 28 L9 36 L13 23 L3 15 L16 15 Z", left: "103%", top: "-110%" },
-  { d: "M2 30 L10 10 L18 30 L26 10 L34 30", left: "96%", top: "105%" },
-  { d: "M6 22 C6 6 34 6 34 20 C34 34 10 36 8 22 C6 12 24 8 30 16", left: "-9%", top: "95%" },
-  { d: "M20 34 C8 24 2 16 8 9 C13 4 19 8 20 13 C21 8 27 4 32 9 C38 16 32 24 20 34 Z", left: "46%", top: "-145%" },
-  { d: "M3 20 Q9 8 15 20 T27 20 T39 20", left: "58%", top: "125%" },
-];
-
-function Doodles() {
+// The pill's own edge lights up and a marker glow runs round it, like the journey pills, then fades.
+function Border() {
   return (
     <>
-      {DOODLES.map((doodle, i) => {
-        const style: Vars = { left: doodle.left, top: doodle.top, color: PALETTE[(i + 1) % PALETTE.length], "--delay": `${i * .06}s` };
-        return (
-          <svg key={i} className="bst-doodle" style={style} viewBox="0 0 40 40">
-            <path pathLength={1} d={doodle.d} />
-          </svg>
-        );
-      })}
+      <Lines />
+      <i className="bst-ring" />
     </>
   );
 }
 
-function Sparkles() {
+// The pill grows while it types, so the hand-drawn shapes are drawn in its real pixels
+// (a stretched viewBox would squash the stroke and break the drawing animation).
+function usePillSize() {
+  const ref = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const pill = ref.current?.closest(".edx-pill");
+    if (!pill) return;
+    const read = () => setSize({ w: (pill as HTMLElement).offsetWidth, h: (pill as HTMLElement).offsetHeight });
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(pill);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
+
+// A loop drawn round the whole pill, the way you would circle something on paper.
+function Circle() {
+  const [ref, { w, h }] = usePillSize();
+  const pad = 9, W = w + pad * 2, H = h + pad * 2;
+  const d = `M${W * .58} ${2} C${W * .86} 1 ${W - 2} ${H * .22} ${W - 2} ${H * .5} C${W - 3} ${H * .82} ${W * .76} ${H - 2} ${W * .5} ${H - 2} C${W * .22} ${H - 2} 2 ${H * .8} 2 ${H * .5} C2 ${H * .18} ${W * .22} 3 ${W * .48} 3 C${W * .62} 3 ${W * .74} ${H * .1} ${W * .82} ${H * .2}`;
+  return (
+    <svg ref={ref} className="bst-circle" width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ left: -pad, top: -pad }}>
+      {w > 0 && <path pathLength={1} d={d} />}
+    </svg>
+  );
+}
+
+// Two quick strokes under the words.
+function Underline() {
+  const [ref, { w }] = usePillSize();
+  const W = Math.max(0, w - 24);
+  return (
+    <svg ref={ref} className="bst-under" width={W} height={16} viewBox={`0 0 ${W} 16`}>
+      {w > 0 && <path pathLength={1} d={`M2 5 C${W * .3} 2 ${W * .62} 3 ${W - 2} 4`} />}
+      {w > 0 && <path pathLength={1} d={`M${W * .06} 12 C${W * .38} 10 ${W * .66} 10.5 ${W * .92} 12`} />}
+    </svg>
+  );
+}
+
+// Focus brackets snapping onto the four corners.
+function Corners() {
   return (
     <>
-      {Array.from({ length: 13 }, (_, i) => {
-        const angle = (i / 13) * Math.PI * 2 + rand(i + 20) * .4;
-        const { left, top, c, s } = edge(angle);
-        const reach = .5 + rand(i + 30) * 1.6;
-        const size = .55 + rand(i + 40) * .75;
-        const style: Vars = {
-          left, top,
-          "--x": `${c * reach * 1.4}em`, "--y": `${s * reach}em`,
-          "--s": `${size}em`,
-          "--delay": `${rand(i + 60) * .35}s`,
-          color: PALETTE[i % PALETTE.length],
-        };
-        return (
-          <svg key={i} className="bst-spark" style={style} viewBox="0 0 20 20">
-            <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" />
-          </svg>
-        );
-      })}
+      {["tl", "tr", "br", "bl"].map((corner, i) => (
+        <svg key={corner} className="bst-corner" data-c={corner} style={{ "--delay": `${i * .05}s` } as Vars} viewBox="0 0 20 20">
+          <path pathLength={1} d="M2 16 L2 5 Q2 2 5 2 L16 2" />
+        </svg>
+      ))}
     </>
   );
 }
@@ -123,10 +117,11 @@ function Sparkles() {
 export default function Burst({ kind }: { kind: BurstKind }) {
   return (
     <span className="bst" data-kind={kind} aria-hidden="true">
-      {kind === "confetti" && <Confetti />}
-      {kind === "marker" && <Marker />}
-      {kind === "doodles" && <Doodles />}
-      {kind === "sparkles" && <Sparkles />}
+      {kind === "lines" && <Lines />}
+      {kind === "border" && <Border />}
+      {kind === "circle" && <Circle />}
+      {kind === "underline" && <Underline />}
+      {kind === "corners" && <Corners />}
     </span>
   );
 }

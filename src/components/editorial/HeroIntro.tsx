@@ -128,7 +128,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
     if (COLORS.some(item => item.id === tint)) setColors(tint as Colors);
     // Temporary: ?burst= shows the four bursts with a picker to compare them.
     const pop = new URLSearchParams(window.location.search).get("burst");
-    if (pop !== null) { setPicking(true); setBurst(BURSTS.find(item => item.id === pop)?.id ?? "confetti"); }
+    if (pop !== null) { setPicking(true); setBurst(BURSTS.find(item => item.id === pop)?.id ?? "lines"); }
   }, []);
 
   useEffect(() => {
