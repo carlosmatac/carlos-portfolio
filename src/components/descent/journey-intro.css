@@ -3,9 +3,10 @@
 .ji[data-phase="typing"] { cursor: pointer; }
 .ji[data-phase="leaving"] { opacity: 0; pointer-events: none; }
 .ji-pill, .jc-card { margin: 0; padding: .5em .85em; border-radius: 1.2em; background: #1b1b1dd9; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px #ffffff12; line-height: 1.25; letter-spacing: -.02em; }
-.ji-pill { position: absolute; left: 50%; top: 50%; width: max-content; max-width: min(21em, 88vw); min-height: 2.2em; font-size: clamp(20px, 2.3vw, 34px); transform: translate(-50%, -50%); animation: ji-pop .75s cubic-bezier(.3, 1.5, .5, 1) both; transition: left .9s cubic-bezier(.6, 0, .2, 1), top .9s cubic-bezier(.6, 0, .2, 1), transform .9s cubic-bezier(.6, 0, .2, 1), font-size .9s cubic-bezier(.6, 0, .2, 1), opacity .5s; }
+.ji-stack { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: max-content; max-width: min(21em, 88vw); font-size: clamp(20px, 2.3vw, 34px); transform: translate(-50%, -50%); transition: left .9s cubic-bezier(.6, 0, .2, 1), top .9s cubic-bezier(.6, 0, .2, 1), transform .9s cubic-bezier(.6, 0, .2, 1), font-size .9s cubic-bezier(.6, 0, .2, 1); }
+.ji-pill { width: max-content; max-width: 100%; min-height: 2.2em; animation: ji-pop .75s cubic-bezier(.3, 1.5, .5, 1) both; transition: left .9s cubic-bezier(.6, 0, .2, 1), top .9s cubic-bezier(.6, 0, .2, 1), transform .9s cubic-bezier(.6, 0, .2, 1), font-size .9s cubic-bezier(.6, 0, .2, 1), opacity .5s; }
 /* Said its line: it steps aside, to where the stops will tell their stories. */
-.ji:not([data-phase="typing"]) .ji-pill { left: 6vw; transform: translate(0, -50%); font-size: clamp(15px, 1.15vw, 18px); }
+.ji:not([data-phase="typing"]) .ji-stack { left: 6vw; transform: translate(0, -50%); font-size: clamp(15px, 1.15vw, 18px); }
 .ji-pill i, .jc-card i { display: inline-block; width: .07em; height: .95em; margin-left: .08em; vertical-align: -.12em; border-radius: 1px; background: currentColor; animation: ji-blink .9s steps(1) infinite; }
 .ji-button { position: absolute; left: 50%; top: 50%; translate: -50% -50%; appearance: none; border: 0; cursor: pointer; padding: .62em 1.15em; border-radius: 999px; background: #fff; color: #050506; font: inherit; font-size: clamp(20px, 2.3vw, 34px); letter-spacing: -.02em; animation: ji-pop .7s .45s cubic-bezier(.3, 1.5, .5, 1) both; transition: scale .25s; }
 .ji-button:hover { scale: 1.05; }
@@ -24,13 +25,13 @@
 .jc-card[data-kind="title"] { font-size: clamp(18px, 1.5vw, 23px); }
 .jc-card[data-kind="story"] { color: #e6e8ee; }
 @media (max-width: 760px) {
-  .ji:not([data-phase="typing"]) .ji-pill { left: 5vw; top: 22%; font-size: 14px; max-width: 80vw; }
+  .ji:not([data-phase="typing"]) .ji-stack { left: 5vw; top: 22%; font-size: 14px; max-width: 80vw; }
   .jc { left: 5vw; top: 84px; transform: none; width: 90vw; gap: 6px; }
   .jc-card { font-size: 14px; }
   .jc-card[data-kind="city"] { font-size: 26px; }
   .jc-card[data-kind="title"] { font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .ji-pill, .ji-button, .jc-card { animation: none; } .ji, .ji-pill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ji-pill, .ji-button, .jc-card { animation: none; } .ji, .ji-stack, .ji-grow { transition: none; } }
 
 /* Leaving a stop: every card is pulled to one point at the side and is gone before the flight starts. */
 .jc[data-leaving] { pointer-events: none; }
@@ -46,6 +47,13 @@
 @property --ja { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes ja-spin { to { --ja: 360deg; } }
 .ji-pill, .jc-card:not([data-kind="city"]) { border: 1.5px solid transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(#060607, #060607) padding-box, linear-gradient(#ffffff26, #ffffff26) border-box; }
-.ji-pill, .jc-card[data-writing]:not([data-kind="city"]) { background: linear-gradient(#060607, #060607) padding-box, conic-gradient(from var(--ja), #ffffff12 0deg, #ffffff12 200deg, #4f6bff 260deg, #a78bfa 300deg, #fff 335deg, #ffffff12 360deg) border-box; animation: ji-pop .6s cubic-bezier(.3, 1.5, .5, 1) both, ja-spin 2.6s linear infinite; box-shadow: 0 0 34px #4f6bff40; }
+.ji-pill[data-writing], .jc-card[data-writing]:not([data-kind="city"]) { background: linear-gradient(#060607, #060607) padding-box, conic-gradient(from var(--ja), #ffffff12 0deg, #ffffff12 200deg, #4f6bff 260deg, #a78bfa 300deg, #fff 335deg, #ffffff12 360deg) border-box; animation: ji-pop .6s cubic-bezier(.3, 1.5, .5, 1) both, ja-spin 2.6s linear infinite; box-shadow: 0 0 34px #4f6bff40; }
 .jc[data-leaving] .jc-card { animation: jc-crush .6s cubic-bezier(.7, 0, .84, 0) both; animation-delay: calc(var(--i) * 28ms); }
 .jc-card[data-kind="city"] { background: #fff; }
+
+/* The intro line in two pills: the second grows in under the first, which rises to make room. */
+.ji-grow { display: grid; grid-template-rows: 0fr; margin-top: -10px; transition: grid-template-rows .55s cubic-bezier(.3, 1.4, .45, 1), margin-top .55s cubic-bezier(.3, 1.4, .45, 1); }
+.ji-grow > div { min-height: 0; overflow: hidden; padding: 0 30px 30px 0; margin: 0 -30px -30px 0; }
+.ji-grow[data-on] { grid-template-rows: 1fr; margin-top: 0; }
+.ji-grow:not([data-on]) .ji-pill { animation: none; opacity: 0; }
+.ji-grow[data-on] .ji-pill { animation: ji-pop .6s .12s cubic-bezier(.3, 1.5, .5, 1) both, ja-spin 2.6s linear infinite; }

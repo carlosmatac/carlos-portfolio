@@ -505,3 +505,14 @@ video.ed-hero-orbit[data-ready="true"] { opacity: 1; }
 img.ed-hero-orbit[data-covered="true"] { opacity: 0; transition: opacity .4s; }
 .ed-nav-brand { white-space: nowrap; }
 @media (max-width: 760px) { .ed-nav { gap: 10px; } .ed-nav-links { gap: 12px; } .ed-nav-journey { padding: 8px 13px; } }
+
+/* Entrance A: "Hello" closes into a point, then two pills; the first rises as the second grows in under it. */
+.edx[data-v="a"] .edx-msgs { align-items: flex-start; }
+.edx-island[data-closing] { animation: edx-close .42s cubic-bezier(.6, 0, .8, .2) both; }
+@keyframes edx-close { to { opacity: 0; transform: scale(.2); filter: blur(8px); } }
+.edx-grow { display: grid; grid-template-rows: 0fr; margin-top: -10px; transition: grid-template-rows .55s var(--edx-spring), margin-top .55s var(--edx-spring); }
+.edx-grow > div { min-height: 0; overflow: hidden; padding: 0 4px 4px; margin: 0 -4px -4px; }
+.edx-grow[data-on] { grid-template-rows: 1fr; margin-top: 0; }
+.edx-grow:not([data-on]) .edx-island { animation: none; opacity: 0; }
+.edx-grow[data-on] .edx-island { animation: edx-pop .6s .12s var(--edx-spring) both; }
+@media (prefers-reduced-motion: reduce) { .edx-grow { transition: none; } .edx-grow .edx-island, .edx-island[data-closing] { animation: none; } }
