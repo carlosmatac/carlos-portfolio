@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import HeroOrbit from "@/components/editorial/HeroOrbit";
 import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
+import Burst from "@/components/editorial/Burst";
 
 // The entrance. Variant A with no colour is the chosen one; ?v= and ?c= still show the others.
-const LINES = ["Hello, I'm Carlos.", "I'm kind of a software engineer. But I also like designing cool stuff."];
+const LINES = ["Hello, I'm Carlos.", "I'm kind of a software engineer. But I also like designing cool stuff."]; // B and C still use the long line
 const VARIANTS = [
   { id: "a", label: "A · Motion" },
   { id: "b", label: "B · Chat" },
@@ -41,38 +42,70 @@ function Typed({ text, active }: { text: string; active: boolean }) {
   );
 }
 
-// Variant A: one pill that types, empties and retypes, like a system message.
+// Variant A: "Hello" types and closes; then two pills, one per side of the work.
+// The first one rises as the second grows in below it.
+const SPLIT = ["I'm kind of a software engineer.", "But I also like designing cool stuff."];
+
 function Island({ done, onDone }: { done: boolean; onDone: () => void }) {
-  const [shown, setShown] = useState("");
+  const [hello, setHello] = useState("");
+  const [first, setFirst] = useState("");
+  const [second, setSecond] = useState("");
+  const [step, setStep] = useState(0); // 0 hello, 1 hello closing, 2 first pill, 3 second pill
+  const [boom, setBoom] = useState(false);
   const finish = useRef(onDone);
   finish.current = onDone;
   useEffect(() => {
     let cancelled = false;
     const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
-    const type = async (text: string, ms: number) => {
-      for (let i = 1; i <= text.length && !cancelled; i++) { setShown(text.slice(0, i)); await wait(ms); }
-    };
-    const erase = async (text: string, ms: number) => {
-      for (let i = text.length - 1; i >= 0 && !cancelled; i -= 2) { setShown(text.slice(0, Math.max(i, 0))); await wait(ms); }
-      if (!cancelled) setShown("");
+    const type = async (text: string, set: (value: string) => void, ms: number) => {
+      for (let i = 1; i <= text.length && !cancelled; i++) { set(text.slice(0, i)); await wait(ms); }
     };
     (async () => {
       await wait(650);
-      await type(LINES[0], 26);
+      await type(LINES[0], setHello, 26);
       await wait(900);
-      await erase(LINES[0], 14);
+      if (cancelled) return;
+      setStep(1);
+      await wait(420);
+      if (cancelled) return;
+      setStep(2);
       await wait(260);
-      await type(LINES[1], 15);
+      await type(SPLIT[0], setFirst, 22);
+      await wait(550);
+      if (cancelled) return;
+      setStep(3);
+      await wait(520);
+      if (!cancelled) setBoom(true); // the pill has grown in: pop of colour around it
+      await type(SPLIT[1], setSecond, 22);
       await wait(1300);
       if (!cancelled) finish.current();
     })();
     return () => { cancelled = true; };
   }, []);
-  const text = done ? LINES[1] : shown;
+  const now = done ? 3 : step;
   return (
-    <p className="edx-pill edx-island" data-empty={text === ""} aria-label={LINES.join(" ")}>
-      <span aria-hidden="true">{text}</span><i className="edx-caret" aria-hidden="true" />
-    </p>
+    <>
+      {now < 2 && (
+        <p className="edx-pill edx-island" data-closing={now === 1 || undefined} aria-label={LINES[0]}>
+          <span aria-hidden="true">{hello}</span><i className="edx-caret" aria-hidden="true" />
+        </p>
+      )}
+      {now >= 2 && (
+        <p className="edx-pill edx-island" aria-label={SPLIT[0]}>
+          <span aria-hidden="true">{done ? SPLIT[0] : first}</span>{now === 2 && <i className="edx-caret" aria-hidden="true" />}
+        </p>
+      )}
+      {now >= 2 && (
+        <div className="edx-grow" data-on={now >= 3 || undefined}>
+          <div>
+            <p className="edx-pill edx-island" aria-label={SPLIT[1]}>
+              <span aria-hidden="true">{done ? SPLIT[1] : second}</span><i className="edx-caret" aria-hidden="true" />
+              {boom && <Burst />}
+            </p>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -130,6 +163,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
 
   return (
     <section className="ed-hero edx" data-v={variant} data-g={glass} data-c={colors} data-phase={phase} aria-label="Introduction" onClick={phase < 3 ? skip : undefined}>
+      <div className="edx-veil" aria-hidden="true" />
       <div className="edx-colors" aria-hidden="true"><i /><i /><i /><i /></div>
       <h1 className="edx-sr">Carlos Mata</h1>
       <div className="edx-nav">{nav}</div>
