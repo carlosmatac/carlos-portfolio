@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import HeroOrbit from "@/components/editorial/HeroOrbit";
 import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
-import Burst, { BURSTS, type BurstKind } from "@/components/editorial/Burst";
+import Burst from "@/components/editorial/Burst";
 
 // The entrance. Variant A with no colour is the chosen one; ?v= and ?c= still show the others.
 const LINES = ["Hello, I'm Carlos.", "I'm kind of a software engineer. But I also like designing cool stuff."]; // B and C still use the long line
@@ -46,7 +46,7 @@ function Typed({ text, active }: { text: string; active: boolean }) {
 // The first one rises as the second grows in below it.
 const SPLIT = ["I'm kind of a software engineer.", "But I also like designing cool stuff."];
 
-function Island({ done, onDone, burst }: { done: boolean; onDone: () => void; burst: BurstKind | null }) {
+function Island({ done, onDone }: { done: boolean; onDone: () => void }) {
   const [hello, setHello] = useState("");
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
@@ -100,7 +100,7 @@ function Island({ done, onDone, burst }: { done: boolean; onDone: () => void; bu
           <div>
             <p className="edx-pill edx-island" aria-label={SPLIT[1]}>
               <span aria-hidden="true">{done ? SPLIT[1] : second}</span><i className="edx-caret" aria-hidden="true" />
-              {boom && burst && <Burst kind={burst} />}
+              {boom && <Burst />}
             </p>
           </div>
         </div>
@@ -115,8 +115,6 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
   const [colors, setColors] = useState<Colors>("none");
   const [phase, setPhase] = useState(0);
   const [run, setRun] = useState(0);
-  const [burst, setBurst] = useState<BurstKind | null>(null);
-  const [picking, setPicking] = useState(false);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -126,9 +124,6 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
     if (GLASS.some(item => item.id === look)) setGlass(look as Glass);
     const tint = new URLSearchParams(window.location.search).get("c");
     if (COLORS.some(item => item.id === tint)) setColors(tint as Colors);
-    // Temporary: ?burst= shows the four bursts with a picker to compare them.
-    const pop = new URLSearchParams(window.location.search).get("burst");
-    if (pop !== null) { setPicking(true); setBurst(BURSTS.find(item => item.id === pop)?.id ?? "lines"); }
   }, []);
 
   useEffect(() => {
@@ -176,7 +171,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
 
       <div className="edx-msgs" key={`${variant}-${run}`}>
         {variant === "a" && (
-          <Island done={phase >= 3} onDone={() => setPhase(3)} burst={burst} />
+          <Island done={phase >= 3} onDone={() => setPhase(3)} />
         )}
         {variant === "b" && (
           <>
@@ -197,15 +192,6 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
       <Ink className="ink-me" on={phase >= 3}><Stroke shape="arrow" /><Hand>that’s me</Hand></Ink>
       <Ink className="ink-both" on={phase >= 3}><Stroke shape="arrow" /><Hand>both. really.</Hand></Ink>
       <Ink className="ink-scroll" on={phase >= 3}><Hand>there’s more down here</Hand><Stroke shape="arrow" /></Ink>
-
-      {picking && (
-        <div className="bst-pick" onClick={event => event.stopPropagation()}>
-          {BURSTS.map(item => (
-            <button key={item.id} type="button" aria-pressed={burst === item.id} onClick={() => { setBurst(item.id); setRun(value => value + 1); }}>{item.label}</button>
-          ))}
-          <button type="button" onClick={() => setRun(value => value + 1)}>↻ Replay</button>
-        </div>
-      )}
 
     </section>
   );
