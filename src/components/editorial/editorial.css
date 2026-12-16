@@ -539,3 +539,46 @@ img.ed-hero-orbit[data-covered="true"] { opacity: 0; transition: opacity .4s; }
 @keyframes bst-spin { to { --bst-a: 360deg; } }
 @keyframes bst-ring { 0% { opacity: 0; } 10%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .bst { display: none; } }
+
+/* The figure follows the pointer from window events, so it never needs to catch clicks:
+   without this its box sat over the Work link in the hero nav. */
+.edx-figure { pointer-events: none; }
+.edx > .edx-nav { z-index: 4; }
+
+/* Scroll proposals (ScrollFX.tsx, ?scroll=). By default the pin wrapper is invisible to layout. */
+.edx-pin { display: contents; }
+.sfx-pick { position: fixed; z-index: 60; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: #111; box-shadow: 0 8px 30px rgba(0, 0, 0, .2); font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.sfx-pick a { border-radius: 999px; padding: 8px 12px; color: #fff; white-space: nowrap; }
+.sfx-pick a[aria-current] { background: #fff; color: #111; }
+@media (max-width: 700px) { .sfx-pick { flex-wrap: wrap; justify-content: center; width: calc(100% - 24px); border-radius: 18px; } }
+
+/* A · Reveal: words darken as you read past them; tiles and rows rise in; the three columns drift. */
+.sfx-w { opacity: .14; transition: opacity .25s linear; }
+[data-scroll="reveal"] [data-rise] { opacity: 0; transform: translateY(70px) scale(.96); transition: opacity .9s cubic-bezier(.2, .7, .2, 1), transform 1.1s cubic-bezier(.2, .7, .2, 1); }
+[data-scroll="reveal"] .pg-col:nth-child(2) [data-rise] { transition-delay: .08s; }
+[data-scroll="reveal"] .pg-col:nth-child(3) [data-rise] { transition-delay: .16s; }
+[data-scroll="reveal"] [data-rise][data-in] { opacity: 1; transform: none; }
+[data-scroll="reveal"] .pg-col { transform: translateY(calc(var(--drift, 0) * var(--k, 0) * 1px)); will-change: transform; }
+[data-scroll="reveal"] .pg-col:nth-child(1) { --k: -60; }
+[data-scroll="reveal"] .pg-col:nth-child(2) { --k: 40; }
+[data-scroll="reveal"] .pg-col:nth-child(3) { --k: -110; }
+
+/* B · Stack: the hero stays put and sinks back while the page slides over it like a sheet. */
+[data-scroll="stack"] .edx-pin > .ed-hero { position: sticky; top: 0; z-index: 0; transform-origin: 50% 20%; transform: scale(calc(1 - var(--sp, 0) * .08)); filter: brightness(calc(1 - var(--sp, 0) * .35)); }
+[data-scroll="stack"] .edx-pin ~ * { position: relative; z-index: 1; background: var(--ed-bg); }
+[data-scroll="stack"] .edx-pin + .ed-intro { border-radius: 34px 34px 0 0; box-shadow: 0 -24px 60px rgba(0, 0, 0, .12); }
+
+/* C · Spin: the hero holds for a while and scrolling turns him round; the words step aside first. */
+[data-scroll="spin"] .edx-pin { display: block; height: 220svh; }
+[data-scroll="spin"] .edx-pin > .ed-hero { position: sticky; top: 0; }
+[data-scroll="spin"] .ed-hero-orbit { transform-origin: 50% 100%; transform: scale(calc(1 + var(--sp, 0) * .22)); }
+[data-scroll="spin"] .edx[data-phase="3"] .edx-msgs,
+[data-scroll="spin"] .edx[data-phase="3"] .edx-loc,
+[data-scroll="spin"] .edx[data-phase="3"] > .ink { opacity: calc(1 - var(--sp, 0) * 4); translate: 0 calc(var(--sp, 0) * -60px); }
+
+/* D · Marker: a hand-drawn line follows you down the page. */
+[data-scroll="marker"] .ed { position: relative; }
+.sfx-trail { position: absolute; left: 0; width: 100%; z-index: 5; overflow: visible; pointer-events: none; }
+.sfx-trail path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.sfx-trail circle { fill: var(--ink); transition: opacity .3s; }
+@media (prefers-reduced-motion: reduce) { .sfx-w { opacity: 1 !important; } }

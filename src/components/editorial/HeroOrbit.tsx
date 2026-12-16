@@ -36,6 +36,12 @@ export default function HeroOrbit() {
       if (!video.duration) return;
       // Without a pointer (touch screens) the view sways slowly on its own.
       if (!pointerSeen && !reduce) target = 0.5 + Math.sin((performance.now() - start) / 1800) * 0.42;
+      // Scroll proposal C: while the hero is pinned, scrolling turns him round instead of the pointer.
+      const html = document.documentElement;
+      if (html.dataset.scroll === "spin") {
+        const sp = parseFloat(html.style.getPropertyValue("--sp")) || 0;
+        if (sp > 0.004) target = sp < 0.35 ? 0.5 + (sp / 0.35) * 0.5 : 1 - Math.min(1, (sp - 0.35) / 0.5);
+      }
       now += (target - now) * (reduce ? 1 : 0.09);
       const time = now * (video.duration - 0.05);
       if (!video.seeking && Math.abs(video.currentTime - time) > 0.012) video.currentTime = time;

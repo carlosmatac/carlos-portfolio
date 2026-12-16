@@ -4,6 +4,7 @@ import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
 import HeroIntro from "@/components/editorial/HeroIntro";
 import EditorialNav from "@/components/editorial/EditorialNav";
 import ProjectGrid from "@/components/editorial/ProjectGrid";
+import ScrollFX from "@/components/editorial/ScrollFX";
 import { selectedProjects } from "@/content/projects";
 import { site } from "@/content/site";
 import { career } from "@/content/timeline";
@@ -47,6 +48,7 @@ export default function HomePage() {
       </section>
 
       <EditorialFooter />
+      <ScrollFX />
     </>
   );
 }

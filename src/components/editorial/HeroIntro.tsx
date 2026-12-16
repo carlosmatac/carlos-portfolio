@@ -162,6 +162,7 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
   }, []);
 
   return (
+    <div className="edx-pin">
     <section className="ed-hero edx" data-v={variant} data-g={glass} data-c={colors} data-phase={phase} aria-label="Introduction" onClick={phase < 3 ? skip : undefined}>
       <div className="edx-veil" aria-hidden="true" />
       <div className="edx-colors" aria-hidden="true"><i /><i /><i /><i /></div>
@@ -194,5 +195,6 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
       <Ink className="ink-scroll" on={phase >= 3}><Hand>there’s more down here</Hand><Stroke shape="arrow" /></Ink>
 
     </section>
+    </div>
   );
 }
