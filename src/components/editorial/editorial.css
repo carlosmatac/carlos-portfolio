@@ -565,38 +565,23 @@ img.ed-hero-orbit[data-covered="true"] { opacity: 0; transition: opacity .4s; }
 [data-scroll~="reveal"] .pg-col:nth-child(3) { --k: -110; }
 @media (prefers-reduced-motion: reduce) { .sfx-w { opacity: 1 !important; } }
 
-/* Header: always on screen. Its look once you scroll is one of four proposals (HeaderFX.tsx, ?header=). */
-.ed .ed-nav { position: fixed; z-index: 50; top: 0; left: 50%; right: auto; width: 100%; transform: translateX(-50%); transition: top .5s var(--edx-spring, ease), width .6s cubic-bezier(.2, .7, .2, 1), padding .5s, border-radius .5s, background-color .4s, box-shadow .4s, color .3s, transform .45s cubic-bezier(.2, .7, .2, 1), opacity .6s; }
+/* Header: always on screen (HeaderFX.tsx). It hides while you read down and comes back when you scroll up,
+   with no line or tint of its own: white over the hero, the page colour everywhere else. */
+.ed .ed-nav { position: fixed; z-index: 50; top: 0; left: 0; right: 0; transition: transform .45s cubic-bezier(.2, .7, .2, 1), background-color .3s, padding .4s, opacity .6s; }
 .ed .ed-page-nav { background: var(--ed-bg); }
 .ed:has(> .ed-page-nav) { padding-top: var(--nav-h, 96px); }
+[data-scrolled] .ed .ed-nav { padding-block: 12px; background: var(--ed-bg); border-bottom-color: transparent; }
+[data-scrolled][data-over-hero] .ed .ed-nav { background: #fff; }
+[data-scroll-down] .ed .ed-nav { transform: translateY(-110%); }
 /* On the home page it waits for the entrance, as before. */
-html:has(.edx:not([data-phase="3"])) .ed-nav { opacity: 0; transform: translate(-50%, -18px); pointer-events: none; }
-.sfx-pick { position: fixed; z-index: 60; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: #111; box-shadow: 0 8px 30px rgba(0, 0, 0, .2); font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
-.sfx-pick a { border-radius: 999px; padding: 8px 12px; color: #fff; white-space: nowrap; }
-.sfx-pick a[aria-current] { background: #fff; color: #111; }
+html:has(.edx:not([data-phase="3"])) .ed-nav { opacity: 0; transform: translateY(-18px); pointer-events: none; }
 
-/* 1 · Pill: the bar gathers into a frosted pill. */
-[data-header="pill"][data-scrolled] .ed .ed-nav { top: 12px; width: min(1040px, calc(100% - 24px)); padding: 8px 8px 8px 22px; border-radius: 999px; border-bottom-color: transparent; background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 10px 34px rgba(0, 0, 0, .09), inset 0 0 0 1px rgba(0, 0, 0, .05); }
-
-/* 2 · Island: it shrinks to a black island with your name; hover (or tap) opens it like the entrance pills. */
-[data-header="island"][data-scrolled] .ed .ed-nav { top: 12px; width: max-content; max-width: calc(100% - 24px); gap: 0; padding: 7px 7px 7px 16px; border-radius: 999px; border-bottom-color: transparent; background: #111; color: #fff; box-shadow: 0 12px 34px rgba(0, 0, 0, .22); animation: hfx-pop .6s var(--edx-spring, ease) both; }
-[data-header="island"][data-scrolled] .ed-nav-links { max-width: 0; opacity: 0; overflow: hidden; margin-left: 0; transition: max-width .55s cubic-bezier(.2, .7, .2, 1), opacity .3s, margin .55s; }
-[data-header="island"][data-scrolled] .ed-nav::after { content: "Menu"; margin-left: 14px; padding: 8px 13px; border-radius: 999px; background: #ffffff1f; font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; transition: opacity .25s, margin .4s, padding .4s, max-width .4s; max-width: 80px; overflow: hidden; }
-[data-header="island"][data-scrolled] .ed-nav:hover .ed-nav-links, [data-header="island"][data-nav-open] .ed-nav-links { max-width: 640px; opacity: 1; margin-left: 22px; }
-[data-header="island"][data-scrolled] .ed-nav:hover::after, [data-header="island"][data-nav-open] .ed-nav::after { max-width: 0; padding-inline: 0; margin-left: 0; opacity: 0; }
-[data-header="island"][data-scrolled] .ed-nav-journey { background: #fff; color: #111; border-color: #fff; }
-[data-header="island"][data-scrolled] .ed-nav-links a:not(.ed-pill):hover, [data-header="island"][data-scrolled] .ed-nav-social a:hover { color: #ffffffa6; }
-@keyframes hfx-pop { from { opacity: 0; scale: .8; } }
-
-/* 3 · Hide: a frosted bar that gets out of the way while you read down and returns when you scroll up, with how far you have read in marker blue. */
-[data-header="hide"][data-scrolled] .ed .ed-nav { padding-block: 12px; background: rgba(245, 245, 242, .82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 1px 0 var(--ed-line); }
-[data-header="hide"][data-scroll-down] .ed .ed-nav { transform: translate(-50%, -110%); }
-[data-header="hide"][data-scrolled] .ed-nav::after { content: ""; position: absolute; left: 0; bottom: -1px; width: calc(var(--read, 0) * 100%); height: 2px; background: var(--ink); }
-
-/* 4 · Blend: no box at all; the header inverts whatever is under it, black on white and white over pictures. */
-[data-header="blend"] .ed .ed-nav { mix-blend-mode: difference; color: #fff; background: transparent; border-bottom-color: transparent; }
-[data-header="blend"] .ed-nav-journey { background: #fff; color: #000; border-color: #fff; }
-[data-header="blend"] .ed-nav-journey:hover { background: transparent; color: #fff; }
-[data-header="blend"] .ed-nav-links a:not(.ed-pill) { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size .35s cubic-bezier(.2, .7, .2, 1); }
-[data-header="blend"] .ed-nav-links a:not(.ed-pill):hover { color: inherit; background-size: 100% 1.5px; }
-@media (max-width: 760px) { [data-header="pill"][data-scrolled] .ed .ed-nav { padding-left: 16px; } }
+/* Hover on buttons and project names: the marker-blue light runs round the exact edge, like the
+   "designing cool stuff" pill, pill or square alike. */
+.ed-pill, .ed-button, .pg-name { position: relative; }
+.ed-pill::after, .ed-button::after, .pg-name::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; padding: 3px; pointer-events: none; background: conic-gradient(from var(--bst-a), #1f3a9e00 0deg, #1f3a9e00 150deg, #1f3a9e 230deg, #4f6bff 290deg, #a78bfa 330deg, #1f3a9e00 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; transition: opacity .25s; }
+.ed-pill:hover::after, .ed-button:hover::after, .pg-card:hover .pg-name::after, .ed-pill:focus-visible::after, .ed-button:focus-visible::after { opacity: 1; animation: bst-spin 1.4s linear infinite; }
+.ed-pill:hover, .ed-button:hover { box-shadow: 0 0 26px #4f6bff33; }
+.ed .ed-pill:hover, .ed .ed-nav-journey:hover { background: var(--ed-ink); color: var(--ed-bg); border-color: var(--ed-ink); }
+.ed .ed-button:hover { background: transparent; color: inherit; }
+@media (prefers-reduced-motion: reduce) { .ed-pill:hover::after, .ed-button:hover::after, .pg-card:hover .pg-name::after { animation: none; } }
