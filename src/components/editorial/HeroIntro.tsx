@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import HeroOrbit from "@/components/editorial/HeroOrbit";
 import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
 import Burst from "@/components/editorial/Burst";
@@ -109,7 +109,7 @@ function Island({ done, onDone }: { done: boolean; onDone: () => void }) {
   );
 }
 
-export default function HeroIntro({ nav }: { nav: ReactNode }) {
+export default function HeroIntro() {
   const [variant, setVariant] = useState<Variant>("a");
   const [glass, setGlass] = useState<Glass>("solid");
   const [colors, setColors] = useState<Colors>("none");
@@ -162,11 +162,11 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
   }, []);
 
   return (
+    <div className="edx-pin">
     <section className="ed-hero edx" data-v={variant} data-g={glass} data-c={colors} data-phase={phase} aria-label="Introduction" onClick={phase < 3 ? skip : undefined}>
       <div className="edx-veil" aria-hidden="true" />
       <div className="edx-colors" aria-hidden="true"><i /><i /><i /><i /></div>
       <h1 className="edx-sr">Carlos Mata</h1>
-      <div className="edx-nav">{nav}</div>
       <div className="edx-figure" data-figure="orbit"><HeroOrbit /></div>
 
       <div className="edx-msgs" key={`${variant}-${run}`}>
@@ -194,5 +194,6 @@ export default function HeroIntro({ nav }: { nav: ReactNode }) {
       <Ink className="ink-scroll" on={phase >= 3}><Hand>there’s more down here</Hand><Stroke shape="arrow" /></Ink>
 
     </section>
+    </div>
   );
 }
