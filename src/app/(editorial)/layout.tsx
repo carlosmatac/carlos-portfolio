@@ -1,5 +1,6 @@
 import { Caveat, Hedvig_Letters_Serif, Source_Serif_4 } from "next/font/google";
 import "@/components/editorial/editorial.css";
+import HeaderFX from "@/components/editorial/HeaderFX";
 
 const hand = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-hand" });
 /** The serif of aksum.ai, for the pieces of that project rebuilt here. */
@@ -10,5 +11,5 @@ const sourceSerif = Source_Serif_4({ subsets: ["latin"], weight: ["300"], variab
 
 /** Light pages: the home page, the project list and the case studies. */
 export default function EditorialLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`ed ${hand.variable} ${hedvig.variable} ${sourceSerif.variable}`}>{children}</div>;
+  return <div className={`ed ${hand.variable} ${hedvig.variable} ${sourceSerif.variable}`}>{children}<HeaderFX /></div>;
 }

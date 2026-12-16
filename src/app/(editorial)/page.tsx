@@ -12,7 +12,8 @@ import { career } from "@/content/timeline";
 export default function HomePage() {
   return (
     <>
-      <HeroIntro nav={<EditorialNav overlay />} />
+      <EditorialNav overlay />
+      <HeroIntro />
 
       <section className="ed-intro">
         <p className="ed-intro-statement">{site.manifesto}</p>
