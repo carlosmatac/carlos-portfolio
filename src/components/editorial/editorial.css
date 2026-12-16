@@ -578,7 +578,7 @@ html:has(.edx:not([data-phase="3"])) .ed-nav { opacity: 0; transform: translateY
 
 /* Hover on buttons and project names: the marker-blue light runs round the exact edge, like the
    "designing cool stuff" pill, pill or square alike. */
-.ed-pill, .ed-button, .pg-name { position: relative; }
+.ed-pill, .ed-button { position: relative; } /* .pg-name is already absolutely placed in the card centre */
 .ed-pill::after, .ed-button::after, .pg-name::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; padding: 3px; pointer-events: none; background: conic-gradient(from var(--bst-a), #1f3a9e00 0deg, #1f3a9e00 150deg, #1f3a9e 230deg, #4f6bff 290deg, #a78bfa 330deg, #1f3a9e00 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; transition: opacity .25s; }
 .ed-pill:hover::after, .ed-button:hover::after, .pg-card:hover .pg-name::after, .ed-pill:focus-visible::after, .ed-button:focus-visible::after { opacity: 1; animation: bst-spin 1.4s linear infinite; }
 .ed-pill:hover, .ed-button:hover { box-shadow: 0 0 26px #4f6bff33; }
