@@ -10,14 +10,7 @@ import { career } from "@/content/timeline";
 export const metadata: Metadata = { title: "About · Carlos Mata", description: site.manifesto };
 
 // Draft copy shaped from how Carlos described himself (13 Dec 2026).
-// Two candidate pictures while Carlos picks one: ?foto=dia shows the day frame, otherwise the night one.
-const SHOTS = {
-  noche: { src: "/images/about/carlos-noche.webp", alt: "Carlos Mata at his desk at night, feet up, smiling at his laptop" },
-  dia: { src: "/images/about/carlos-dia.webp", alt: "Carlos Mata at his desk, feet up, working on a laptop" },
-};
-
-export default async function AboutPage({ searchParams }: { searchParams: Promise<{ foto?: string }> }) {
-  const shot = (await searchParams).foto === "dia" ? SHOTS.dia : SHOTS.noche;
+export default function AboutPage() {
   return (
     <>
       <EditorialNav />
@@ -27,8 +20,8 @@ export default async function AboutPage({ searchParams }: { searchParams: Promis
       </header>
       <section className="ab">
         <figure className="ab-shot">
-          {/* Served as it is (720x1280 frame of the video), shown at 360x640 so it stays sharp. */}
-          <Image src={shot.src} alt={shot.alt} width={720} height={1280} unoptimized priority />
+          {/* Served as it is (720x1280 frame of the video), never scaled up: the frame crops it to 4:5. */}
+          <Image src="/images/about/carlos-noche.webp" alt="Carlos Mata at his desk at night, feet up, smiling at his laptop" width={720} height={1280} unoptimized priority />
         </figure>
         <div className="ab-text">
           <p className="ab-lead">{site.manifesto}</p>
