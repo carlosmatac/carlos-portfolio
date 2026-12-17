@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import AboutArt from "@/components/editorial/AboutArt";
 import EditorialFooter from "@/components/editorial/EditorialFooter";
 import EditorialNav from "@/components/editorial/EditorialNav";
 import Ink, { Hand, Stroke } from "@/components/editorial/Ink";
@@ -19,7 +19,10 @@ export default function AboutPage() {
         <h1 className="ed-h1">About</h1>
       </header>
       <section className="ab">
-        <AboutArt />
+        <figure className="ab-shot">
+          {/* Served as it is (720x1280 frame of the video), never scaled up: the frame crops it to 4:5. */}
+          <Image src="/images/about/carlos-noche.webp" alt="Carlos Mata at his desk at night, feet up, smiling at his laptop" width={720} height={1280} unoptimized priority />
+        </figure>
         <div className="ab-text">
           <p className="ab-lead">{site.manifesto}</p>
           <p>I’m Carlos. I work as a data engineer at NFQ in Madrid, and I’m a partner at algoreto, the studio where I direct and build websites, brands and AI film.</p>
