@@ -490,8 +490,8 @@
 @media (max-width: 760px) { .ed-nav-social { display: none; } }
 
 /* About picture */
-.ab-shot { position: sticky; top: 96px; align-self: start; margin: 0; max-width: 460px; width: 100%; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; background: #e9e9e4; }
-.ab-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ab-shot { position: sticky; top: 96px; align-self: start; margin: 0; max-width: 360px; width: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; background: #e9e9e4; }
+.ab-shot img { display: block; width: 100%; height: auto; }
 @media (max-width: 760px) { .ab-shot { position: static; } }
 
 /* The orbit video fades in over its still once it has frames to show. */
