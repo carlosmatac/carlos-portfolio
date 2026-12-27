@@ -1,6 +1,7 @@
 # Carlos Mata: portfolio
 
-An editorial home page with the projects, and `/journey`: his story told
+A home page that happens on one screen, made of a single drop of liquid metal,
+and `/journey`: his story told
 backwards on a black page. "I'm a data engineer at Booking.com." "Why?" Every
 answer brings another why, down to the day he left home at fifteen, through
 
@@ -17,6 +18,25 @@ npm run dev
 ```
 
 Open http://localhost:3000. This does not publish the site.
+
+## The home page
+
+It never scrolls: the wheel, a drag, the arrows or the menu move a row with the
+C, five projects as apps and a ring with the words about him, which turns into
+the hole that leads to the journey. Everything is cold silver, and colour only
+comes out where it is touched.
+
+- `src/content/apps.ts`: the five projects, their words, films and links.
+- `src/components/metal/MetalHome.tsx`: the page and its words, which are real
+  text. Without WebGL or JavaScript they make an ordinary page.
+- `src/components/metal/stage.js`: what happens when: the row, the drop, the
+  figure, the project that opens and the fall.
+- `src/components/metal/shaders.js`: the metal, the glass of the edges, the
+  heat and the hole. `figure.js` poses the figure and `word.js` blows up names.
+- `public/images/apps/`: every icon rendered three times in Blender (colour,
+  silver and the direction of its surface, so that the metal reacts to light).
+
+In development `window.metal.step(seconds)` moves the time by hand.
 
 ## The journey
 
