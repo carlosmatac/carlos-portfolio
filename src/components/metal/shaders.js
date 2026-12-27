@@ -63,7 +63,7 @@ void main(){vec2 p=here(),q=p;float r=1e3;
   float ax=abs(q.x)/asp,E0=.60,e=smoothstep(E0,1.,ax)*glass;vec3 c;
   if(e>.002){float sg=sign(q.x),x=sg*asp*(E0+(ax-E0)*(1.-.66*e));vec3 sum=vec3(0.),w=vec3(0.);float j=hash(gl_FragCoord.xy);
     for(int i=0;i<14;i++){float f=(float(i)+j)/14.-.5;float rib=min(1.,asp*.7)*(.020*sin(q.y*31.+sin(q.y*9.+t*.35)*2.2)+.010*sin(q.y*83.-t*.5));
-      vec2 s=vec2(x+sg*(f*.62*e*e*asp*.55+rib*e*3.*(f+.3)),q.y*(1.-.10*e*e)+e*rib*(.25+f*.9));vec3 k=mix(vec3(1.),clamp(1.6-abs(f*4.4+vec3(1.35,0.,-1.35)),0.02,1.),.34);sum+=look(s)*k;w+=k;}
+      vec2 s=vec2(x+sg*(f*.62*e*e*asp*.55+rib*e*e*3.*(f+.3)),q.y*(1.-.10*e*e)+e*e*rib*(.25+f*.9));vec3 k=mix(vec3(1.),clamp(1.6-abs(f*4.4+vec3(1.35,0.,-1.35)),0.02,1.),.34);sum+=look(s)*k;w+=k;}
     c=sum/w;c+=(1.-c)*.10*e;}
   else c=look(q);
   float px=1./U;

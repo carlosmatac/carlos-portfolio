@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GitHubIcon, LinkedInIcon, XIcon } from "@/components/site/icons";
+import { GitHubIcon, LinkedInIcon, MailIcon, XIcon } from "@/components/site/icons";
 import { apps } from "@/content/apps";
 import { site } from "@/content/site";
 import "./metal.css";
@@ -26,7 +26,7 @@ const SOCIAL = [
   { href: site.links.linkedin, label: "LinkedIn", Icon: LinkedInIcon },
   { href: site.links.x, label: "X", Icon: XIcon },
 ];
-const placeOf = (hash: string) => (hash === "#about" ? ABOUT : hash === "#work" ? 1 : apps.findIndex(app => `#${app.id}` === hash) + 1);
+const placeOf = (hash: string) => (hash === "#about" || hash === "#contact" ? ABOUT : hash === "#work" ? 1 : apps.findIndex(app => `#${app.id}` === hash) + 1);
 
 /** Without JavaScript nothing is drawn, so the words stop waiting for it. */
 const PLAIN = `.mt { position: static !important; container-type: normal !important; overflow: visible !important; --hello: 1 !important; --about: 1 !important; --ready: 1 !important; padding: 110px 24px 60px; }
@@ -151,6 +151,7 @@ export default function MetalHome() {
           <h2>I’m kind of a software engineer.</h2>
           <p>By day I’m a data engineer at Booking.com, through Nfq. The rest of the time I run algoreto, a creative studio, with Ventura Porcel, because I also like designing cool stuff.</p>
           <ul>
+            <li><a href={`mailto:${site.email}`} aria-label="Write to me"><MailIcon /></a></li>
             {SOCIAL.map(({ href, label, Icon }) => <li key={label}><a href={href} target="_blank" rel="noreferrer" aria-label={label}><Icon /></a></li>)}
           </ul>
           <Link className="mt-fall" href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); stage.current?.fall(); }}>How I got here</Link>
