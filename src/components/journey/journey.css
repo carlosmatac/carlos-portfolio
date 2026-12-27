@@ -1,0 +1,117 @@
+/* The journey: a black page that never moves. The canvas and the words stay still and the scroll only drives them. */
+.jr {
+  --ink: #f3f4f6;
+  --marker: #4578ff;
+  --count-top: 40px;
+  position: relative;
+  background: #000;
+  color: var(--ink);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  overflow-x: clip;
+}
+html:has(.jr) { background: #000; scrollbar-width: none; }
+html:has(.jr)::-webkit-scrollbar { display: none; }
+.jr-canvas { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; display: block; pointer-events: none; }
+/* What can be seen while the bars of a mobile browser are showing: the scene is fitted to it. */
+.jr-visible { position: fixed; left: 0; top: 0; width: 1px; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
+.jr-canvas, .jr-words, .jr-count { transition: opacity .24s; }
+.jr[data-cut] :is(.jr-canvas, .jr-words, .jr-count, .jr-ask, .jr-write) { opacity: 0; }
+
+.jr-track p, .jr-track h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* The headline, and the day it is */
+.jr-count {
+  position: fixed; z-index: 3; left: 0; right: 0; top: var(--count-top); text-align: center; pointer-events: none;
+  font-size: clamp(16px, 1.2vw, 20px); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: rgb(243 244 246 / .72);
+}
+.jr-words { position: fixed; z-index: 2; left: 0; right: 0; padding: 0 max(20px, 4vw); text-align: center; pointer-events: none; }
+.jr-top { top: calc(var(--count-top) + 2.3em); }
+.jr-top p {
+  margin: 0 auto; max-width: 25em; font-weight: 500; font-size: clamp(27px, min(2.95vw, 5.4vh), 52px); line-height: 1.14; letter-spacing: -.034em; text-wrap: balance;
+  opacity: 0; transform: translateY(.18em); transition: opacity .16s, transform .16s;
+}
+.jr-top.on p { opacity: 1; transform: none; transition: opacity .45s, transform .6s cubic-bezier(.2, .9, .3, 1); }
+
+/* His marker: a line under the words that matter, and the questions */
+.jr-under { position: relative; white-space: nowrap; }
+.jr-under svg {
+  position: absolute; left: -2%; bottom: -.2em; width: 104%; height: .26em; overflow: visible;
+  fill: none; stroke: var(--marker); stroke-width: 4.5; stroke-linecap: round; clip-path: inset(-300% 104% -300% -4%); transition: clip-path .16s;
+}
+.jr-under path { vector-effect: non-scaling-stroke; }
+.on .jr-under svg { clip-path: inset(-300% -4% -300% -4%); transition: clip-path .55s cubic-bezier(.6, 0, .3, 1); }
+.jr .hand { display: block; overflow: visible; fill: none; stroke: var(--marker); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+.jr .hand .edge { stroke: #000; stroke-width: 34; }
+.jr .hand path { stroke-dasharray: 1 1.2; stroke-dashoffset: 1.06; opacity: 0; transition: opacity .12s; }
+.jr .on .hand path {
+  stroke-dashoffset: 0; opacity: 1;
+  transition: stroke-dashoffset calc(1s / var(--n) * 1.9) cubic-bezier(.4, .1, .5, 1) calc(var(--d) * .9s), opacity 1ms linear calc(var(--d) * .9s);
+}
+.jr-not { top: max(12vh, 84px); display: flex; justify-content: center; }
+.jr-not .hand { width: min(74vw, 980px); stroke-width: 10; }
+.jr-not .hand .edge { display: none; }
+
+/* The logos of the companies (each with the comma that follows it), stuck on the line like stickers and never quite straight */
+.jr-name { white-space: nowrap; }
+.jr-logo {
+  --turn: -4deg;
+  display: inline-block; vertical-align: -.38em; margin: -.06em .12em; padding: .36em .52em .34em; border-radius: .26em; background: #fff; line-height: 0;
+  opacity: 0; transform: rotate(calc(var(--turn) * 3)) scale(.7); transition: opacity .12s;
+}
+.jr-logo svg { display: block; width: auto; height: .86em; }
+.jr-logo.booking { background: #003b95; color: #fff; }
+.jr-logo.nfq { --turn: 4deg; padding: .24em .44em .2em; }
+.jr-logo.nfq svg { height: 1em; }
+.jr-logo.hattec { --turn: -5deg; vertical-align: -.46em; margin-block: -.14em; padding: .2em .4em .18em; }
+.jr-logo.hattec svg { height: 1.24em; }
+.on .jr-logo { opacity: 1; transform: rotate(var(--turn)); transition: transform .5s cubic-bezier(.2, 1.5, .4, 1) .12s, opacity .15s .12s; }
+
+/* What follows the figures: his question, the way to write to him and the day of whoever is under the pointer */
+.jr-ask, .jr-write, .jr-tip { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.jr-ask { z-index: 3; padding: 0; border: 0; background: none; overflow: visible; cursor: pointer; }
+.jr-ask .hand {
+  position: absolute; left: 0; bottom: 0; transform: translateX(-50%); width: calc(var(--w) * var(--u, 1) * clamp(.44px, .036vw, .62px)); max-width: none;
+  transition: transform .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+.jr-ask.on .hand { pointer-events: auto; }
+.jr-ask.on:hover .hand { transform: translateX(-50%) rotate(-2deg) scale(1.06); }
+.jr-ask.side .hand { bottom: auto; top: 0; transform: translateY(-54%); }
+.jr-ask.side.on:hover .hand { transform: translateY(-54%) rotate(-2deg) scale(1.05); }
+.jr-ask:focus-visible { outline: 0; }
+.jr-ask.on:focus-visible .hand { outline: 2px solid #fff; outline-offset: 6px; border-radius: 6px; }
+.jr-write { z-index: 4; opacity: 0; transition: opacity .3s; }
+.jr-write.on { opacity: 1; pointer-events: auto; }
+.jr-write span {
+  position: absolute; left: 0; top: 0; transform: translateY(-50%); white-space: nowrap; padding: .42em .8em .46em; border-radius: 99px; background: #fff; color: #000;
+  font-weight: 500; font-size: clamp(17px, 1.4vw, 22px); letter-spacing: -.02em; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+.jr-write:hover span { transform: translateY(-50%) scale(1.06); }
+.jr-write:focus-visible { outline: 0; }
+.jr-write:focus-visible span { outline: 2px solid var(--marker); outline-offset: 3px; }
+.jr-tip {
+  z-index: 4; display: flex; justify-content: center; align-items: flex-end; white-space: nowrap; font-weight: 500; font-size: 16px; letter-spacing: -.01em;
+  opacity: 0; transition: opacity .12s;
+}
+.jr-tip.on { opacity: 1; }
+.jr-tip span { padding: .2em .55em .26em; border-radius: 99px; background: #000; }
+
+@media (max-width: 760px) {
+  .jr-top p { max-width: 14em; }
+  .jr-not { top: 19vh; }
+  .jr-not .hand { width: 86vw; }
+}
+/* The links of the header reach the middle of the screen: the day goes under them. */
+@media (min-width: 641px) and (max-width: 1240px) { .jr { --count-top: 76px; } }
+/* On a phone the day sits in the header, between the name and the menu. */
+@media (max-width: 640px) {
+  .jr { --count-top: 23px; }
+  html:has(.jr) .site-bar { border-color: transparent; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+}
+
+/* Without WebGL, or without JavaScript, the story can still be read. */
+.jr[data-plain] :is(.jr-visible, .jr-count, .jr-words, .jr-ask, .jr-tip) { display: none; }
+.jr[data-plain] .jr-track { max-width: 34em; margin: 0 auto; padding: 120px 24px 40px; }
+.jr[data-plain] .jr-track section { height: auto !important; }
+.jr[data-plain] :is(.jr-track p, .jr-track h1) { position: static; width: auto; height: auto; clip-path: none; margin: 0 0 1.1em; font-size: 24px; font-weight: 500; line-height: 1.3; }
+.jr[data-plain] .jr-write { position: static; display: block; width: max-content; height: auto; margin: 0 auto; padding-bottom: 80px; opacity: 1; pointer-events: auto; }
+.jr[data-plain] .jr-write span { position: static; display: block; transform: none; }

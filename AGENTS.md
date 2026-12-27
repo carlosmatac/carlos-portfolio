@@ -1,6 +1,6 @@
 # Carlos Mata portfolio
 
-Next.js 16 (App Router, Turbopack) + React 19 + three.js. Content lives in `src/content/` (e.g. `places.ts` drives the journey's cities, header stations and the `/next-station` board).
+Next.js 16 (App Router, Turbopack) + React 19. Content lives in `src/content/` (e.g. `places.ts` drives the header stations). The journey's words and dates live in `src/components/journey/story.ts`; its drawings are code in `src/components/journey/scene/` (own WebGL2 renderer, no three.js).
 
 ## Verification
 - Tests: `npx vitest run`

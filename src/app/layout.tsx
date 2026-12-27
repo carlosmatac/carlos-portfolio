@@ -4,7 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { Inter_Tight } from "next/font/google";
 import { site } from "@/content/site";
-/** Geist sets the light, editorial pages; Inter Tight still sets the journey, whose poster-sized name is fitted to it. */
+/** Geist sets the editorial pages and the journey; Inter Tight is the fallback of everything else. */
 const display = Inter_Tight({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {

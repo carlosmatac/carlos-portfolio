@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
-import DescentExperience from "@/components/descent/DescentExperience";
-import JourneyCards from "@/components/descent/JourneyCards";
-import JourneyIntro from "@/components/descent/JourneyIntro";
+import Journey from "@/components/journey/Journey";
 
 export const metadata: Metadata = {
   title: "Journey",
-  description: "From St. Louis to Madrid: the places that shaped Carlos Mata, as a scroll through a 3D world.",
+  description: "Why is Carlos Mata a data engineer at Booking.com? His story told backwards, one question at a time, from Madrid to the day he left home at fifteen.",
 };
 
-/** The dark, scroll-driven 3D journey. It opens on the planet, with no cover; the editorial home page links here. */
+/** The dark, scroll-driven story. The editorial home page links here. */
 export default function JourneyPage() {
-  return (
-    <>
-      <JourneyIntro />
-      <DescentExperience withoutCover />
-      <JourneyCards />
-    </>
-  );
+  return <Journey />;
 }
