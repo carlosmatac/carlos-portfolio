@@ -51,7 +51,7 @@ export function mount(canvas, options) {
   let over = false, raf = 0, W = 0, H = 0, U = 1, asp = 1, scale = 1, S = 0.46, D = 1.12, middle = 0.05;
   let time = 0, last = 0, pos = options.start, aim = options.start, vel = 0, drift = 0, rest = 0, age = options.intro ? 0 : 99;
   let open = 0, opened = -1, showing = -1, play = 0, pull = 0, falling = 0, fell = false, place = -1, resting = 0;
-  let slow = 0, frames = 0;
+  let slow = 0, frames = 0, tries = 2;
   const pointer = { x: 0, y: 0, px: 0, py: 0, on: false, down: null, fresh: false, seen: 0 };
   const strokes = new Float32Array(16), brushes = new Float32Array(8);
 
@@ -60,7 +60,7 @@ export function mount(canvas, options) {
   let mouth = Math.max(0, MOUTHS.indexOf(options.mouth));
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, profile.n, profile.n, 0, gl.RED, gl.FLOAT, profile.data);
   /** Where he sits on it, from its middle and in its own size. */
-  const SEATS = [{ x: 0.72, y: -0.62 }, { x: 0.80, y: 0.58 }, { x: 0.74, y: 0.90 }];
+  const SEATS = [{ x: 0.72, y: -0.62 }, { x: 0.80, y: 0.58 }, { x: 1.10, y: 0.66 }];
 
   // ---- the apps
   const picture = (src, premultiply) => {
@@ -475,8 +475,8 @@ export function mount(canvas, options) {
     gl.uniform1f(at.glass, 1 - ease(0, 0.6, open));
     gl.uniform1f(at.bend, about * (1 - open));
     gl.uniform1f(at.dark, dark);
-    const shut = falling ? ease(0, 0.3, falling) : ease(0, 0.85, pull), gap = mouth ? 0 : 0.733 * (1 - shut);
-    gl.uniform1i(at.mouth, mouth); bind(5, outlineMap, at.outline); gl.uniform1f(at.gap, gap);
+    const shut = falling ? ease(0, 0.3, falling) : ease(0, 0.85, pull), turn = ease(0.12, 0.8, about), gap = mouth ? 0 : 0.733 * (1 - shut) * turn;
+    gl.uniform1i(at.mouth, mouth); bind(5, outlineMap, at.outline); gl.uniform1f(at.gap, gap); gl.uniform1f(at.turn, turn);
     gl.uniform3f(at.hole, ring.x, ring.y, r);
     screenful();
     gl.enable(gl.BLEND);
@@ -504,7 +504,7 @@ export function mount(canvas, options) {
     if (about > 0.01) {
       gl.uniform2f(at.at, ring.x, ring.y);
       gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, r); gl.uniform1f(at.rb, mix(0.07, lineOf(), about) * (1 + swallow * 2) * (1 + 0.5 * pull));
-      gl.uniform1i(at.mouth, mouth); gl.uniform1f(at.gap, gap); gl.uniform1f(at.shape, ease(0, 0.35, about));
+      gl.uniform1i(at.mouth, mouth); gl.uniform1f(at.turn, turn); gl.uniform1f(at.gap, gap); gl.uniform1f(at.shape, ease(0, 0.12, about));
       gl.uniform1f(at.wob, still ? 0 : 0.006 + 0.012 * (1 - about) + pull * 0.012);
       gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, 0.6 * (1 - dark));
       screenful();
@@ -562,8 +562,11 @@ export function mount(canvas, options) {
     const real = (now - last) / 1000;
     last = now;
     frame(clamp(real, 0.001, 0.05));
-    // A computer that cannot follow gets a slightly softer picture.
-    if (real < 0.2 && ++frames > 40) { slow = mix(slow, Math.min(real, 0.05), 0.06); if (slow > 0.0225 && scale > 0.6) { scale *= 0.86; slow = 0.0167; frames = 0; } }
+    // A computer that cannot follow gets a slightly softer picture. If it was only busy for a moment, it gets the good one back.
+    if (real > 0.2 || ++frames < 40) return;
+    slow = mix(slow || real, Math.min(real, 0.05), 0.06);
+    if (slow > 0.0225 && scale > 0.6) { scale *= 0.86; slow = 0; frames = 0; }
+    else if (scale < 1 && frames > 300 && slow < 0.0176 && tries) { tries--; scale = Math.min(1, scale / 0.86); slow = 0; frames = 0; }
   };
   const start = () => { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
   const onHide = () => { if (document.hidden) cancelAnimationFrame(raf); else start(); };

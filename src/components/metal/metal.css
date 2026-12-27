@@ -38,6 +38,7 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 .mt[data-mouth="profile"] .mt-about { width: calc(var(--ring) * 1.36); }
 .mt[data-mouth="line"] .mt-about { width: calc(var(--ring) * 1.76); }
 .mt-choose { position: absolute; z-index: 4; left: 28px; bottom: 24px; display: flex; gap: 4px; font-size: 14px; }
+.mt[data-falling="yes"] .mt-choose { display: none; }
 .mt-choose button { min-height: 40px; padding: 0 16px; border-radius: 999px; background: #eceef2; }
 .mt-choose [aria-pressed="true"] { background: #1f3a9e; color: #fff; }
 .mt[data-place="6"] .mt-about { visibility: visible; }
