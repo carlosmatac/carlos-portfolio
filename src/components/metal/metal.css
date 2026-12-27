@@ -75,10 +75,8 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-about h2 { font-size: clamp(20px, 5.9cqw, 34px); }
   .mt-about p { font-size: clamp(14px, 3.75cqw, 20px); line-height: 1.4; }
   .mt-about ul, .mt-fall { position: absolute; left: 50%; translate: -50% 0; margin: 0; }
-  .mt-about ul { top: calc(50% + min(35cqh, 43cqw) + 30px); }
-  .mt-fall { top: calc(50% + min(35cqh, 43cqw) + 88px); width: max-content; }
-  .mt[data-mouth="profile"] .mt-about ul { top: calc(50% + min(35cqh, 43cqw) + 78px); }
-  .mt[data-mouth="profile"] .mt-fall { top: calc(50% + min(35cqh, 43cqw) + 136px); }
+  .mt-about ul { top: calc(50% + min(35cqh, 43cqw) + 78px); }
+  .mt-fall { top: calc(50% + min(35cqh, 43cqw) + 136px); width: max-content; }
   .mt-project { left: 20px; right: 20px; width: auto; font-size: clamp(15px, 4.1cqw, 21px); }
   .mt-doors { margin-top: 18px; }
 }

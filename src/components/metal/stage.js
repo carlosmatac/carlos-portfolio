@@ -139,7 +139,7 @@ export function mount(canvas, options) {
       const b = windowBox();
       return { x: b.x + mix(S * 0.30, b.A * 0.52, clamp(win.s)), y: b.y + b.B, yaw: -0.15 };
     }
-    if (spot.kind === "ring") { const r = ringAt(), seat = SEATS[mouth]; return { x: r.x + seat.x * r.r, y: r.y + seat.y * r.r + lineOf(), yaw: -0.5 }; }
+    if (spot.kind === "ring") { const r = ringAt(), seat = mouth || asp > 0.8 ? SEATS[mouth] : { x: 0.6, y: 0.8 }; return { x: r.x + seat.x * r.r, y: r.y + seat.y * r.r + lineOf(), yaw: -0.5 }; }
     if (spot.kind === "hole") return { x: 0, y: middle - 0.1, yaw: 0 };
     return { x: slotX(spot.k) + spot.dir * (S + big * 0.24), y: floor + 0.004, yaw: -spot.dir * 1.25 };
   };
