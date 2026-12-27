@@ -1,0 +1,104 @@
+/* The home page: one fixed white screen. The canvas draws, the words sit on top. */
+html:has(.mt) { background: #fff; color-scheme: light; }
+html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overscroll-behavior: none; }
+.mt { --ink: #0b0c10; --quiet: #6a6e78; --hello: 0; --about: 0; --ring: 34cqh; --words: 47cqh; --dark: 0; --ready: 0; position: fixed; inset: 0; overflow: hidden; container-type: size; background: #fff; color: var(--ink); font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; user-select: none; -webkit-user-select: none; }
+.mt[data-mode="live"] { touch-action: none; }
+.mt button, .mt a { font: inherit; letter-spacing: inherit; color: inherit; }
+.mt button { border: 0; background: none; padding: 0; cursor: pointer; }
+.mt :focus-visible { outline: 2px solid #1f3a9e; outline-offset: 4px; }
+.mt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.mt-bar { position: absolute; z-index: 3; inset: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 20px 28px; font-size: 15px; font-weight: 500; opacity: var(--ready); pointer-events: none; transition: color .4s; }
+.mt-bar > * { pointer-events: auto; }
+.mt-name { justify-self: start; min-height: 44px; }
+.mt-mail { justify-self: end; display: inline-flex; align-items: center; min-height: 44px; }
+.mt-pills { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: linear-gradient(#ffffffd9, #e9ebf0c7); box-shadow: inset 0 1px #fff, inset 0 -1px #00000012, 0 1px 2px #0000001a, 0 8px 24px #0b0c1012; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.mt-pills > * { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px !important; border-radius: 999px; transition: background .25s, color .25s; }
+.mt-pills > :hover { background: #ffffffb3; }
+.mt-pills > [aria-current] { background: var(--ink); color: #fff; }
+.mt[data-falling="yes"] .mt-bar { opacity: 0; transition: opacity .5s; pointer-events: none; }
+
+.mt-hello { position: absolute; z-index: 2; left: 50%; bottom: 7.5cqh; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 18px; row-gap: 22px; width: max-content; max-width: calc(100cqw - 40px); transform: translate(-50%, calc((1 - var(--hello)) * 14px)); opacity: var(--hello); pointer-events: none; }
+.mt-face { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 0 0 4px #c9ccd4, 0 8px 20px #0b0c1026; }
+.mt-hello h1 { margin: 0; font-size: clamp(21px, 1.75cqw, 30px); line-height: 1.22; font-weight: 500; letter-spacing: -.03em; color: var(--quiet); }
+.mt-hello h1 span { display: block; color: var(--ink); }
+.mt-next { grid-column: 1 / -1; justify-self: center; min-height: 44px; font-size: 15px; font-weight: 500; }
+.mt-next i { display: inline-block; font-style: normal; transition: transform .3s; }
+.mt-next:hover i { transform: translateX(5px); }
+.mt[data-place="0"] .mt-hello button { pointer-events: auto; }
+
+/* The list is what a keyboard or a screen reader goes through; on the screen it is the icons. */
+.mt[data-mode="live"] .mt-apps ul, .mt[data-mode="wait"] .mt-apps ul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mt-label { position: absolute; z-index: 2; left: 0; right: 0; top: 73cqh; margin: 0; text-align: center; font-size: 16px; color: var(--quiet); pointer-events: none; opacity: 0; }
+.mt-label b { display: block; margin-bottom: 2px; font-size: 19px; font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
+.mt-label[data-on="yes"] { animation: mt-label .5s .08s both cubic-bezier(.2, .8, .2, 1); }
+@keyframes mt-label { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+
+.mt-about { position: absolute; z-index: 2; left: 50%; top: 47.5cqh; width: calc(var(--ring) * 1.36); transform: translate(-50%, -50%) scale(calc(.94 + .06 * var(--about))); text-align: center; opacity: calc(var(--about) * (1 - var(--dark))); visibility: hidden; }
+.mt[data-place="6"] .mt-about { visibility: visible; }
+.mt-about h2 { margin: 0 auto .5em; max-width: 13em; font-size: clamp(22px, 4cqh, 44px); line-height: 1.06; font-weight: 600; letter-spacing: -.045em; text-wrap: balance; }
+.mt-about p { margin: 0 auto; max-width: 27em; font-size: clamp(14px, 1.85cqh, 19px); line-height: 1.45; color: #40444d; text-wrap: pretty; }
+.mt-about ul { display: flex; justify-content: center; gap: 4px; margin: 1.6cqh 0 .6cqh; padding: 0; list-style: none; }
+.mt-about li a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background .2s; }
+.mt-about li a:hover { background: #eef0f4; }
+.mt-about svg { width: 18px; height: 18px; }
+.mt-fall, .mt-doors > * { display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px !important; border-radius: 999px; background: var(--ink) !important; color: #fff !important; font-size: 15px; font-weight: 500; transition: background .25s; }
+.mt-fall:hover { background: #1f3a9e !important; }
+
+/* What is said about the open app: under its name, next to the screen that the canvas draws. --words is where the name stands. */
+.mt-project { position: absolute; z-index: 2; left: 4cqw; top: calc(var(--words) + 4.2cqh); width: 27cqw; font-size: clamp(15px, 1.05cqw, 20px); line-height: 1.45; animation: mt-in .6s .55s both cubic-bezier(.2, .8, .2, 1); }
+.mt-project p { margin: 0; color: #40444d; text-wrap: pretty; }
+.mt-project .mt-kind { margin-bottom: .35em; font-weight: 600; color: var(--ink); }
+@keyframes mt-in { from { opacity: 0; transform: translateY(10px); } }
+.mt-doors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2.8cqh; }
+.mt-doors > :hover { background: #1f3a9e !important; }
+.mt-doors > :not(:first-child) { background: #eceef2 !important; color: var(--ink) !important; }
+.mt-doors > :not(:first-child):hover { background: #dde1e9 !important; }
+
+@media (max-width: 720px) {
+  .mt-bar { grid-template-columns: 1fr auto; padding: 14px 16px; }
+  .mt-mail { display: none; }
+  .mt-pills > * { padding: 0 13px !important; min-height: 40px; }
+}
+/* Taller than wide: the row and the ring are as wide as the screen lets them, and what hangs from them follows. */
+@media (max-aspect-ratio: 4/5) {
+  .mt-hello { bottom: max(7cqh, env(safe-area-inset-bottom) + 20px); column-gap: 14px; grid-template-columns: auto 1fr; }
+  .mt-face { width: 60px; height: 60px; }
+  .mt-label { top: calc(46cqh + min(22cqh, 30cqw) + 26px); }
+  .mt-about { top: 47cqh; }
+  .mt-about h2 { font-size: clamp(20px, 5.9cqw, 34px); }
+  .mt-about p { font-size: clamp(14px, 3.75cqw, 20px); line-height: 1.4; }
+  .mt-about ul, .mt-fall { position: absolute; left: 50%; translate: -50% 0; margin: 0; }
+  .mt-about ul { top: calc(50% + min(35cqh, 43cqw) + 78px); }
+  .mt-fall { top: calc(50% + min(35cqh, 43cqw) + 136px); width: max-content; }
+  .mt-project { left: 20px; right: 20px; width: auto; font-size: clamp(15px, 4.1cqw, 21px); }
+  .mt-doors { margin-top: 18px; }
+}
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .mt-hello { bottom: 14px; row-gap: 0; }
+  .mt-face { width: 48px; height: 48px; }
+  .mt-hello h1 { font-size: 18px; }
+  .mt-next { display: none; }
+  .mt-label { top: 72cqh; font-size: 13px; }
+  .mt-label b { font-size: 15px; }
+  .mt-about p { display: none; }
+  .mt-project { font-size: 13px; line-height: 1.35; }
+  .mt-doors { gap: 6px; margin-top: 8px; }
+  .mt-doors > * { min-height: 40px; padding: 0 14px !important; font-size: 13px; }
+}
+
+/* No WebGL, or no JavaScript: the same words as an ordinary page. */
+.mt[data-mode="plain"] { position: static; overflow: visible; container-type: normal; user-select: auto; -webkit-user-select: auto; --hello: 1; --about: 1; --ready: 1; }
+.mt[data-mode="plain"] .mt-canvas, .mt[data-mode="plain"] .mt-next, .mt[data-mode="plain"] .mt-pills button { display: none; }
+.mt[data-mode="plain"] main { max-width: 40em; margin: 0 auto; padding: 120px 24px 80px; }
+.mt[data-mode="plain"] :is(.mt-hello, .mt-about) { position: static; transform: none; width: auto; visibility: visible; text-align: left; margin: 0 0 64px; }
+.mt[data-mode="plain"] .mt-hello { grid-template-columns: auto 1fr; }
+.mt[data-mode="plain"] .mt-about :is(h2, p) { margin-left: 0; margin-right: 0; }
+.mt[data-mode="plain"] .mt-about ul { justify-content: flex-start; }
+.mt[data-mode="plain"] :is(.mt-about ul, .mt-fall) { position: static; translate: none; }
+.mt[data-mode="plain"] .mt-apps ul { padding: 0; list-style: none; }
+.mt[data-mode="plain"] .mt-apps li { margin: 0 0 32px; }
+.mt[data-mode="plain"] .mt-apps button { font-size: 24px; font-weight: 600; text-align: left; pointer-events: none; }
+.mt[data-mode="plain"] .mt-apps button span { display: block; font-size: 16px; font-weight: 400; color: var(--quiet); }
+.mt[data-mode="plain"] .mt-apps a { margin-right: 16px; text-decoration: underline; }
