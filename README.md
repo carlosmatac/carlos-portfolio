@@ -33,7 +33,8 @@ Everything is cold silver, and colour only comes out where it is touched.
 - `src/components/metal/stage.js`: what happens when: the row, the drop, the
   figure, the project that opens and the fall.
 - `src/components/metal/shaders.js`: the metal, the glass of the edges, the
-  heat and the hole. `figure.js` poses the figure and `word.js` blows up names.
+  heat and the hole. `figure.js` poses the figure, `word.js` blows up names and
+  `outline.js` is the line of his profile, traced from a photo.
 - `public/images/apps/`: every icon rendered three times in Blender (colour,
   silver and the direction of its surface, so that the metal reacts to light).
 

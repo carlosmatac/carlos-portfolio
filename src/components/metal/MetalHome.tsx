@@ -15,7 +15,6 @@ type Stage = {
   open: (app: number | null) => void;
   fall: () => void;
   listen: () => void;
-  mouth: (name: string) => void;
   step: (seconds: number, fps?: number) => void;
   dispose: () => void;
 };
@@ -23,8 +22,6 @@ type Frame = { open: number; falling: number; about: number; dark: number; hello
 type Film = "silent" | "playing" | "paused" | "failed";
 
 const ABOUT = 6;
-/** While Carlos chooses what closes around the words about him. The buttons only come out with ?about= in the address. */
-const MOUTHS = [{ id: "profile", label: "Profile" }, { id: "c", label: "C" }, { id: "line", label: "Line" }];
 const SEEN = "metal-seen";
 const SOCIAL = [
   { href: site.links.github, label: "GitHub", Icon: GitHubIcon },
@@ -53,14 +50,10 @@ export default function MetalHome() {
   const [place, setPlace] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
   const [film, setFilm] = useState<Film>("silent");
-  const [mouth, setMouth] = useState("profile"), [choosing, setChoosing] = useState(false);
 
   useEffect(() => {
     let over = false;
     const host = root.current!, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const asked = new URLSearchParams(window.location.search).get("about"), first = MOUTHS.some(it => it.id === asked) ? asked! : "profile";
-    if (asked) setChoosing(true);
-    setMouth(first);
     const start = Math.max(0, placeOf(window.location.hash));
     const intro = !still && !start && !sessionStorage.getItem(SEEN);
     const run = async () => {
@@ -69,7 +62,7 @@ export default function MetalHome() {
       const made = mount(canvas.current!, {
         apps: apps.map(({ id, word, loop, film }) => ({ id, word, loop, film: film && hosted(film) })),
         family: getComputedStyle(host).fontFamily,
-        intro, still, start, mouth: first,
+        intro, still, start,
         onPlace: (now: number) => {
           setPlace(now);
           window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname + window.location.search);
@@ -120,7 +113,7 @@ export default function MetalHome() {
   const shown = opened == null ? null : apps[opened];
 
   return (
-    <div className="mt" ref={root} data-mode={mode} data-place={place} data-open={shown ? "yes" : "no"} data-mouth={mouth}>
+    <div className="mt" ref={root} data-mode={mode} data-place={place} data-open={shown ? "yes" : "no"}>
       <noscript><style>{PLAIN}</style></noscript>
       <canvas ref={canvas} className="mt-canvas" aria-hidden="true" />
 
@@ -171,12 +164,6 @@ export default function MetalHome() {
           <Link className="mt-fall" href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); stage.current?.fall(); }}>How I got here</Link>
         </section>
       </main>
-
-      {choosing && place === ABOUT && (
-        <div className="mt-choose">
-          {MOUTHS.map(it => <button key={it.id} type="button" aria-pressed={mouth === it.id} onClick={() => { setMouth(it.id); stage.current?.mouth(it.id); }}>{it.label}</button>)}
-        </div>
-      )}
 
       {shown && (
         <section className="mt-project" role="dialog" aria-label={shown.name}>

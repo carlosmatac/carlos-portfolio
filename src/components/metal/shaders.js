@@ -18,18 +18,15 @@ vec3 hot(float h){vec3 c=mix(vec3(.07,.13,.42),vec3(.13,.27,.86),smoothstep(.05,
 vec3 heated(vec3 m,float h){float l=dot(m,vec3(.33));return mix(m,hot(h)*(.50+.72*l)+.10*l*h,smoothstep(.03,.34,h));}`;
 
 /**
- * What closes around the words about him. mouth 0: a circle (his C, that shuts); 1: his own profile; 2: a circle drawn by hand.
- * How far a point is from it, out is +; p from its middle and r its size. It is born a circle, and `turn` makes it what it is.
+ * What closes around the words about him: his own profile. It is born a circle, and `turn` makes it what it is.
+ * How far a point is from it, out is +; p from its middle and r its size.
  */
 const RIM = `
-uniform int mouth;uniform float turn;uniform sampler2D outline;
+uniform float turn;uniform sampler2D outline;
 float soft(vec2 u){vec2 n=vec2(textureSize(outline,0)),x=u*n-.5,f=fract(x);x-=f;vec2 a=f*f,b=a*f,w0=(1.-3.*f+3.*a-b)/6.,w1=(4.-6.*a+3.*b)/6.,w3=b/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(x-.5+w1/g0)/n,h1=(x+1.5+w3/g1)/n;
   return g0.y*(g0.x*texture(outline,vec2(h0.x,h0.y)).r+g1.x*texture(outline,vec2(h1.x,h0.y)).r)+g1.y*(g0.x*texture(outline,vec2(h0.x,h1.y)).r+g1.x*texture(outline,vec2(h1.x,h1.y)).r);}
-float hand(float a){return 1.+.045*sin(2.*a+.6)+.022*sin(3.*a-1.1)+.012*sin(5.*a+t*.5)+.030*(a-1.9);}
 float rim(vec2 p,float r){float o=length(p)-r;if(turn<=0.)return o;
-  if(mouth==1){vec2 u=p/r+vec2(0.,.5),e=clamp(u,-1.52,1.52);return mix(o,(soft(e/3.2+.5)+length(u-e))*r,turn);}
-  if(mouth==2){vec2 u=p/r*vec2(.82,1.);float a=atan(u.y,u.x);if(a<1.25)a+=6.28319;return mix(o,(length(u)-hand(a)+.1885*smoothstep(6.3,7.5,a))*r*.95,turn);}
-  return o;}`;
+  vec2 u=p/r+vec2(0.,.5),e=clamp(u,-1.52,1.52);return mix(o,(soft(e/3.2+.5)+length(u-e))*r,turn);}`;
 
 export const FULL = `${HEAD}
 void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}`;
@@ -68,7 +65,7 @@ void main(){vec2 d=(here()-pool.xy)/pool.zw;float r=dot(d,d);if(r>1.)discard;flo
 export const PAGE = `${HEAD}
 ${SCREEN}
 ${RIM}
-uniform sampler2D row;uniform float asp,glass,bend,dark,gap;uniform vec3 hole;out vec4 o;
+uniform sampler2D row;uniform float asp,glass,bend,dark;uniform vec3 hole;out vec4 o;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5453);}
 vec3 look(vec2 p){vec2 u=vec2(p.x/asp,p.y)*.5+.5;vec2 s=clamp(u,vec2(.001),vec2(.999));return mix(vec3(1.),texture(row,s).rgb,step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5));}
 void main(){vec2 p=here(),q=p;float r=1e3;
@@ -80,27 +77,25 @@ void main(){vec2 p=here(),q=p;float r=1e3;
     c=sum/w;c+=(1.-c)*.10*e;}
   else c=look(q);
   float px=1./U;
-  if(bend>.001){float in_=smoothstep(px,-px,r);float near=exp(-max(r,0.)*3.4);c*=1.-dark*near*.75;float lips=gap>0.?smoothstep(gap*.75,gap*1.5,abs(atan(p.y-hole.y,p.x-hole.x))):1.;vec3 inside=mix(vec3(1.)-.11*lips*smoothstep(-hole.z*.38,0.,r),vec3(.012,.016,.028),dark);c=mix(c,inside,in_*smoothstep(0.,.25,bend));}
+  if(bend>.001){float in_=smoothstep(px,-px,r);float near=exp(-max(r,0.)*3.4);c*=1.-dark*near*.75;vec3 inside=mix(vec3(1.)-.11*smoothstep(-hole.z*.38,0.,r),vec3(.012,.016,.028),dark);c=mix(c,inside,in_*smoothstep(0.,.25,bend));}
   o=vec4(c,1.);}`;
 
-/** The drop. It is a ball, his C, a ring or the rim of a hole: always the same metal. */
+/** The drop. It is a ball, his C or, when `his`, his profile and the rim of the hole it turns into: always the same metal. */
 export const METAL = `${HEAD}
 ${SCREEN}${STUDIO}
 ${RIM}
-uniform vec2 at;uniform float R,ra,rb,gap,shape,wob,mirror,shade;uniform sampler2D row;out vec4 o;
-/** The line of the marker: it starts thick, goes round and ends thin, over its own beginning. */
-float stroke(vec2 p){vec2 u=p/ra*vec2(.82,1.);float a=atan(u.y,u.x),m=1e3;for(int i=0;i<3;i++){float k=clamp(a+6.28319*float(i),1.25,8.35),f=(k-1.25)/7.1;m=min(m,length(u-hand(k)*vec2(cos(k),sin(k)))*ra*.95-rb*(1.25-.85*f*f));}return m;}
+uniform bool his;uniform vec2 at;uniform float R,ra,rb,gap,shape,wob,mirror,shade;uniform sampler2D row;out vec4 o;
 float field(vec2 p){float k=1./max(R,ra+rb);vec2 w=p*k;float n=wob*(sin(w.x*3.1+t*1.7)*sin(w.y*2.7-t*1.3)+.5*sin(w.x*5.3-w.y*4.1+t*2.3))/k;
   float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;vec2 q=vec2(abs(p.y),-p.x);float a=3.14159-gap;vec2 s=vec2(sin(a),cos(a));
-  float arc=mouth==1?abs(rim(p,ra))-rb:mouth==2?mix(abs(length(p)-ra)-rb,stroke(p),turn):(s.y*q.x>s.x*q.y?length(q-s*ra):abs(length(q)-ra))-rb;return mix(ball,arc,shape)+n;}
-void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape),far=big+w*2.6;if(mouth==0&&dot(p,p)>far*far)discard;float d=field(p);if(d>w*3.2)discard;
+  float arc=his?abs(rim(p,ra))-rb:(s.y*q.x>s.x*q.y?length(q-s*ra):abs(length(q)-ra))-rb;return mix(ball,arc,shape)+n;}
+void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape),far=big+w*2.6;if(!his&&dot(p,p)>far*far)discard;float d=field(p);if(d>w*3.2)discard;
   float drop=smoothstep(w*1.5,-w*.7,field(p+vec2(0.,w*.8)));drop*=drop*shade*.24;
   if(d>px*1.5){o=vec4(0.,0.,0.,drop);if(drop<.003)discard;return;}
   float e=max(w*.05,px*.75);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);
   float s=clamp(1.+d/w,0.,1.-min(1.7*px/w,.3));vec3 n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.06));vec2 f=p/(w<.07?.24:w);
-  n.xy+=(mouth==1?.03:.09)*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));n=normalize(n);
+  n.xy+=(his?.03:.09)*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));n=normalize(n);
   // the flags of the studio stand almost flat to a mouth: turned, the lips of the profile stop blinking between black and white
-  vec3 r=reflect(vec3(0.,0.,-1.),n);if(mouth==1)r.xy=mat2(.54,.84,-.84,.54)*r.xy;vec3 c=studio(r,.0);c*=.80+.20*smoothstep(1.,.55,s);
+  vec3 r=reflect(vec3(0.,0.,-1.),n);if(his)r.xy=mat2(.54,.84,-.84,.54)*r.xy;vec3 c=studio(r,.0);c*=.80+.20*smoothstep(1.,.55,s);
   if(mirror>0.){vec2 u=(gl_FragCoord.xy+n.xy*U*.42)/res;vec3 m=texture(row,clamp(u,.002,.998)).rgb;c=mix(c,c*(.25+.85*m),mirror);}
   c=heated(c,warmth());float a=smoothstep(px,-px,d);o=vec4(c*a,a+drop*(1.-a));}`;
 

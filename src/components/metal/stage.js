@@ -23,7 +23,7 @@ const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, mouth?: string,
+ * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean,
  *   onPlace: (place: number) => void, onOpen: (app: number | null) => void,
  *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void,
  *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number, words: number, ring: number }) => void }} options
@@ -55,12 +55,11 @@ export function mount(canvas, options) {
   const pointer = { x: 0, y: 0, px: 0, py: 0, on: false, down: null, fresh: false, seen: 0 };
   const strokes = new Float32Array(16), brushes = new Float32Array(8);
 
-  // ---- what closes around the words about him: his C, his profile or a line drawn by hand
-  const MOUTHS = ["c", "profile", "line"], outlineMap = kit.texture(), profile = outline();
-  let mouth = Math.max(0, MOUTHS.indexOf(options.mouth));
+  // ---- what closes around the words about him: his profile
+  const outlineMap = kit.texture(), profile = outline();
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, profile.n, profile.n, 0, gl.RED, gl.FLOAT, profile.data);
-  /** Where he sits on it, from its middle and in its own size. */
-  const SEATS = [{ x: 0.72, y: -0.62 }, { x: 0.80, y: 0.58 }, { x: 1.10, y: 0.66 }];
+  /** Where the figure sits on it, from its middle and in its own size: the forehead. */
+  const SEAT = { x: 0.80, y: 0.58 };
 
   // ---- the apps
   const picture = (src, premultiply) => {
@@ -129,9 +128,9 @@ export function mount(canvas, options) {
     const round = SLOTS - ease(0.15, 1, pos) * (1 - ease(5, 5.85, pos));
     return (wrap(k - pos - drift + round / 2, round) - round / 2) * D;
   };
-  const ringAt = () => ({ x: 0, y: middle - 0.02, r: Math.min([0.72, 0.74, 0.66][mouth], (1 - 176 / canvas.clientHeight - middle - lineOf()) / [0.98, 1.05, 1.02][mouth], asp * [0.84, 0.87, 0.72][mouth]) });
+  const ringAt = () => ({ x: 0, y: middle - 0.02, r: Math.min(0.74, (1 - 176 / canvas.clientHeight - middle - lineOf()) / 1.05, asp * 0.87) });
   /** Half the thickness of that line. */
-  const lineOf = () => (asp < 0.8 ? 0.6 : 1) * [0.085, 0.031, 0.042][mouth];
+  const lineOf = () => (asp < 0.8 ? 0.6 : 1) * 0.031;
   const where = spot => {
     const floor = middle - S, big = S * 0.8;
     if (spot.kind === "app") {
@@ -139,7 +138,7 @@ export function mount(canvas, options) {
       const b = windowBox();
       return { x: b.x + mix(S * 0.30, b.A * 0.52, clamp(win.s)), y: b.y + b.B, yaw: -0.15 };
     }
-    if (spot.kind === "ring") { const r = ringAt(), seat = mouth || asp > 0.8 ? SEATS[mouth] : { x: 0.6, y: 0.8 }; return { x: r.x + seat.x * r.r, y: r.y + seat.y * r.r + lineOf(), yaw: -0.5 }; }
+    if (spot.kind === "ring") { const r = ringAt(); return { x: r.x + SEAT.x * r.r, y: r.y + SEAT.y * r.r + lineOf(), yaw: -0.5 }; }
     if (spot.kind === "hole") return { x: 0, y: middle - 0.1, yaw: 0 };
     return { x: slotX(spot.k) + spot.dir * (S + big * 0.24), y: floor + 0.004, yaw: -spot.dir * 1.25 };
   };
@@ -475,8 +474,8 @@ export function mount(canvas, options) {
     gl.uniform1f(at.glass, 1 - ease(0, 0.6, open));
     gl.uniform1f(at.bend, about * (1 - open));
     gl.uniform1f(at.dark, dark);
-    const shut = falling ? ease(0, 0.3, falling) : ease(0, 0.85, pull), turn = ease(0.12, 0.8, about), gap = mouth ? 0 : 0.733 * (1 - shut) * turn;
-    gl.uniform1i(at.mouth, mouth); bind(5, outlineMap, at.outline); gl.uniform1f(at.gap, gap); gl.uniform1f(at.turn, turn);
+    const turn = ease(0.12, 0.8, about);
+    bind(5, outlineMap, at.outline); gl.uniform1f(at.turn, turn);
     gl.uniform3f(at.hole, ring.x, ring.y, r);
     screenful();
     gl.enable(gl.BLEND);
@@ -487,7 +486,7 @@ export function mount(canvas, options) {
     at = P.metal.use();
     base(at);
     bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
-    gl.uniform1i(at.mouth, 0);
+    gl.uniform1i(at.his, 0);
     if (melt < 1) {
       // On the way out the C closes into a drop that runs down to where the figure comes up.
       const size = Math.min(0.40, asp * 0.62), g = where({ kind: "ground", k: 0, dir: 1 }), k = ease(0.35, 1, melt), x = slotX(0);
@@ -504,7 +503,7 @@ export function mount(canvas, options) {
     if (about > 0.01) {
       gl.uniform2f(at.at, ring.x, ring.y);
       gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, r); gl.uniform1f(at.rb, mix(0.07, lineOf(), about) * (1 + swallow * 2) * (1 + 0.5 * pull));
-      gl.uniform1i(at.mouth, mouth); gl.uniform1f(at.turn, turn); gl.uniform1f(at.gap, gap); gl.uniform1f(at.shape, ease(0, 0.12, about));
+      gl.uniform1i(at.his, 1); gl.uniform1f(at.turn, turn); gl.uniform1f(at.shape, ease(0, 0.12, about));
       gl.uniform1f(at.wob, still ? 0 : 0.006 + 0.012 * (1 - about) + pull * 0.012);
       gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, 0.6 * (1 - dark));
       screenful();
@@ -579,8 +578,6 @@ export function mount(canvas, options) {
     go: to => { show(null); go(to); pos0 = clamp(to, 0, ABOUT); },
     next: by => { if (opened >= 0) return; if (by > 0 && place === ABOUT) return fall(); go(Math.round(aim) + by); pos0 = aim; },
     open: show, fall,
-    /** While Carlos chooses what closes around the words about him. */
-    mouth: name => { mouth = Math.max(0, MOUTHS.indexOf(name)); boy.spot = { kind: "ground", k: 0, dir: 1 }; },
     /** The whole film with its sound; again, to stop and go on. */
     listen: () => {
       if (opened < 0 || !apps[opened].film) return;
