@@ -77,9 +77,18 @@ export function mount(canvas, options) {
 
   // ---- its name, blown up
   const wordMap = kit.texture(), word = { w: 1, h: 1, pad: 0, size: 1, air: 0, age: 0, ready: false };
-  const blow = i => {
+  const blown = new Map();
+  /** Slow enough to be noticed (some 50 ms), so it is done while nothing moves, before anyone opens the app. */
+  const letters = i => {
+    const key = `${i} ${asp < 0.8}`;
+    if (blown.has(key)) return blown.get(key);
     const lines = asp < 0.8 ? apps[i].word : [apps[i].word.join(" ")], many = lines.join(" ").length > 12 && asp >= 0.8 ? apps[i].word : lines;
     const it = inflate(many, options.family, asp < 0.8 ? 760 : 1100);
+    blown.set(key, it);
+    return it;
+  };
+  const blow = i => {
+    const it = letters(i);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, wordMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -279,6 +288,7 @@ export function mount(canvas, options) {
       rest = 0;
     } else {
       rest += dt;
+      if (rest > 0.25 && rest - dt <= 0.25 && place > 0 && place < ABOUT) letters(place - 1);
       if (place === ABOUT) send({ kind: "ring", k: 0, dir: 1 }, 0.4);
       else if (place > 0 && rest > 0.55) send({ kind: "app", k: place, dir: 1 }, 0.26);
       else if (place === 0) send({ kind: "ground", k: 0, dir: 1 });
@@ -417,7 +427,8 @@ export function mount(canvas, options) {
       gl.uniform1f(at.R, mix(0.2 * born, S * 0.22, melt) * (1 - ease(0.75, 1, melt) * 0.75));
       gl.uniform1f(at.ra, size * 0.75 * mix(0.45, 1, c)); gl.uniform1f(at.rb, size * 0.25);
       gl.uniform1f(at.gap, 0.733 * c);
-      gl.uniform1f(at.shape, c * (1 - ease(0.05, 0.6, melt)));
+      const bent = c * (1 - ease(0.05, 0.6, melt));
+      gl.uniform1f(at.shape, bent < 0.05 ? 0 : bent);
       gl.uniform1f(at.wob, still ? 0 : (0.05 + 0.10 * (1 - intro)) * (1 - c) + 0.05 * Math.sin(Math.PI * clamp(melt)) + 0.004);
       gl.uniform1f(at.mirror, 0.25 * c); gl.uniform1f(at.shade, 1);
       screenful();
