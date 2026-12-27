@@ -23,5 +23,5 @@ export function inflate(lines, family, width = 900) {
     }
   }
   for (let i = 0; i < W * H; i++) { out[i * 2] = Math.sqrt(Math.max(0, h[i]) * reach * 0.5); out[i * 2 + 1] = ink[i * 4 + 3] / 255; }
-  return { data: out, w: W, h: H, pad, size };
+  return { data: out, w: W, h: H, pad, size, lines: lines.length };
 }

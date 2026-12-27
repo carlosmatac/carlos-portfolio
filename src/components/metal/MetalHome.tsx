@@ -14,12 +14,17 @@ type Stage = {
   next: (by: number) => void;
   open: (app: number | null) => void;
   fall: () => void;
+  listen: () => void;
+  mouth: (name: string) => void;
   step: (seconds: number, fps?: number) => void;
   dispose: () => void;
 };
-type Frame = { open: number; falling: number; about: number; dark: number; hello: number; ready: number };
+type Frame = { open: number; falling: number; about: number; dark: number; hello: number; ready: number; words: number; ring: number };
+type Film = "silent" | "playing" | "paused" | "failed";
 
 const ABOUT = 6;
+/** While Carlos chooses what closes around the words about him. The buttons only come out with ?about= in the address. */
+const MOUTHS = [{ id: "profile", label: "Profile" }, { id: "c", label: "C" }, { id: "line", label: "Line" }];
 const SEEN = "metal-seen";
 const SOCIAL = [
   { href: site.links.github, label: "GitHub", Icon: GitHubIcon },
@@ -27,6 +32,9 @@ const SOCIAL = [
   { href: site.links.x, label: "X", Icon: XIcon },
 ];
 const placeOf = (hash: string) => (hash === "#about" || hash === "#contact" ? ABOUT : hash === "#work" ? 1 : apps.findIndex(app => `#${app.id}` === hash) + 1);
+
+/** The films live in algoreto.com. They come through this address so that the metal can use their picture (see next.config.ts). */
+const hosted = (film: string) => film.replace(/^https:\/\/www\.algoreto\.com\/portfolio/, "/films");
 
 /** Without JavaScript nothing is drawn, so the words stop waiting for it. */
 const PLAIN = `.mt { position: static !important; container-type: normal !important; overflow: visible !important; --hello: 1 !important; --about: 1 !important; --ready: 1 !important; padding: 110px 24px 60px; }
@@ -44,34 +52,41 @@ export default function MetalHome() {
   const [mode, setMode] = useState<"wait" | "live" | "plain">("wait");
   const [place, setPlace] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
-  const [film, setFilm] = useState<string | null>(null);
+  const [film, setFilm] = useState<Film>("silent");
+  const [mouth, setMouth] = useState("profile"), [choosing, setChoosing] = useState(false);
 
   useEffect(() => {
     let over = false;
     const host = root.current!, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const asked = new URLSearchParams(window.location.search).get("about"), first = MOUTHS.some(it => it.id === asked) ? asked! : "profile";
+    if (asked) setChoosing(true);
+    setMouth(first);
     const start = Math.max(0, placeOf(window.location.hash));
     const intro = !still && !start && !sessionStorage.getItem(SEEN);
     const run = async () => {
       const [{ mount }] = await Promise.all([import("./stage"), document.fonts.load("800 100px Geist").catch(() => null)]);
       if (over) return;
       const made = mount(canvas.current!, {
-        apps: apps.map(({ id, word, loop }) => ({ id, word, film: loop })),
+        apps: apps.map(({ id, word, loop, film }) => ({ id, word, loop, film: film && hosted(film) })),
         family: getComputedStyle(host).fontFamily,
-        intro, still, start,
+        intro, still, start, mouth: first,
         onPlace: (now: number) => {
           setPlace(now);
-          window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname);
+          window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname + window.location.search);
         },
         onOpen: setOpened,
+        onFilm: setFilm,
+        onTouch: () => stage.current?.listen(),
         onReady: () => sessionStorage.setItem(SEEN, "1"),
         onFall: () => router.push("/journey"),
         onFrame: (f: Frame) => {
           const style = host.style;
-          style.setProperty("--open", f.open.toFixed(3));
           style.setProperty("--about", f.about.toFixed(3));
           style.setProperty("--dark", f.dark.toFixed(3));
           style.setProperty("--hello", (f.hello * f.ready).toFixed(3));
           style.setProperty("--ready", f.ready.toFixed(3));
+          style.setProperty("--ring", `${(f.ring * 50).toFixed(2)}cqh`);
+          style.setProperty("--words", `${f.words.toFixed(2)}cqh`);
           host.dataset.falling = f.falling ? "yes" : "no";
         },
       }) as Stage | null;
@@ -90,8 +105,7 @@ export default function MetalHome() {
     if (mode !== "live") return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key === "Escape") { if (film) setFilm(null); else close(); return; }
-      if (film) return;
+      if (event.key === "Escape") return close();
       const by = ({ ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 } as Record<string, number>)[event.key];
       if (by) { event.preventDefault(); stage.current?.next(by); }
       else if (event.key === "Home") stage.current?.go(0);
@@ -99,14 +113,14 @@ export default function MetalHome() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, film, close]);
+  }, [mode, close]);
 
   const app = place > 0 && place < ABOUT ? apps[place - 1] : null;
   const live = mode === "live";
   const shown = opened == null ? null : apps[opened];
 
   return (
-    <div className="mt" ref={root} data-mode={mode} data-place={place} data-open={shown ? "yes" : "no"}>
+    <div className="mt" ref={root} data-mode={mode} data-place={place} data-open={shown ? "yes" : "no"} data-mouth={mouth}>
       <noscript><style>{PLAIN}</style></noscript>
       <canvas ref={canvas} className="mt-canvas" aria-hidden="true" />
 
@@ -158,27 +172,26 @@ export default function MetalHome() {
         </section>
       </main>
 
+      {choosing && place === ABOUT && (
+        <div className="mt-choose">
+          {MOUTHS.map(it => <button key={it.id} type="button" aria-pressed={mouth === it.id} onClick={() => { setMouth(it.id); stage.current?.mouth(it.id); }}>{it.label}</button>)}
+        </div>
+      )}
+
       {shown && (
         <section className="mt-project" role="dialog" aria-label={shown.name}>
-          <button className="mt-close" type="button" autoFocus onClick={close}>Close</button>
-          <div className="mt-words">
-            <p className="mt-kind">{shown.kind}</p>
-            <p>{shown.line}</p>
-          </div>
+          <p className="mt-kind">{shown.kind}</p>
+          <p>{shown.line}</p>
           <div className="mt-doors">
-            {shown.film && <button type="button" onClick={() => setFilm(shown.film!)}>Watch it with sound</button>}
+            {shown.film && (film === "failed"
+              ? <a href={shown.film} target="_blank" rel="noreferrer">Watch it on algoreto.com</a>
+              : <button type="button" onClick={() => stage.current?.listen()}>{film === "playing" ? "Pause" : film === "paused" ? "Play" : "Watch it with sound"}</button>)}
             {shown.link && (shown.link.href.startsWith("/")
               ? <Link href={shown.link.href}>{shown.link.label}</Link>
               : <a href={shown.link.href} target="_blank" rel="noreferrer">{shown.link.label}</a>)}
+            <button type="button" autoFocus onClick={close}>Close</button>
           </div>
         </section>
-      )}
-
-      {film && (
-        <div className="mt-film" role="dialog" aria-label="Film">
-          <video src={film} controls autoPlay playsInline />
-          <button className="mt-close" type="button" autoFocus onClick={() => setFilm(null)}>Close</button>
-        </div>
       )}
     </div>
   );

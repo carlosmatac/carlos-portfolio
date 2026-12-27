@@ -6,9 +6,10 @@
  * Space: the screen is 2 units high, 0,0 in the middle. The row has six places: 0 is the C, 1 to 5 the apps, and 6 is place 0
  * again, now with the ring. `pos` is the place in the middle of the screen.
  */
-import { APP, APP_VERT, BOY, HEAT, METAL, PAGE, SHADE, WORD, WORD_VERT } from "./shaders";
+import { APP, APP_VERT, BOY, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
 import { joints } from "./figure";
 import { toolbox } from "./gl";
+import { outline } from "./outline";
 import { inflate } from "./word";
 
 const SLOTS = 6, ABOUT = 6, FALL_PULL = 620;
@@ -22,9 +23,10 @@ const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ apps: { id: string, word: string[], film: string }[], family: string, intro: boolean, start: number, still: boolean,
- *   onPlace: (place: number) => void, onOpen: (app: number | null) => void, onReady: () => void, onFall: () => void,
- *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number }) => void }} options
+ * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, mouth?: string,
+ *   onPlace: (place: number) => void, onOpen: (app: number | null) => void,
+ *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void,
+ *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number, words: number, ring: number }) => void }} options
  */
 export function mount(canvas, options) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
@@ -34,20 +36,31 @@ export function mount(canvas, options) {
   const P = {
     heat: kit.program(HEAT), app: kit.program(APP, APP_VERT), shade: kit.program(SHADE), page: kit.program(PAGE),
     metal: kit.program(METAL), word: kit.program(WORD, WORD_VERT), boy: kit.program(BOY),
+    light: kit.program(LIGHT), window: kit.program(WINDOW),
   };
   const heatOf = () => (float ? kit.surface(gl.R16F, gl.RED, gl.HALF_FLOAT) : kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE));
   let heat = heatOf(), heatNext = heatOf();
-  const row = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+  const row = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), light = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+  light.fit(32, 18);
   gl.bindVertexArray(gl.createVertexArray());
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+  // The words lie on top of the canvas, so the page itself is what listens: the wheel and the finger work over them too.
+  const page = canvas.parentElement;
   let over = false, raf = 0, W = 0, H = 0, U = 1, asp = 1, scale = 1, S = 0.46, D = 1.12, middle = 0.05;
   let time = 0, last = 0, pos = options.start, aim = options.start, vel = 0, drift = 0, rest = 0, age = options.intro ? 0 : 99;
   let open = 0, opened = -1, showing = -1, play = 0, pull = 0, falling = 0, fell = false, place = -1, resting = 0;
   let slow = 0, frames = 0;
   const pointer = { x: 0, y: 0, px: 0, py: 0, on: false, down: null, fresh: false, seen: 0 };
   const strokes = new Float32Array(16), brushes = new Float32Array(8);
+
+  // ---- what closes around the words about him: his C, his profile or a line drawn by hand
+  const MOUTHS = ["c", "profile", "line"], outlineMap = kit.texture(), profile = outline();
+  let mouth = Math.max(0, MOUTHS.indexOf(options.mouth));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, profile.n, profile.n, 0, gl.RED, gl.FLOAT, profile.data);
+  /** Where he sits on it, from its middle and in its own size. */
+  const SEATS = [{ x: 0.72, y: -0.62 }, { x: 0.80, y: 0.58 }, { x: 0.74, y: 0.90 }];
 
   // ---- the apps
   const picture = (src, premultiply) => {
@@ -69,11 +82,23 @@ export function mount(canvas, options) {
   Promise.all(apps.map((app, i) => Promise.all(["color", "silver", "normal"].map(part => picture(`/images/apps/${app.id}-${part}.${part === "normal" ? "jpg" : "webp"}`, part !== "normal")))
     .then(maps => { icons[i].maps = maps; }).catch(() => {})));
 
-  // ---- the film of the app that is open
+  // ---- the film of the app that is open, first a silent piece of it and, if asked, all of it with its sound
   const film = document.createElement("video"), filmMap = kit.texture();
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([20, 20, 24, 255]));
-  Object.assign(film, { muted: true, loop: true, playsInline: true, preload: "none", crossOrigin: "anonymous" });
-  let filmAt = -1;
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([4, 5, 7, 255]));
+  Object.assign(film, { playsInline: true, preload: "none", crossOrigin: "anonymous" });
+  let filmAt = -1, seen = false, loud = false;
+  const put = (src, sound) => {
+    loud = sound;
+    if (film.dataset.of !== src) { film.dataset.of = src; film.src = src; }
+    Object.assign(film, { muted: !sound, loop: !sound, currentTime: 0 });
+    filmAt = -1;
+    options.onFilm(sound ? "playing" : "silent");
+    film.play().catch(() => { if (loud && film.paused) options.onFilm("paused"); });
+  };
+  film.addEventListener("ended", () => { if (opened >= 0) put(apps[opened].loop, false); });
+  film.addEventListener("error", () => { if (loud && opened >= 0) { put(apps[opened].loop, false); options.onFilm("failed"); } });
+  /** The screen itself: a liquid spring between the app (0) and its final size (1), the opening and how much metal covers the app. */
+  const win = { s: 0, v: 0, hole: 0, cover: 0, x: 0, y: 0 };
 
   // ---- its name, blown up
   const wordMap = kit.texture(), word = { w: 1, h: 1, pad: 0, size: 1, air: 0, age: 0, ready: false };
@@ -104,23 +129,40 @@ export function mount(canvas, options) {
     const round = SLOTS - ease(0.15, 1, pos) * (1 - ease(5, 5.85, pos));
     return (wrap(k - pos - drift + round / 2, round) - round / 2) * D;
   };
-  const ringAt = () => ({ x: 0, y: middle - 0.02, r: Math.min(0.7, asp * 0.86) });
+  const ringAt = () => ({ x: 0, y: middle - 0.02, r: Math.min([0.72, 0.74, 0.66][mouth], (1 - 176 / canvas.clientHeight - middle - lineOf()) / [0.98, 1.05, 1.02][mouth], asp * [0.84, 0.87, 0.72][mouth]) });
+  /** Half the thickness of that line. */
+  const lineOf = () => (asp < 0.8 ? 0.6 : 1) * [0.085, 0.031, 0.042][mouth];
   const where = spot => {
     const floor = middle - S, big = S * 0.8;
-    if (spot.kind === "app") return { x: slotX(spot.k) + S * 0.30, y: middle + S * 1.0, yaw: -0.15 };
-    if (spot.kind === "ring") { const r = ringAt(), a = 0.7; return { x: r.x + Math.cos(a) * r.r, y: r.y + Math.sin(a) * r.r + 0.02, yaw: -0.5 }; }
-    if (spot.kind === "word") { const b = wordBox(); return { x: b.x - b.w / 2 + (word.pad + word.size * 0.36) * b.unit, y: b.top, yaw: 0.35 }; }
+    if (spot.kind === "app") {
+      if (showing !== spot.k - 1 || !win.s) return { x: slotX(spot.k) + S * 0.30, y: middle + S, yaw: -0.15 };
+      const b = windowBox();
+      return { x: b.x + mix(S * 0.30, b.A * 0.52, clamp(win.s)), y: b.y + b.B, yaw: -0.15 };
+    }
+    if (spot.kind === "ring") { const r = ringAt(), seat = SEATS[mouth]; return { x: r.x + seat.x * r.r, y: r.y + seat.y * r.r + lineOf(), yaw: -0.5 }; }
     if (spot.kind === "hole") return { x: 0, y: middle - 0.1, yaw: 0 };
     return { x: slotX(spot.k) + spot.dir * (S + big * 0.24), y: floor + 0.004, yaw: -spot.dir * 1.25 };
   };
-  /** The name comes up in the middle and then steps aside, so that the film can be seen. */
-  const wordBox = () => {
-    const tall = asp < 0.8, k = ease(1.15, 1.95, word.age), room = Math.min((tall ? asp * 1.86 : Math.min(asp * 1.5, 2.9)) / word.w, (tall ? 1 : 1.05) / word.h);
-    const small = tall ? room * 0.62 : Math.min(room * 0.36, 0.2 / word.size), unit = mix(room, small, k), pad = word.pad * unit;
-    const w = word.w * unit, h = word.h * unit, edge = (tall ? 20 : 28) / (H / scale / Math.min(window.devicePixelRatio || 1, 2) / 2), high = tall ? 0.36 : 0.30;
-    const x = mix(0, -asp + edge + w / 2 - pad, k), y = mix(0.05, 1 - high - h / 2 + pad, k);
-    return { x, y, w, h, unit, top: y + h / 2 - (word.pad + word.size * 0.045) * unit };
+  /** Where the screen of an app ends up: to the right of its words or, on a phone, above them. */
+  const screenAt = () => {
+    const tall = asp < 0.8, rim = tall ? 0.044 : 0.074, chin = rim * 1.5, shape = 16 / 9;
+    const b = tall ? (asp - 0.07 - rim) / shape : Math.min(0.62, (asp * 0.6 - rim) / shape), a = b * shape, A = a + rim, B = b + (rim + chin) / 2;
+    return { a, b, A, B, rim, lift: (chin - rim) / 2, curve: tall ? 0.09 : 0.15, x: tall ? 0 : asp * 0.94 - A - rim * 0.6, y: tall ? 0.63 - B : -0.03, groove: B - chin * 0.3, long: a * 0.36 };
   };
+  /** The same, right now. */
+  const windowBox = () => {
+    const to = screenAt(), k = win.s, f = clamp(k);
+    return { ...to, x: mix(slotX(showing + 1), to.x, k), y: mix(middle, to.y, k), A: mix(S, to.A, k), B: mix(S, to.B, k), lift: to.lift * f, curve: mix(S * 0.36, to.curve, f), groove: to.groove + mix(S, to.B, k) - to.B };
+  };
+  /** Its name stands on the words, left of the screen or under it. The baseline is where the words begin. */
+  const wordBox = () => {
+    const tall = asp < 0.8, to = screenAt(), left = tall ? -asp + 0.05 : -asp * 0.92, room = tall ? asp * 2 - 0.1 : to.x - to.A - 0.19 - left;
+    const unit = Math.min(room / (word.w - word.pad * 2), (tall ? 0.24 : 0.36) / word.size), w = word.w * unit, h = word.h * unit, base = tall ? to.y - to.B - 0.10 - word.size * 0.72 * unit * (word.lines || 1) : 0.06;
+    return { x: left + w / 2 - word.pad * unit, y: base + h / 2 - (word.pad + word.size * 0.36) * unit, w, h, base };
+  };
+  const inWindow = (x, y) => { const b = screenAt(); return Math.abs(x - b.x) < b.a && Math.abs(y - b.y - b.lift) < b.b; };
+  const onGroove = (x, y) => { const b = screenAt(); return Math.abs(x - b.x) < b.long + 0.05 && Math.abs(y - b.y + b.groove) < 0.055; };
+  const seek = x => { const b = screenAt(); if (film.duration) film.currentTime = clamp((x - b.x) / (2 * b.long) + 0.5, 0, 0.995) * film.duration; };
   const same = (a, b) => a.kind === b.kind && a.k === b.k && a.dir === b.dir;
   const send = (spot, high = 0.34) => {
     if (same(boy.spot, spot)) return;
@@ -141,17 +183,23 @@ export function mount(canvas, options) {
   };
   const show = i => {
     if (opened === i || falling) return;
+    frames = -40;
     if (i == null) {
       opened = -1;
+      film.muted = true;
       options.onOpen(null);
       return;
     }
     if (Math.abs(pos - (i + 1)) > 0.02) go(i + 1);
+    pos0 = i + 1;
+    if (showing !== i) Object.assign(win, { s: 0, v: 0, hole: 0, cover: 0 });
     opened = showing = i;
+    const dx = pointer.x - slotX(i + 1), dy = pointer.y - middle, near_ = pointer.on && Math.abs(dx) < S && Math.abs(dy) < S;
+    win.x = near_ ? dx : 0; win.y = near_ ? dy : 0;
     blow(i);
-    if (film.dataset.of !== apps[i].id) { film.dataset.of = apps[i].id; film.src = apps[i].film; filmAt = -1; play = 0; }
-    film.currentTime = 0;
-    film.play().catch(() => {});
+    seen = false;
+    play = 0;
+    put(apps[i].loop, false);
     options.onOpen(i);
   };
   const fall = () => {
@@ -160,6 +208,8 @@ export function mount(canvas, options) {
     falling = 0.0001;
     send({ kind: "hole", k: 0, dir: 1 }, 0.3);
   };
+  /** Is there something to press here? */
+  const handy = (x, y) => (falling ? false : opened >= 0 ? inWindow(x, y) || onGroove(x, y) : place < ABOUT && (hit(x, y) >= 0 || (place === 0 && Math.hypot(x, y - middle) < S)));
   const hit = (x, y) => {
     for (let i = 0; i < apps.length; i++) if (Math.abs(x - slotX(i + 1)) < S && Math.abs(y - middle) < S) return i;
     return -1;
@@ -188,16 +238,19 @@ export function mount(canvas, options) {
   const onDown = e => {
     if (e.button) return;
     const [x, y] = toUnits(e);
-    pointer.down = { x, y, aim: pos, axis: 0, t: performance.now(), id: e.pointerId };
+    pointer.down = { x, y, aim: pos, axis: 0, t: performance.now(), id: e.pointerId, bare: e.target === canvas, seek: opened >= 0 && e.target === canvas && onGroove(x, y) };
+    if (pointer.down.seek) seek(x);
     Object.assign(pointer, { x, y, px: x, py: y, on: true });
     if (age < 2.2) age = 2.2;
   };
   const onMove = e => {
     const [x, y] = toUnits(e), d = pointer.down;
     pointer.x = x; pointer.y = y; pointer.on = true; pointer.fresh = true; pointer.seen = time;
+    if (d?.seek) return seek(x);
+    if (!d) page.style.cursor = e.target === canvas && handy(x, y) ? "pointer" : "";
     if (!d || falling || opened >= 0) return;
     const dx = x - d.x, dy = y - d.y;
-    if (!d.axis && Math.hypot(dx, dy) > 0.03) { d.axis = Math.abs(dx) >= Math.abs(dy) ? 1 : 2; canvas.setPointerCapture?.(d.id); }
+    if (!d.axis && Math.hypot(dx, dy) > 0.03) { d.axis = Math.abs(dx) >= Math.abs(dy) ? 1 : 2; page.setPointerCapture?.(d.id); }
     if (!d.axis) return;
     const far = d.axis === 1 ? -dx / D : dy / (D * 0.9);
     d.far = far;
@@ -217,21 +270,19 @@ export function mount(canvas, options) {
       pos0 = aim;
       return;
     }
-    if (e.type === "pointercancel") return;
+    if (e.type === "pointercancel" || !d.bare || d.seek) return;
     const [x, y] = toUnits(e);
     if (Math.abs(x - boy.x) < boy.size * 0.2 && y > boy.y - 0.03 && y < boy.y + boy.size && boy.size > 0.1 && boy.hop >= 1) { boy.from = { x: boy.x, y: boy.y, pos: pos + drift }; boy.hop = 0; boy.high = 0.3; return; }
-    if (opened >= 0) return;
+    if (opened >= 0) return Math.hypot(x - d.x, y - d.y) < 0.08 && inWindow(x, y) ? options.onTouch() : show(null);
     const i = hit(x, y);
     if (i >= 0 && place < ABOUT) { if (Math.round(aim) === i + 1 && Math.abs(pos - aim) < 0.3) show(i); else { go(i + 1); pos0 = i + 1; } }
     else if (place === 0 && Math.hypot(x, y - middle) < S) { go(1); pos0 = 1; }
   };
   const onLeave = () => { pointer.on = false; };
-  canvas.addEventListener("wheel", onWheel, { passive: false });
-  canvas.addEventListener("pointerdown", onDown);
-  canvas.addEventListener("pointermove", onMove);
-  canvas.addEventListener("pointerup", onUp);
-  canvas.addEventListener("pointercancel", onUp);
-  canvas.addEventListener("pointerleave", onLeave);
+  /** A finger that starts on a link must be able to pull the page along instead of the link. */
+  const onDrag = e => e.preventDefault();
+  const heard = { wheel: onWheel, pointerdown: onDown, pointermove: onMove, pointerup: onUp, pointercancel: onUp, pointerleave: onLeave, dragstart: onDrag };
+  for (const [name, act] of Object.entries(heard)) page.addEventListener(name, act, { passive: false });
 
   // ---- one frame
   const measure = () => {
@@ -272,15 +323,24 @@ export function mount(canvas, options) {
       if (falling >= 1 && !fell) { fell = true; options.onFall(); }
     }
     open = near(open, opened >= 0 ? 1 : 0, opened >= 0 ? 5.5 : 7.5, dt);
-    if (Math.abs(open - (opened >= 0 ? 1 : 0)) < 0.001) { open = opened >= 0 ? 1 : 0; if (!open && !film.paused) film.pause(); }
-    play = near(play, opened >= 0 && filmAt >= 0 && word.age > 1.7 ? 1 : 0, opened >= 0 ? 4 : 9, dt);
-    word.air = near(word.air, opened >= 0 && open > 0.5 ? 1 : 0, opened >= 0 ? 4.2 : 10, dt);
-
-    if (opened >= 0 && word.air > 0.3) word.age += still ? 9 : dt;
+    if (Math.abs(open - (opened >= 0 ? 1 : 0)) < 0.001) open = opened >= 0 ? 1 : 0;
+    // the metal runs over the app, stretches and opens; to close, the other way round
+    const wide = opened >= 0 ? win.cover > 0.55 : win.hole > 0.35, seeing = opened >= 0 && win.s > 0.55;
+    win.cover = opened >= 0 || win.s > 0.04 ? Math.min(1, win.cover + dt * (still ? 60 : 2.6)) : Math.max(0, win.cover - dt * 3.4);
+    if (still) { win.s = win.hole = opened >= 0 ? 1 : 0; win.v = 0; }
+    else {
+      win.v += ((wide ? 1 : 0) - win.s) * 92 * dt - win.v * 12.5 * dt;
+      win.s += win.v * dt;
+      win.hole = near(win.hole, seeing ? 1 : 0, seeing ? 5 : 12, dt);
+      if (opened < 0 && win.s < 0.004 && !wide) { win.s = Math.max(0, win.s); if (win.s < 0.004 && win.v < 0) win.s = win.v = 0; }
+    }
+    if (opened < 0 && !win.s && !win.cover) { win.hole = 0; if (!film.paused) film.pause(); }
+    play = near(play, opened >= 0 && seen ? 1 : 0, opened >= 0 ? 4.5 : 9, dt);
+    word.air = near(word.air, opened >= 0 && win.s > 0.6 ? 1 : 0, opened >= 0 ? 4.6 : 12, dt);
 
     // who is where
     const moving = Math.abs(aim - pos) > 0.03 || !!pointer.down?.axis;
-    if (falling) { /* on his way down */ } else if (opened >= 0) { if (open > 0.75 && word.ready) send({ kind: "word", k: 0, dir: 1 }, 0.2); }
+    if (falling) { /* on his way down */ } else if (opened >= 0) { send({ kind: "app", k: opened + 1, dir: 1 }, 0.26); rest = 1; }
     else if (moving) {
       const dir = (Math.abs(vel) > 0.05 ? vel : aim - pos) >= 0 ? 1 : -1, k = dir > 0 ? Math.min(Math.floor(pos + 0.04), Math.max(0, Math.ceil(aim) - 1)) : Math.max(Math.ceil(pos - 0.04), Math.floor(aim) + 1);
       if (aim < ABOUT - 0.5 || pos < 5.2) send({ kind: "ground", k, dir });
@@ -296,7 +356,7 @@ export function mount(canvas, options) {
     const to = where(boy.spot), was = { x: boy.x, y: boy.y };
     if (boy.hop < 1) {
       boy.hop = Math.min(1, boy.hop + dt / (boy.spot.kind === "hole" ? 0.9 : 0.46));
-      const h = boy.hop, fx = boy.from.x - (pos + drift - boy.from.pos) * D * (boy.spot.kind === "ring" || boy.spot.kind === "word" || boy.spot.kind === "hole" ? 0 : 1);
+      const h = boy.hop, fx = boy.from.x - (pos + drift - boy.from.pos) * D * (boy.spot.kind === "ring" || boy.spot.kind === "hole" || opened >= 0 ? 0 : 1);
       boy.x = mix(fx, to.x, h); boy.y = mix(boy.from.y, to.y, h * h * (3 - 2 * h)) + 4 * boy.high * h * (1 - h);
     } else { boy.x = to.x; boy.y = to.y; }
     const flying = boy.hop < 1, seated = !flying && boy.spot.kind !== "ground" && boy.spot.kind !== "hole", pushing = !flying && boy.spot.kind === "ground" && moving && boy.spot.k !== 0;
@@ -312,7 +372,7 @@ export function mount(canvas, options) {
     boy.nod = near(boy.nod || 0, pointer.on && !pushing ? clamp((boy.y + 0.25 - pointer.y) * 0.5, -0.35, 0.4) : 0, 7, dt);
     const born = ease(0.32, 0.78, pos) * (age > 2 ? 1 : 0);
     boy.melt = 1 - ease(0.45, 0.85, pos);
-    boy.size = S * 0.8 * (0.35 + 0.65 * born) * (born > 0 ? 1 : 0) * (boy.spot.kind === "word" ? mix(1, 0.5, ease(1.15, 1.95, word.age)) : 1) * (falling ? 1 - ease(0.36, 0.56, falling) : 1);
+    boy.size = S * 0.8 * (0.35 + 0.65 * born) * (born > 0 ? 1 : 0) * (falling ? 1 - ease(0.36, 0.56, falling) : 1);
     boy.blink = Math.sin(time * 0.83) > 0.992 ? 0.1 : 1;
   };
 
@@ -355,30 +415,18 @@ export function mount(canvas, options) {
     const enter = options.intro ? ease(1.7, 3.1, age) : 1;
     const list = icons.map((icon, i) => {
       icon.show = near(icon.show, icon.maps ? 1 : 0, 5, dt);
-      const mine = showing === i ? open : 0, x = slotX(i + 1);
+      const mine = showing === i ? clamp(win.cover * 1.2) : 0, x = slotX(i + 1);
       const side = Math.sign(x) || 1;
       return { icon, i, mine, x: x + side * (1 - enter) * 1.1 + (showing >= 0 && showing !== i ? side * open * 1.4 * Math.max(asp, 0.8) : 0), y: middle, size: S };
     });
-    if (showing >= 0 && open > 0) { const it = list[showing], full = Math.max(asp, 1) * 1.32, k = open * open * (3 - 2 * open); it.x = mix(it.x, 0, k); it.y = mix(it.y, 0, k); it.size = mix(S, full, k); }
-    const seen = list.filter(it => it.icon.show > 0.01 && Math.abs(it.x) < asp + it.size * 1.3);
+    const near_ = list.filter(it => it.icon.show > 0.01 && it.mine < 1 && Math.abs(it.x) < asp + it.size * 1.3);
     let at = P.shade.use();
     base(at);
-    for (const it of seen) if (it.mine < 0.5) poolUnder(at, it.x, it.y - it.size * 1.05, it.size * 1.15, it.size * 0.16, 0.30 * it.icon.show * (1 - it.mine * 2));
+    for (const it of near_) poolUnder(at, it.x, it.y - it.size * 1.05, it.size * 1.15, it.size * 0.16, 0.30 * it.icon.show * (1 - it.mine));
     if (boy.size > 0.1 && boy.spot.kind === "ground") poolUnder(at, boy.x, middle - S - 0.005, boy.size * 0.26, boy.size * 0.05, 0.38 * (1 - boy.air) * (1 - boy.melt));
     at = P.app.use();
     base(at);
-    if (showing >= 0 && open > 0.02) {
-      if (film.readyState >= 2 && film.currentTime !== filmAt) {
-        filmAt = film.currentTime;
-        gl.activeTexture(gl.TEXTURE3);
-        gl.bindTexture(gl.TEXTURE_2D, filmMap);
-        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film);
-      }
-    }
-    bind(3, filmMap, at.film);
-    gl.uniform1f(at.filmAsp, film.videoWidth ? film.videoWidth / film.videoHeight : 1.78);
-    for (const it of seen.sort((a, b) => a.mine - b.mine)) {
+    for (const it of near_) {
       const { icon } = it, over_ = pointer.on && Math.abs(pointer.x - it.x) < S * 1.2 && Math.abs(pointer.y - middle) < S * 1.2;
       const tx = clamp(over_ ? (pointer.x - it.x) * 0.55 : 0, -0.3, 0.3) - clamp(vel * 0.16, -0.42, 0.42) + 0.05 * Math.sin(time * 0.6 + it.i * 2), ty = over_ ? clamp((pointer.y - middle) * 0.5, -0.28, 0.28) : 0.035 * Math.cos(time * 0.5 + it.i);
       icon.tilt[0] = near(icon.tilt[0], tx * (1 - it.mine), 9, dt);
@@ -391,9 +439,26 @@ export function mount(canvas, options) {
       gl.uniform1f(at.warm, icon.warm);
       gl.uniform1f(at.show, icon.show);
       gl.uniform1f(at.seed, it.i * 1.7);
-      gl.uniform1f(at.play, showing === it.i ? play * ease(0.25, 0.8, open) : 0);
       quad();
     }
+  };
+
+  /** The next picture of the film, and the light it throws. */
+  const drawFilm = () => {
+    if (showing < 0 || !win.cover || film.readyState < 2 || film.currentTime === filmAt) return;
+    filmAt = film.currentTime;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, filmMap);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film);
+    const at = P.light.use();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, light.frame);
+    gl.viewport(0, 0, light.w, light.h);
+    gl.uniform2f(at.px, 1 / light.w, 1 / light.h);
+    gl.uniform1f(at.soft, seen ? 0.16 : 1);
+    bind(3, filmMap, at.film);
+    screenful();
+    if (opened >= 0) seen = true;
   };
 
   const drawPage = () => {
@@ -410,6 +475,8 @@ export function mount(canvas, options) {
     gl.uniform1f(at.glass, 1 - ease(0, 0.6, open));
     gl.uniform1f(at.bend, about * (1 - open));
     gl.uniform1f(at.dark, dark);
+    const shut = falling ? ease(0, 0.3, falling) : ease(0, 0.85, pull), gap = mouth ? 0 : 0.733 * (1 - shut);
+    gl.uniform1i(at.mouth, mouth); bind(5, outlineMap, at.outline); gl.uniform1f(at.gap, gap);
     gl.uniform3f(at.hole, ring.x, ring.y, r);
     screenful();
     gl.enable(gl.BLEND);
@@ -419,7 +486,8 @@ export function mount(canvas, options) {
     const c = options.intro ? ease(1.05, 1.75, age) : 1, melt = ease(0.08, 0.72, pos), up = asp < 0.8 ? 0.16 : 0.10;
     at = P.metal.use();
     base(at);
-    bind(0, row.map, at.row);
+    bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
+    gl.uniform1i(at.mouth, 0);
     if (melt < 1) {
       // On the way out the C closes into a drop that runs down to where the figure comes up.
       const size = Math.min(0.40, asp * 0.62), g = where({ kind: "ground", k: 0, dir: 1 }), k = ease(0.35, 1, melt), x = slotX(0);
@@ -435,13 +503,27 @@ export function mount(canvas, options) {
     }
     if (about > 0.01) {
       gl.uniform2f(at.at, ring.x, ring.y);
-      gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, r); gl.uniform1f(at.rb, mix(0.07, asp < 0.8 ? 0.026 : 0.036, about) * (1 + swallow * 2) * (1 + 0.5 * pull));
-      gl.uniform1f(at.gap, 0); gl.uniform1f(at.shape, ease(0, 0.35, about));
+      gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, r); gl.uniform1f(at.rb, mix(0.07, lineOf(), about) * (1 + swallow * 2) * (1 + 0.5 * pull));
+      gl.uniform1i(at.mouth, mouth); gl.uniform1f(at.gap, gap); gl.uniform1f(at.shape, ease(0, 0.35, about));
       gl.uniform1f(at.wob, still ? 0 : 0.006 + 0.012 * (1 - about) + pull * 0.012);
       gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, 0.6 * (1 - dark));
       screenful();
     }
 
+    if (showing >= 0 && win.cover > 0) {
+      const b = windowBox(), waiting = loud && film.readyState < 3;
+      at = P.window.use();
+      base(at);
+      bind(3, filmMap, at.film); bind(4, light.map, at.light);
+      gl.uniform2f(at.at, b.x, b.y); gl.uniform2f(at.tip, win.x, win.y); gl.uniform2f(at.full, b.a, b.b);
+      gl.uniform4f(at.box, b.A, b.B, b.A - b.rim, b.B - (b.B - b.b) * clamp(win.s));
+      gl.uniform4f(at.groove, b.groove, b.long, film.duration ? film.currentTime / film.duration : 0, waiting ? 1 : 0);
+      gl.uniform1f(at.curve, b.curve); gl.uniform1f(at.rim, b.rim); gl.uniform1f(at.hole, win.hole > 0.996 ? 1 : win.hole);
+      gl.uniform1f(at.cover, win.cover); gl.uniform1f(at.grow, clamp(win.s) ** 3); gl.uniform1f(at.lift, b.lift); gl.uniform1f(at.play, play);
+      gl.uniform1f(at.wob, still ? 0 : 0.0016 + clamp(Math.abs(win.v) * 0.006, 0, 0.022));
+      gl.uniform1f(at.filmAsp, film.videoWidth ? film.videoWidth / film.videoHeight : 16 / 9);
+      screenful();
+    }
     if (word.ready && word.air > 0.02) {
       const b = wordBox(), k = 0.94 + 0.06 * word.air;
       at = P.word.use();
@@ -469,9 +551,10 @@ export function mount(canvas, options) {
     think(dt);
     warmUp.moved = ((pos + drift - p0) * D) / (2 * asp);
     warmUp(dt);
+    drawFilm();
     drawRow(dt);
     drawPage();
-    options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.18, falling)), dark: falling ? 1 : pull, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1 });
+    options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.18, falling)), dark: falling ? 1 : pull, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1, words: 50 - wordBox().base * 50, ring: ringAt().r });
   };
   const tick = now => {
     if (over) return;
@@ -480,7 +563,7 @@ export function mount(canvas, options) {
     last = now;
     frame(clamp(real, 0.001, 0.05));
     // A computer that cannot follow gets a slightly softer picture.
-    if (real < 0.2 && ++frames > 40) { slow = mix(slow, real, 0.06); if (slow > 0.0225 && scale > 0.6) { scale *= 0.86; slow = 0.0167; frames = 0; } }
+    if (real < 0.2 && ++frames > 40) { slow = mix(slow, Math.min(real, 0.05), 0.06); if (slow > 0.0225 && scale > 0.6) { scale *= 0.86; slow = 0.0167; frames = 0; } }
   };
   const start = () => { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
   const onHide = () => { if (document.hidden) cancelAnimationFrame(raf); else start(); };
@@ -493,6 +576,15 @@ export function mount(canvas, options) {
     go: to => { show(null); go(to); pos0 = clamp(to, 0, ABOUT); },
     next: by => { if (opened >= 0) return; if (by > 0 && place === ABOUT) return fall(); go(Math.round(aim) + by); pos0 = aim; },
     open: show, fall,
+    /** While Carlos chooses what closes around the words about him. */
+    mouth: name => { mouth = Math.max(0, MOUTHS.indexOf(name)); boy.spot = { kind: "ground", k: 0, dir: 1 }; },
+    /** The whole film with its sound; again, to stop and go on. */
+    listen: () => {
+      if (opened < 0 || !apps[opened].film) return;
+      if (!loud) put(apps[opened].film, true);
+      else if (film.paused) { film.play().catch(() => {}); options.onFilm("playing"); }
+      else { film.pause(); options.onFilm("paused"); }
+    },
     /** For the tests: time by hand. */
     step: (seconds, fps = 60) => { cancelAnimationFrame(raf); for (let i = 0; i < seconds * fps - 0.001; i++) frame(1 / fps); },
     dispose: () => {
@@ -500,12 +592,7 @@ export function mount(canvas, options) {
       cancelAnimationFrame(raf);
       clearTimeout(wheelTimer);
       document.removeEventListener("visibilitychange", onHide);
-      canvas.removeEventListener("wheel", onWheel);
-      canvas.removeEventListener("pointerdown", onDown);
-      canvas.removeEventListener("pointermove", onMove);
-      canvas.removeEventListener("pointerup", onUp);
-      canvas.removeEventListener("pointercancel", onUp);
-      canvas.removeEventListener("pointerleave", onLeave);
+      for (const [name, act] of Object.entries(heard)) page.removeEventListener(name, act);
       film.pause();
       film.removeAttribute("src");
       film.load();

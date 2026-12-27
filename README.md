@@ -22,9 +22,10 @@ Open http://localhost:3000. This does not publish the site.
 ## The home page
 
 It never scrolls: the wheel, a drag, the arrows or the menu move a row with the
-C, five projects as apps and a ring with the words about him, which turns into
-the hole that leads to the journey. Everything is cold silver, and colour only
-comes out where it is touched.
+C, five projects as apps and his own profile in metal around the words about
+him, which turns into the hole that leads to the journey. An app that opens
+turns into a metal screen where its film plays, silent or with its sound.
+Everything is cold silver, and colour only comes out where it is touched.
 
 - `src/content/apps.ts`: the five projects, their words, films and links.
 - `src/components/metal/MetalHome.tsx`: the page and its words, which are real

@@ -17,6 +17,20 @@ vec3 studio(vec3 r,float s){float a=r.y*.86+r.x*.36+.10*sin(r.x*2.7+t*.31+s)+.05
 vec3 hot(float h){vec3 c=mix(vec3(.07,.13,.42),vec3(.13,.27,.86),smoothstep(.05,.35,h));c=mix(c,vec3(.30,.60,1.),smoothstep(.35,.68,h));return mix(c,vec3(.90,.97,1.),smoothstep(.72,1.05,h));}
 vec3 heated(vec3 m,float h){float l=dot(m,vec3(.33));return mix(m,hot(h)*(.50+.72*l)+.10*l*h,smoothstep(.03,.34,h));}`;
 
+/**
+ * What closes around the words about him. mouth 0: a circle (his C, that shuts); 1: his own profile; 2: a circle drawn by hand.
+ * How far a point is from it, out is +; p from its middle and r its size.
+ */
+const RIM = `
+uniform int mouth;uniform sampler2D outline;
+float soft(vec2 u){vec2 n=vec2(textureSize(outline,0)),x=u*n-.5,f=fract(x);x-=f;vec2 a=f*f,b=a*f,w0=(1.-3.*f+3.*a-b)/6.,w1=(4.-6.*a+3.*b)/6.,w3=b/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(x-.5+w1/g0)/n,h1=(x+1.5+w3/g1)/n;
+  return g0.y*(g0.x*texture(outline,vec2(h0.x,h0.y)).r+g1.x*texture(outline,vec2(h1.x,h0.y)).r)+g1.y*(g0.x*texture(outline,vec2(h0.x,h1.y)).r+g1.x*texture(outline,vec2(h1.x,h1.y)).r);}
+float hand(float a){return 1.+.045*sin(2.*a+.6)+.022*sin(3.*a-1.1)+.012*sin(5.*a+t*.5)+.030*(a-1.9);}
+float rim(vec2 p,float r){
+  if(mouth==1){vec2 u=p/r+vec2(0.,.5),e=clamp(u,-1.52,1.52);return (soft(e/3.2+.5)+length(u-e))*r;}
+  if(mouth==2){vec2 u=p/r*vec2(.82,1.);float a=atan(u.y,u.x);if(a<1.25)a+=6.28319;return (length(u)-hand(a)+.1885*smoothstep(6.3,7.5,a))*r*.95;}
+  return length(p)-r;}`;
+
 export const FULL = `${HEAD}
 void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}`;
 
@@ -38,14 +52,12 @@ void main(){vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.;uv=q*.
   vec3 v=rot*vec3(q*size*1.265,0.);float k=1./(1.-v.z*.32);gl_Position=vec4((at+v.xy*k)*U*2./res,0.,1.);}`;
 export const APP = `${HEAD}
 ${SCREEN}${STUDIO}
-in vec2 uv;in mat3 rot;uniform sampler2D color,silver,normals,film;uniform float warm,show,seed,play,size,filmAsp;uniform vec2 at;out vec4 o;
-float plate(vec2 p,float r){vec2 q=abs(p)-1.+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+in vec2 uv;in mat3 rot;uniform sampler2D color,silver,normals;uniform float warm,show,seed;out vec4 o;
 void main(){vec4 S=texture(silver,uv);if(S.a<.004)discard;vec4 C=texture(color,uv);vec3 n=normalize(rot*((texture(normals,uv,1.3).xyz*.6+texture(normals,uv,3.2).xyz*.4)*2.-1.)+vec3(0.,0.,1e-4));
   vec3 e=studio(reflect(vec3(0.,0.,-1.),n),seed);e=mix(vec3(dot(e,vec3(.34))),e,.4);vec3 cold=S.rgb*(.60+.56*e);
   float h=max(warmth(),warm);vec3 c=mix(cold,C.rgb,smoothstep(.12,.32,h));float band=smoothstep(.02,.10,h)*(1.-smoothstep(.14,.40,h));
   c=mix(c,hot(h*2.)*(.34+1.05*dot(cold,vec3(.33)))*S.a,band*.86);
-  o=vec4(c,S.a)*show;
-  if(play>0.){vec2 p=here(),q=(p-at)/size;float a=smoothstep(1.5/(U*size),0.,plate(q,.36)+.035)*play;float w=res.x/res.y,k=max(w/filmAsp,1.);vec2 f=p/vec2(filmAsp,1.)/k*.5+.5;o=mix(o,vec4(texture(film,vec2(f.x,1.-f.y)).rgb,1.),a);}}`;
+  o=vec4(c,S.a)*show;}`;
 
 export const SHADE = `${HEAD}
 ${SCREEN}
@@ -55,11 +67,12 @@ void main(){vec2 d=(here()-pool.xy)/pool.zw;float r=dot(d,d);if(r>1.)discard;flo
 /** The row of apps, seen through the page: glass at both sides and, when it opens, a hole that bends what is around it. */
 export const PAGE = `${HEAD}
 ${SCREEN}
-uniform sampler2D row;uniform float asp,glass,bend,dark;uniform vec3 hole;out vec4 o;
+${RIM}
+uniform sampler2D row;uniform float asp,glass,bend,dark,gap;uniform vec3 hole;out vec4 o;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5453);}
 vec3 look(vec2 p){vec2 u=vec2(p.x/asp,p.y)*.5+.5;vec2 s=clamp(u,vec2(.001),vec2(.999));return mix(vec3(1.),texture(row,s).rgb,step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5));}
 void main(){vec2 p=here(),q=p;float r=1e3;
-  if(bend>.001){vec2 d=p-hole.xy;r=length(d);q=hole.xy+d/max(r,1e-4)*(r-bend*hole.z*hole.z/max(r,.04));}
+  if(bend>.001){vec2 d=p-hole.xy;r=rim(d,hole.z);float k=hole.z/max(r+hole.z,.04);q=hole.xy+d*(1.-bend*k*k);}
   float ax=abs(q.x)/asp,E0=.60,e=smoothstep(E0,1.,ax)*glass;vec3 c;
   if(e>.002){float sg=sign(q.x),x=sg*asp*(E0+(ax-E0)*(1.-.66*e));vec3 sum=vec3(0.),w=vec3(0.);float j=hash(gl_FragCoord.xy);
     for(int i=0;i<14;i++){float f=(float(i)+j)/14.-.5;float rib=min(1.,asp*.7)*(.020*sin(q.y*31.+sin(q.y*9.+t*.35)*2.2)+.010*sin(q.y*83.-t*.5));
@@ -67,25 +80,71 @@ void main(){vec2 p=here(),q=p;float r=1e3;
     c=sum/w;c+=(1.-c)*.10*e;}
   else c=look(q);
   float px=1./U;
-  if(bend>.001){float in_=smoothstep(hole.z+px,hole.z-px,r);float near=exp(-max(r-hole.z,0.)*3.4);c*=1.-dark*near*.75;vec3 inside=mix(vec3(1.)-.11*smoothstep(hole.z*.62,hole.z,r),vec3(.012,.016,.028),dark);c=mix(c,inside,in_*smoothstep(0.,.25,bend));}
+  if(bend>.001){float in_=smoothstep(px,-px,r);float near=exp(-max(r,0.)*3.4);c*=1.-dark*near*.75;float lips=gap>0.?smoothstep(gap*.75,gap*1.5,abs(atan(p.y-hole.y,p.x-hole.x))):1.;vec3 inside=mix(vec3(1.)-.11*lips*smoothstep(-hole.z*.38,0.,r),vec3(.012,.016,.028),dark);c=mix(c,inside,in_*smoothstep(0.,.25,bend));}
   o=vec4(c,1.);}`;
 
 /** The drop. It is a ball, his C, a ring or the rim of a hole: always the same metal. */
 export const METAL = `${HEAD}
 ${SCREEN}${STUDIO}
+${RIM}
 uniform vec2 at;uniform float R,ra,rb,gap,shape,wob,mirror,shade;uniform sampler2D row;out vec4 o;
+/** The line of the marker: it starts thick, goes round and ends thin, over its own beginning. */
+float stroke(vec2 p){vec2 u=p/ra*vec2(.82,1.);float a=atan(u.y,u.x),m=1e3;for(int i=0;i<3;i++){float k=clamp(a+6.28319*float(i),1.25,8.35),f=(k-1.25)/7.1;m=min(m,length(u-hand(k)*vec2(cos(k),sin(k)))*ra*.95-rb*(1.25-.85*f*f));}return m;}
 float field(vec2 p){float k=1./max(R,ra+rb);vec2 w=p*k;float n=wob*(sin(w.x*3.1+t*1.7)*sin(w.y*2.7-t*1.3)+.5*sin(w.x*5.3-w.y*4.1+t*2.3))/k;
   float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;vec2 q=vec2(abs(p.y),-p.x);float a=3.14159-gap;vec2 s=vec2(sin(a),cos(a));
-  float arc=(s.y*q.x>s.x*q.y?length(q-s*ra):abs(length(q)-ra))-rb;return mix(ball,arc,shape)+n;}
-void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape),far=big+w*2.6;if(dot(p,p)>far*far)discard;float d=field(p);
+  float arc=mouth==1?abs(rim(p,ra))-rb:mouth==2?stroke(p):(s.y*q.x>s.x*q.y?length(q-s*ra):abs(length(q)-ra))-rb;return mix(ball,arc,shape)+n;}
+void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape),far=big+w*2.6;if(mouth==0&&dot(p,p)>far*far)discard;float d=field(p);if(d>w*3.2)discard;
   float drop=smoothstep(w*1.5,-w*.7,field(p+vec2(0.,w*.8)));drop*=drop*shade*.24;
   if(d>px*1.5){o=vec4(0.,0.,0.,drop);if(drop<.003)discard;return;}
   float e=max(w*.05,px*.75);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);
-  float s=clamp(1.+d/w,0.,1.);vec3 n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.06));vec2 f=p/(w<.07?.24:w);
+  float s=clamp(1.+d/w,0.,.978);vec3 n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.06));vec2 f=p/(w<.07?.24:w);
   n.xy+=.09*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));n=normalize(n);
   vec3 c=studio(reflect(vec3(0.,0.,-1.),n),.0);c*=.80+.20*smoothstep(1.,.55,s);
   if(mirror>0.){vec2 u=(gl_FragCoord.xy+n.xy*U*.42)/res;vec3 m=texture(row,clamp(u,.002,.998)).rgb;c=mix(c,c*(.25+.85*m),mirror);}
   c=heated(c,warmth());float a=smoothstep(px,-px,d);o=vec4(c*a,a+drop*(1.-a));}`;
+
+/** A film made tiny: the light that the screen throws on what is around it. */
+export const LIGHT = `${HEAD}
+uniform sampler2D film;uniform vec2 px;uniform float soft;out vec4 o;
+void main(){vec3 c=vec3(0.);for(int i=0;i<16;i++){vec2 u=(gl_FragCoord.xy+vec2(float(i&3),float(i>>2))*.5-.75)*px;c+=texture(film,vec2(u.x,1.-u.y)).rgb;}o=vec4(c/16.*soft,soft);}`;
+
+/**
+ * The screen where the films play. The metal runs over the app, stretches, grows its grips and its lip and opens in the middle like an eye.
+ * box: half the outside and half the opening; full: half the film; groove: how far below, how long, how much has played and if it is still loading.
+ */
+export const WINDOW = `${HEAD}
+${SCREEN}${STUDIO}
+uniform vec2 at,tip,full;uniform vec4 box,groove;uniform float curve,rim,hole,cover,lift,grow,wob,play,filmAsp;uniform sampler2D film,light;out vec4 o;
+float slab(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+float join(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float skin(vec2 p){float d=slab(p,box.xy,curve);
+  float grip=length(vec2(abs(p.x)-box.x+rim*.55,max(abs(p.y-lift)-box.y*.30,0.)))-rim*1.12,lip=length(vec2(max(abs(p.x)-groove.y*1.12,0.),p.y+box.y-rim*.62))-rim*1.12;
+  d=join(d,mix(d+.2,min(grip,lip),grow),rim*2.6)+wob*(sin(p.x*4.3+t*2.1)*sin(p.y*5.1-t*1.7)+.5*sin(p.x*8.1-p.y*6.3+t*2.9));
+  if(cover<1.){float c=length(p-tip)-cover*box.x*3.+.05*sin(atan(p.y-tip.y,p.x-tip.x)*5.+t*3.);d=-join(-d,-c,.09);}return d;}
+float eye(vec2 p){if(hole<.004)return 1.;vec2 b=box.zw*vec2(hole,hole*hole);return slab(p-vec2(0.,lift),b,min(curve*.62,min(b.x,b.y)));}
+/** How high the metal stands: a big round shell and, inside it, a thin ring that holds the glass. */
+float pill(float e,float r){e=clamp(e/r,0.,1.);return r*sqrt(e*(2.-e));}
+float high(vec2 p){float i=eye(p),g=rim*.36,a=pill(-skin(p),rim*.9),b=i<g?pill(min(i-.005,g-i),g*.5):pill(i-g,rim*.75);return i<g?min(a,b):join(a,b,rim*.5);}
+vec3 picture(vec2 p){vec2 f=(p-vec2(0.,lift))/full;f*=.99+.005*dot(f,f);float a=full.x/full.y;f*=vec2(min(a/filmAsp,1.),min(filmAsp/a,1.));return mix(vec3(.016,.018,.026),texture(film,vec2(f.x,-f.y)*.5+.5).rgb,play);}
+void main(){vec2 p=here()-at,q=abs(p)-box.xy;if(max(q.x,q.y)>.5)discard;float px=1./U,d=skin(p),i=eye(p),body=smoothstep(px*.75,-px*.75,d);
+  vec2 w=clamp((p-vec2(0.,lift))/full*.5+.5,.06,.94);vec3 glow=texture(light,w).rgb;vec4 under=vec4(0.);
+  if(body<1.){float a=smoothstep(.30,-.10,slab(p+vec2(0.,.13),box.xy-vec2(.10,.03),curve));a*=a*mix(.34,.5,play)*min(cover*1.4,1.);under=vec4(mix(vec3(.02,.03,.06),glow*.85,.8*play)*a,a);
+    if(body<=0.){if(a<.003)discard;o=under;return;}}
+  vec3 c=vec3(0.);float in_=smoothstep(px*.75,-px*.75,i);
+  if(in_<1.){float e=max(px*.8,.0014);vec2 g=vec2(high(p+vec2(e,0.))-high(p-vec2(e,0.)),high(p+vec2(0.,e))-high(p-vec2(0.,e)))/(2.*e),gi=normalize(vec2(eye(p+vec2(e,0.))-eye(p-vec2(e,0.)),eye(p+vec2(0.,e))-eye(p-vec2(0.,e)))+1e-6);
+    vec3 n=vec3(-g*1.15,1.);n.xy+=p/box.xy*vec2(.10,.17)+.05*vec2(sin(p.y*6.+t*.7+p.x*2.),cos(p.x*5.-t*.6));n=normalize(n);
+    c=studio(reflect(vec3(0.,0.,-1.),n),3.);c*=.72+.28*smoothstep(0.,rim*.5,-d);float seam=abs(i-rim*.36);c*=mix(1.,.25+.75*smoothstep(px*.5,max(px*2.2,.006),seam),step(i,.9));
+    // the film, seen in the metal around it
+    float m=smoothstep(.22,.85,dot(n.xy,-gi))*smoothstep(rim*1.05,rim*.45,i);c=mix(c,c*.42+picture(p-gi*(i*2.6+.008))*.85,m*.85*play);c+=glow*.14*play*smoothstep(rim*2.4,0.,i);
+    // a lip with a line of blue light, that tells how much has played, and the holes for the sound
+    vec2 v=p+vec2(0.,groove.x);float ax=abs(v.x),l=length(vec2(max(ax-groove.y,0.),v.y))-.0060,s=(v.x+groove.y)/(2.*groove.y),on=smoothstep(.72,1.,hole);
+    float hx=ax-groove.y-.045,h=length(vec2(hx-.021*clamp(floor(hx/.021+.5),0.,4.),v.y))-.0052;
+    c=mix(c,vec3(.04,.05,.08),smoothstep(px*.7,-px*.7,min(l,h))*on);c+=.55*smoothstep(px*2.2,0.,abs(min(l,h)-px*.7))*step(v.y,0.)*on;
+    float run=mix(step(s,groove.z),smoothstep(.22,0.,abs(fract(t*.55)*1.5-.25-s)),groove.w),end=2.*groove.y*mix(groove.z,1.,groove.w)-groove.y,b=length(vec2(max(max(-v.x-groove.y,v.x-end),0.),v.y));
+    c=mix(c,vec3(.34,.58,1.)*1.1,smoothstep(px*.7,-px*.7,l+.0012)*run*on);c+=vec3(.10,.24,.95)*exp(-b*52.)*.7*mix(1.,run,groove.w)*on;
+    c=mix(vec3(.02),c,smoothstep(0.,.005,i));c=heated(c,warmth());}
+  if(in_>0.){vec3 f=picture(p);f*=.62+.38*smoothstep(0.,.030,-i);vec2 v=(p-vec2(0.,lift))/full;f+=.035*smoothstep(.0,.9,v.y*.8+v.x*.35-.25)*smoothstep(1.5,.7,v.y*.8+v.x*.35);c=mix(c,f,in_);}
+  o=vec4(c*body,body)+under*(1.-body);}`;
 
 /** Letters blown up like balloons, in the same metal. x: how high, y: the letter itself. */
 export const WORD_VERT = `${HEAD}

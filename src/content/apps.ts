@@ -7,9 +7,9 @@ export type App = {
   word: string[];
   kind: string;
   line: string;
-  /** Silent loop that fills the screen when it opens. */
+  /** Silent loop that plays in the metal screen when it opens. */
   loop: string;
-  /** The whole film, with sound. */
+  /** The whole film, with sound. Those of algoreto.com are read through /films (next.config.ts). */
   film?: string;
   link?: { label: string; href: string };
 };
