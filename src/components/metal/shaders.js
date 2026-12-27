@@ -98,8 +98,9 @@ void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb
   if(d>px*1.5){o=vec4(0.,0.,0.,drop);if(drop<.003)discard;return;}
   float e=max(w*.05,px*.75);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);
   float s=clamp(1.+d/w,0.,1.-min(1.7*px/w,.3));vec3 n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.06));vec2 f=p/(w<.07?.24:w);
-  n.xy+=.09*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));n=normalize(n);
-  vec3 c=studio(reflect(vec3(0.,0.,-1.),n),.0);c*=.80+.20*smoothstep(1.,.55,s);
+  n.xy+=(mouth==1?.03:.09)*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));n=normalize(n);
+  // the flags of the studio stand almost flat to a mouth: turned, the lips of the profile stop blinking between black and white
+  vec3 r=reflect(vec3(0.,0.,-1.),n);if(mouth==1)r.xy=mat2(.54,.84,-.84,.54)*r.xy;vec3 c=studio(r,.0);c*=.80+.20*smoothstep(1.,.55,s);
   if(mirror>0.){vec2 u=(gl_FragCoord.xy+n.xy*U*.42)/res;vec3 m=texture(row,clamp(u,.002,.998)).rgb;c=mix(c,c*(.25+.85*m),mirror);}
   c=heated(c,warmth());float a=smoothstep(px,-px,d);o=vec4(c*a,a+drop*(1.-a));}`;
 
@@ -157,7 +158,7 @@ void main(){vec2 T=texture(word,uv).rg;float a=smoothstep(.5-.42,.5+.42,T.g+(air
   vec2 g=vec2(texture(word,uv+vec2(e.x,0.)).r-texture(word,uv-vec2(e.x,0.)).r,texture(word,uv-vec2(0.,e.y)).r-texture(word,uv+vec2(0.,e.y)).r)/3.;
   float under=texture(word,uv+vec2(0.,-9.)*texel).g*.10*air;
   if(a<.004){o=vec4(0.,0.,0.,under);return;}
-  vec3 n=normalize(vec3(-g*(5.2*air),1.));vec3 c=studio(reflect(vec3(0.,0.,-1.),n),uv.x*1.6);c*=.72+.28*smoothstep(0.,.35,T.r*.11);
+  vec3 n=normalize(vec3(-g*(5.2*air),1.));vec3 c=studio(reflect(vec3(0.,0.,-1.),n),uv.x*1.6);c*=.46+.50*smoothstep(0.,.42,T.r*.11);
   vec2 m=(gl_FragCoord.xy+n.xy*U*.5)/res;c=mix(c,c*.35+texture(row,clamp(m,.002,.998)).rgb*.75,.38);c=heated(c,warmth());o=vec4(c*a,a+under*(1.-a));}`;
 
 /** Today's little figure. The same boy of the Journey, poured in metal. */
