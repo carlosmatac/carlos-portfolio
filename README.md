@@ -1,13 +1,13 @@
-# Carlos Mata — A few places that made me
+# Carlos Mata: portfolio
 
-A minimal monitor entrance, a scroll-driven descent through the stars, then an
-interactive 3D Earth tracing Carlos's education and work:
+An editorial home page with the projects, and `/journey`: his story told
+backwards on a black page. "I'm a data engineer at Booking.com." "Why?" Every
+answer brings another why, down to the day he left home at fifteen, through
 
-**St. Louis → Granada → Brno → Munich → Madrid.**
+**Madrid → Munich → Brno → Granada → St. Louis → next.**
 
-Each stop has a reading interval. Continuing to scroll pulls back into orbit,
-rotates to the next city and approaches the surface again. The whole journey is
-reversible, and the five location links also jump to individual chapters.
+Every little figure is one day since he left home. They live in the objects,
+take them apart and build the next one as the page scrolls, forwards and back.
 
 ## Run locally
 
@@ -18,42 +18,36 @@ npm run dev
 
 Open http://localhost:3000. This does not publish the site.
 
-## Implementation
+## The journey
 
-Next.js 16, React 19, TypeScript and Three.js. System typography with locally
-served Geist. No new dependencies are needed for the Earth sequence.
+Next.js 16, React 19, TypeScript, and a small WebGL2 renderer of its own. All
+the drawings are made in code: there are no models, textures or videos.
 
-- `src/content/places.ts`: chapter copy and city-centre coordinates, based on the
-  existing professional timeline. The route follows the education/work story;
-  graduation and work dates can overlap.
-- `src/components/descent/DescentExperience.tsx`: scroll, HTML chapters,
-  accessibility and rendering lifecycle.
-- `src/components/descent/journey.ts`: entrance sequence.
-- `src/components/descent/earth-journey.ts`: departure, orbital transfer, landing
-  and reading intervals.
-- `src/components/descent/create-descent.ts`: monitor, star tunnel and camera.
-- `src/components/descent/create-earth.ts`: globe, day/night shading, moving
-  clouds, atmosphere, geographic markers and flight arcs.
-- `src/app/globals.css`: dark theme and mobile layouts.
+- `src/components/journey/story.ts`: the thirteen steps, their words, their
+  length on the scroll, and `LEFT_HOME`, the date every day is counted from.
+- `src/components/journey/Journey.tsx`: the page, its words for people and
+  search engines without the drawing, and the lifecycle of the scene.
+- `src/components/journey/scene/scene.js`: what the figures and the camera do
+  at every step.
+- `src/components/journey/scene/toon.js`: the renderer (flat colours, ink
+  lines, one draw call per object).
+- `src/components/journey/scene/toy.js`: the kit the objects are built with;
+  each object has its own file next to it.
+- `src/components/journey/scene/people.js`: the figures and how they move.
+- `src/content/places.ts`: the cities the header lists.
 
-Earth maps are stored locally under `public/textures/earth/` (about 1.6 MB total).
-They are by [Solar System Scope / INOVE](https://www.solarsystemscope.com/textures/),
-used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with credit
-in the experience and `ATTRIBUTION.md`. This is a globe-level journey, not a street
-map or terrain simulation.
-
-The scene loads separately, pixel ratio is capped, and rendering pauses when
-hidden. Reduced-motion visitors get static city views without the flight.
-If WebGL is unavailable, a CSS globe and the same chapters remain accessible.
-Visitors without JavaScript get a readable list of all five chapters.
-The previous machine code remains in `src/components/machine`, unloaded.
+The scene loads separately, pixel ratio is capped and lowered when the browser
+struggles. Without WebGL or JavaScript the whole story can still be read.
+The coastline in `coast.js` is from [Natural Earth](https://www.naturalearthdata.com/)
+(public domain). The previous machine code remains in `src/components/machine`,
+unloaded.
 
 ## Checks and builds
 
 ```sh
 npm test -- --run
 npx tsc --noEmit
-npx eslint src/components/descent src/content/places.ts
+npx eslint src/components/journey src/content
 npm run build
 ```
 

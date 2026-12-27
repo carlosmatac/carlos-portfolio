@@ -31,7 +31,7 @@ describe("Site header", () => {
     const list = document.getElementById(toggle.getAttribute("aria-controls")!)!;
     expect(list.hidden).toBe(false);
     const stations = within(list).getAllByRole("link");
-    expect(stations.map(link => link.getAttribute("href"))).toEqual(["/journey#earth", "/journey#st-louis", "/journey#granada", "/journey#brno", "/journey#munich", "/journey#madrid", "/next-station"]);
+    expect(stations.map(link => link.getAttribute("href"))).toEqual(["/journey#madrid", "/journey#munich", "/journey#brno", "/journey#granada", "/journey#st-louis", "/journey#next"]);
     fireEvent.click(stations[2]);
     expect(list.hidden).toBe(true);
     fireEvent.click(toggle);

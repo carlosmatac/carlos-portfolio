@@ -1,10 +1,7 @@
 import { places } from "./places";
 
-/** The journey's stops, in order: the Earth first, then each city. */
-export const STATIONS = [
-  { id: "earth", label: "Earth", detail: "Where it starts" },
-  ...places.map(place => ({ id: place.id as string, label: place.city as string, detail: place.period as string })),
-];
+/** The journey's stops, in the order it tells them: it starts today and goes back to the day he left home. */
+export const STATIONS = [...places].reverse().map(place => ({ id: place.id as string, label: place.city as string, detail: place.period as string }));
 
-/** Fired on window by the journey whenever it settles on, or leaves for, another station. */
+/** Fired on window by the journey whenever it reaches another station. */
 export const JOURNEY_STOP_EVENT = "journey:stop";

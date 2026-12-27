@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import NextStation from "@/components/next-station/NextStation";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Next station",
-  description: "St. Louis, Granada, Brno, Munich, Madrid. The journey so far, and the stop that is not on the map yet.",
-};
-
-export default function NextStationPage() {
-  return <NextStation />;
+/** The next station has no page of its own any more: it is how the journey ends. */
+export default function NextStationPage(): never {
+  redirect("/journey#next");
 }

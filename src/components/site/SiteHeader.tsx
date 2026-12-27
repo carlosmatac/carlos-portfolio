@@ -71,18 +71,18 @@ export default function SiteHeader() {
                 {STATIONS.map((station, index) => (
                   <li key={station.id}>
                     <a href={`/journey#${station.id}`} data-journey-target={station.id} aria-current={current === station.id ? "step" : undefined} onClick={close}>
-                      <span className="site-station-index">{String(index).padStart(2, "0")}</span>
+                      <span className="site-station-index">{String(index + 1).padStart(2, "0")}</span>
                       <span className="site-station-name">{station.label}</span>
                       <span className="site-station-detail">{station.detail}</span>
                     </a>
                   </li>
                 ))}
                 <li>
-                  <Link className="site-station-next" href="/next-station" aria-current={pathname === "/next-station" ? "page" : undefined} onClick={close}>
-                    <span className="site-station-index">{String(STATIONS.length).padStart(2, "0")}</span>
+                  <a className="site-station-next" href="/journey#next" data-journey-target="next" aria-current={current === "next" ? "step" : undefined} onClick={close}>
+                    <span className="site-station-index">{String(STATIONS.length + 1).padStart(2, "0")}</span>
                     <span className="site-station-name">Next station</span>
                     <span className="site-station-detail">?</span>
-                  </Link>
+                  </a>
                 </li>
               </ul>
             </div>
