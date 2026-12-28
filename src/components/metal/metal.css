@@ -1,8 +1,9 @@
 /* The home page: one fixed white screen. The canvas draws, the words sit on top. */
 html:has(.mt) { background: #fff; color-scheme: light; }
 html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overscroll-behavior: none; }
-.mt { --ink: #0b0c10; --quiet: #6a6e78; --hello: 0; --about: 0; --ring: 34cqh; --words: 47cqh; --dark: 0; --ready: 0; position: fixed; inset: 0; overflow: hidden; container-type: size; background: #fff; color: var(--ink); font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; user-select: none; -webkit-user-select: none; }
+.mt { --ink: #0b0c10; --quiet: #6a6e78; --hello: 0; --about: 0; --ring: 34cqh; --words: 47cqh; --dark: 0; --ready: 0; position: fixed; z-index: 10; inset: 0; overflow: hidden; container-type: size; background: #fff; color: var(--ink); font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; user-select: none; -webkit-user-select: none; }
 .mt[data-mode="live"] { touch-action: none; }
+.mt[data-climbing][data-mode="wait"] { opacity: 0; }
 .mt button, .mt a { font: inherit; letter-spacing: inherit; color: inherit; }
 .mt button { border: 0; background: none; padding: 0; cursor: pointer; }
 .mt :focus-visible { outline: 2px solid #1f3a9e; outline-offset: 4px; }
@@ -22,6 +23,13 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 .mt-face { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 0 0 4px #c9ccd4, 0 8px 20px #0b0c1026; }
 .mt-hello h1 { margin: 0; font-size: clamp(21px, 1.75cqw, 30px); line-height: 1.22; font-weight: 500; letter-spacing: -.03em; color: var(--quiet); }
 .mt-hello h1 span { display: block; color: var(--ink); }
+.mt-hello h1 i { font-style: normal; }
+/* The word is already there, in metal. */
+.mt[data-mode="live"][data-hello="hi"] .mt-hello h1 i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Only while Carlos chooses what says hello. */
+.mt-try { position: absolute; z-index: 4; left: 24px; bottom: 24px; display: flex; gap: 4px; opacity: var(--ready); }
+.mt-try a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 14px; font-weight: 500; background: #eceef2; }
+.mt-try a[aria-current] { background: var(--ink); color: #fff; }
 .mt-next { grid-column: 1 / -1; justify-self: center; min-height: 44px; font-size: 15px; font-weight: 500; }
 .mt-next i { display: inline-block; font-style: normal; transition: transform .3s; }
 .mt-next:hover i { transform: translateX(5px); }

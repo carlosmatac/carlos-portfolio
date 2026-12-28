@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { borrowed, climbed, isClimbing, want } from "@/components/journey/lend";
 import { GitHubIcon, LinkedInIcon, MailIcon, XIcon } from "@/components/site/icons";
 import { apps } from "@/content/apps";
 import { site } from "@/content/site";
@@ -20,6 +21,11 @@ type Stage = {
 };
 type Frame = { open: number; falling: number; about: number; dark: number; hello: number; ready: number; words: number; ring: number };
 type Film = "silent" | "playing" | "paused" | "failed";
+
+/** What says hello. While Carlos chooses, ?hello= shows each one of them. */
+const HELLOS = ["hi", "boy", "drop"] as const;
+type Hello = (typeof HELLOS)[number];
+const helloOf = (search: string) => HELLOS.find(it => it === new URLSearchParams(search).get("hello")) ?? "hi";
 
 const ABOUT = 6;
 const SEEN = "metal-seen";
@@ -50,19 +56,25 @@ export default function MetalHome() {
   const [place, setPlace] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
   const [film, setFilm] = useState<Film>("silent");
+  const [hello, setHello] = useState<Hello>("hi");
+  // Coming back up from the Journey, that is what is seen until the metal is ready.
+  const [climbing] = useState(isClimbing);
 
   useEffect(() => {
     let over = false;
     const host = root.current!, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const start = Math.max(0, placeOf(window.location.hash));
+    const says = helloOf(window.location.search);
+    const climb = isClimbing() && !still;
+    const start = isClimbing() ? ABOUT : Math.max(0, placeOf(window.location.hash));
     const intro = !still && !start && !sessionStorage.getItem(SEEN);
     const run = async () => {
       const [{ mount }] = await Promise.all([import("./stage"), document.fonts.load("800 100px Geist").catch(() => null)]);
       if (over) return;
+      setHello(says);
       const made = mount(canvas.current!, {
         apps: apps.map(({ id, word, loop, film }) => ({ id, word, loop, film: film && hosted(film) })),
         family: getComputedStyle(host).fontFamily,
-        intro, still, start,
+        hello: says, intro, still, start, climb, story: borrowed,
         onPlace: (now: number) => {
           setPlace(now);
           window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname + window.location.search);
@@ -85,6 +97,7 @@ export default function MetalHome() {
       }) as Stage | null;
       if (!made) return setMode("plain");
       stage.current = made;
+      climbed();
       setMode("live");
       router.prefetch("/journey");
       if (process.env.NODE_ENV !== "production") (window as unknown as { metal: Stage }).metal = made;
@@ -92,6 +105,15 @@ export default function MetalHome() {
     run().catch(() => { if (!over) setMode("plain"); });
     return () => { over = true; stage.current?.dispose(); stage.current = null; };
   }, [router]);
+
+  // The Journey gets ready behind, once the first impression is over, so that he can fall into it without a cut.
+  useEffect(() => {
+    if (mode !== "live" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (place > 3) { want(true); return; }
+    const timer = setTimeout(() => want(true), 4500);
+    return () => clearTimeout(timer);
+  }, [mode, place]);
+  useEffect(() => { if (isClimbing()) want(true); return () => want(false); }, []);
 
   const close = useCallback(() => stage.current?.open(null), []);
   useEffect(() => {
@@ -113,7 +135,7 @@ export default function MetalHome() {
   const shown = opened == null ? null : apps[opened];
 
   return (
-    <div className="mt" ref={root} data-mode={mode} data-place={place} data-open={shown ? "yes" : "no"}>
+    <div className="mt" ref={root} data-mode={mode} data-place={place} data-hello={hello} data-open={shown ? "yes" : "no"} data-climbing={climbing || undefined}>
       <noscript><style>{PLAIN}</style></noscript>
       <canvas ref={canvas} className="mt-canvas" aria-hidden="true" />
 
@@ -122,7 +144,7 @@ export default function MetalHome() {
         <nav className="mt-pills" aria-label="Main">
           <button type="button" aria-current={app ? "true" : undefined} onClick={() => stage.current?.go(1)}>Work</button>
           <button type="button" aria-current={place === ABOUT ? "true" : undefined} onClick={() => stage.current?.go(ABOUT)}>About</button>
-          <Link href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); stage.current?.go(ABOUT); stage.current?.fall(); }}>Journey</Link>
+          <Link href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); stage.current?.fall(); }}>Journey</Link>
         </nav>
         <a className="mt-mail" href={`mailto:${site.email}`}>Write to me</a>
       </header>
@@ -130,7 +152,7 @@ export default function MetalHome() {
       <main>
         <section className="mt-hello" aria-label="Hello" inert={live && place !== 0}>
           <Image className="mt-face" src="/images/home/carlos-bw.webp" alt="Carlos Mata" width={160} height={160} priority />
-          <h1><span>Hi, I’m Carlos.</span> I build software and design cool stuff.</h1>
+          <h1><span><i>Hi, </i>I’m Carlos.</span> I build software and design cool stuff.</h1>
           <button className="mt-next" type="button" onClick={() => stage.current?.go(1)}>See my work <i aria-hidden="true">→</i></button>
         </section>
 
@@ -164,6 +186,12 @@ export default function MetalHome() {
           <Link className="mt-fall" href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); stage.current?.fall(); }}>How I got here</Link>
         </section>
       </main>
+
+      {live && place === 0 && (
+        <nav className="mt-try" aria-label="Which hello">
+          {HELLOS.map((it, i) => <a key={it} href={`/?hello=${it}`} aria-current={it === hello ? "true" : undefined} onClick={() => sessionStorage.removeItem(SEEN)}>{i + 1}</a>)}
+        </nav>
+      )}
 
       {shown && (
         <section className="mt-project" role="dialog" aria-label={shown.name}>

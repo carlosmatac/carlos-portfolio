@@ -21,17 +21,21 @@ Open http://localhost:3000. This does not publish the site.
 
 ## The home page
 
-It never scrolls: the wheel, a drag, the arrows or the menu move a row with the
-C, five projects as apps and his own profile in metal around the words about
-him, which turns into the hole that leads to the journey. An app that opens
-turns into a metal screen where its film plays, silent or with its sound.
-Everything is cold silver, and colour only comes out where it is touched.
+It never scrolls: the wheel, a drag, the arrows or the menu move a row with a
+hello, five projects as apps and his own profile in metal around the words
+about him. An app that opens turns into a metal screen where its film plays,
+silent or with its sound. Everything is cold silver, and colour only comes out
+where it is touched.
+
+One notch more and the figure jumps into the head. There he loses the metal,
+the colour gets loose and what is inside is the journey: the page goes in after
+him, and one notch up at the beginning of the journey comes back out.
 
 - `src/content/apps.ts`: the five projects, their words, films and links.
 - `src/components/metal/MetalHome.tsx`: the page and its words, which are real
   text. Without WebGL or JavaScript they make an ordinary page.
 - `src/components/metal/stage.js`: what happens when: the row, the drop, the
-  figure, the project that opens and the fall.
+  figure, the project that opens and the fall into the journey (`dive`).
 - `src/components/metal/shaders.js`: the metal, the glass of the edges, the
   heat and the hole. `figure.js` poses the figure, `word.js` blows up names and
   `outline.js` is the line of his profile, traced from a photo.
@@ -49,6 +53,9 @@ the drawings are made in code: there are no models, textures or videos.
   length on the scroll, and `LEFT_HOME`, the date every day is counted from.
 - `src/components/journey/Journey.tsx`: the page, its words for people and
   search engines without the drawing, and the lifecycle of the scene.
+- `src/components/journey/JourneyHost.tsx`: keeps the journey on, from the
+  layout, while the address goes from the home page to it and back. `lend.ts`
+  is how the home page borrows its pictures during the fall.
 - `src/components/journey/scene/scene.js`: what the figures and the camera do
   at every step.
 - `src/components/journey/scene/toon.js`: the renderer (flat colours, ink

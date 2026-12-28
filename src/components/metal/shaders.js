@@ -28,6 +28,16 @@ float soft(vec2 u){vec2 n=vec2(textureSize(outline,0)),x=u*n-.5,f=fract(x);x-=f;
 float rim(vec2 p,float r){float o=length(p)-r;if(turn<=0.)return o;
   vec2 u=p/r+vec2(0.,.5),e=clamp(u,-1.52,1.52);return mix(o,(soft(e/3.2+.5)+length(u-e))*r,turn);}`;
 
+/**
+ * The colour that gets loose when he lands in his own head: a wave from there (xy, how far it has got) that turns the metal into a drawing.
+ * Its colours are the ones of the Journey: his marker, with a lighter side, a darker one and a rim of ink.
+ */
+const WAVE = `
+uniform vec3 wave;
+float front(vec2 p){vec2 d=p-wave.xy;float a=atan(d.y,d.x);return wave.z-length(d)-smoothstep(.05,.7,wave.z)*(.055*sin(a*4.+t*2.)+.03*sin(a*7.-t*3.+1.));}
+const vec3 INK=vec3(.035,.03,.04),MARKER=vec3(.27,.47,1.);
+vec3 drawn(vec3 n,float edge){float l=dot(n,vec3(-.42,.55,.72));vec3 c=MARKER;c=mix(c,vec3(.45,.63,1.),smoothstep(.80,.83,l));c=mix(c,vec3(.17,.31,.80),smoothstep(.36,.33,l));return mix(INK,c,edge);}`;
+
 export const FULL = `${HEAD}
 void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}`;
 
@@ -61,11 +71,14 @@ ${SCREEN}
 uniform vec4 pool;uniform float dark;out vec4 o;
 void main(){vec2 d=(here()-pool.xy)/pool.zw;float r=dot(d,d);if(r>1.)discard;float k=1.-r;o=vec4(vec3(.05,.06,.10)*0.,k*k*dark);}`;
 
-/** The row of apps, seen through the page: glass at both sides and, when it opens, a hole that bends what is around it. */
+/**
+ * The row of apps, seen through the page: glass at both sides and, when it opens, a hole that bends what is around it.
+ * Inside the hole there is light until the wave comes, and then the Journey. lens: where its picture is, its size and how much of its height is seen.
+ */
 export const PAGE = `${HEAD}
 ${SCREEN}
-${RIM}
-uniform sampler2D row;uniform float asp,glass,bend,dark;uniform vec3 hole;out vec4 o;
+${RIM}${WAVE}
+uniform sampler2D row,story;uniform float asp,glass,bend,edge;uniform vec3 hole;uniform vec4 lens;out vec4 o;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5453);}
 vec3 look(vec2 p){vec2 u=vec2(p.x/asp,p.y)*.5+.5;vec2 s=clamp(u,vec2(.001),vec2(.999));return mix(vec3(1.),texture(row,s).rgb,step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5));}
 void main(){vec2 p=here(),q=p;float r=1e3;
@@ -77,18 +90,24 @@ void main(){vec2 p=here(),q=p;float r=1e3;
     c=sum/w;c+=(1.-c)*.10*e;}
   else c=look(q);
   float px=1./U;
-  if(bend>.001){float in_=smoothstep(px,-px,r);float near=exp(-max(r,0.)*3.4);c*=1.-dark*near*.75;vec3 inside=mix(vec3(1.)-.11*smoothstep(-hole.z*.38,0.,r),vec3(.012,.016,.028),dark);c=mix(c,inside,in_*smoothstep(0.,.25,bend));}
+  if(bend>.001){float in_=smoothstep(px,-px,r);vec3 inside=vec3(1.)-.11*smoothstep(-hole.z*.38,0.,r);
+    if(wave.z>0.){float k=front(p);vec2 u=(p-lens.xy)/lens.z;u=vec2(u.x/asp*.5+.5,(.5-u.y*.5)*lens.w);// past the sides of the picture there is more crowd, and under it the floor is dark
+      float over=max(-u.x,u.x-1.),m=.17-abs(mod(max(over,0.),.34)-.17);vec2 v=vec2(over<0.?u.x:u.x<0.?m:1.-m,min(u.y,1.));
+      inside=mix(inside,texture(story,v).rgb*step(u.y,1.)*(1.-smoothstep(.95,1.,u.y)*edge),smoothstep(-px,px,k));
+      inside=mix(inside,mix(INK,MARKER,smoothstep(.030+px,.030-px,abs(k+.012))),smoothstep(.040+px,.040-px,abs(k+.012)));}
+    c=mix(c,inside,in_*smoothstep(0.,.25,bend));}
   o=vec4(c,1.);}`;
 
-/** The drop. It is a ball, his C or, when `his`, his profile and the rim of the hole it turns into: always the same metal. */
+/** The drop, with the droplets that come out of it, or, when `his`, his profile: always the same metal. */
 export const METAL = `${HEAD}
 ${SCREEN}${STUDIO}
-${RIM}
-uniform bool his;uniform vec2 at;uniform float R,ra,rb,gap,shape,wob,mirror,shade;uniform sampler2D row;out vec4 o;
+${RIM}${WAVE}
+uniform bool his;uniform vec2 at;uniform float R,ra,rb,shape,wob,mirror,shade;uniform vec3 blobs[3];uniform sampler2D row;out vec4 o;
+float join(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float field(vec2 p){float k=1./max(R,ra+rb);vec2 w=p*k;float n=wob*(sin(w.x*3.1+t*1.7)*sin(w.y*2.7-t*1.3)+.5*sin(w.x*5.3-w.y*4.1+t*2.3))/k;
-  float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;vec2 q=vec2(abs(p.y),-p.x);float a=3.14159-gap;vec2 s=vec2(sin(a),cos(a));
-  float arc=his?abs(rim(p,ra))-rb:(s.y*q.x>s.x*q.y?length(q-s*ra):abs(length(q)-ra))-rb;return mix(ball,arc,shape)+n;}
-void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape),far=big+w*2.6;if(!his&&dot(p,p)>far*far)discard;float d=field(p);if(d>w*3.2)discard;
+  float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;if(!his){for(int i=0;i<3;i++)if(blobs[i].z>0.)ball=join(ball,length(p-blobs[i].xy)-blobs[i].z,.62*R);return ball+n;}
+  return mix(ball,abs(rim(p,ra))-rb,shape)+n;}
+void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape);if(!his&&length(p)>R*4.6)discard;float d=field(p);if(d>w*3.2)discard;
   float drop=smoothstep(w*1.5,-w*.7,field(p+vec2(0.,w*.8)));drop*=drop*shade*.24;
   if(d>px*1.5){o=vec4(0.,0.,0.,drop);if(drop<.003)discard;return;}
   float e=max(w*.05,px*.75);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);
@@ -97,7 +116,9 @@ void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb
   // the flags of the studio stand almost flat to a mouth: turned, the lips of the profile stop blinking between black and white
   vec3 r=reflect(vec3(0.,0.,-1.),n);if(his)r.xy=mat2(.54,.84,-.84,.54)*r.xy;vec3 c=studio(r,.0);c*=.80+.20*smoothstep(1.,.55,s);
   if(mirror>0.){vec2 u=(gl_FragCoord.xy+n.xy*U*.42)/res;vec3 m=texture(row,clamp(u,.002,.998)).rgb;c=mix(c,c*(.25+.85*m),mirror);}
-  c=heated(c,warmth());float a=smoothstep(px,-px,d);o=vec4(c*a,a+drop*(1.-a));}`;
+  c=heated(c,warmth());
+  if(his&&wave.z>0.){float k=front(here());c=mix(c,drawn(n,smoothstep(px*.6,-px*.6,d+max(w*.16,px*1.3))),smoothstep(-.03,.03,k));drop*=smoothstep(.3,0.,k);}
+  float a=smoothstep(px,-px,d);o=vec4(c*a,a+drop*(1.-a));}`;
 
 /** A film made tiny: the light that the screen throws on what is around it. */
 export const LIGHT = `${HEAD}
@@ -148,10 +169,10 @@ uniform vec2 res;uniform vec4 box;uniform float U;out vec2 uv;
 void main(){vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));uv=vec2(q.x,1.-q.y);gl_Position=vec4((box.xy+(q-.5)*box.zw)*U*2./res,0.,1.);}`;
 export const WORD = `${HEAD}
 ${SCREEN}${STUDIO}
-in vec2 uv;uniform sampler2D word,row;uniform vec2 texel;uniform float air;out vec4 o;
-void main(){vec2 T=texture(word,uv).rg;float a=smoothstep(.5-.42,.5+.42,T.g+(air-1.)*.9);vec2 e=texel*1.5;
+in vec2 uv;uniform sampler2D word,row;uniform vec2 texel;uniform float air,under_;out vec4 o;
+void main(){vec2 T=texture(word,uv).rg;float a=smoothstep(.5-.42,.5+.42,T.g+(min(air,1.)-1.)*.9);vec2 e=texel*1.5;
   vec2 g=vec2(texture(word,uv+vec2(e.x,0.)).r-texture(word,uv-vec2(e.x,0.)).r,texture(word,uv-vec2(0.,e.y)).r-texture(word,uv+vec2(0.,e.y)).r)/3.;
-  float under=texture(word,uv+vec2(0.,-9.)*texel).g*.10*air;
+  float under=texture(word,uv+vec2(0.,-9.)*texel).g*under_*air;
   if(a<.004){o=vec4(0.,0.,0.,under);return;}
   vec3 n=normalize(vec3(-g*(5.2*air),1.));vec3 c=studio(reflect(vec3(0.,0.,-1.),n),uv.x*1.6);c*=.46+.50*smoothstep(0.,.42,T.r*.11);
   vec2 m=(gl_FragCoord.xy+n.xy*U*.5)/res;c=mix(c,c*.35+texture(row,clamp(m,.002,.998)).rgb*.75,.38);c=heated(c,warmth());o=vec4(c*a,a+under*(1.-a));}`;
@@ -159,7 +180,8 @@ void main(){vec2 T=texture(word,uv).rg;float a=smoothstep(.5-.42,.5+.42,T.g+(air
 /** Today's little figure. The same boy of the Journey, poured in metal. */
 export const BOY = `${HEAD}
 ${SCREEN}${STUDIO}
-uniform vec3 J[16],hf,hu;uniform vec2 at;uniform float size,melt,alive;out vec4 o;
+const vec3 MARKER=vec3(.27,.47,1.);
+uniform vec3 J[16],hf,hu;uniform vec2 at;uniform float size,melt,alive,gone;out vec4 o;
 float cap(vec3 p,vec3 a,vec3 b,float r,float s){vec3 u=p-a,v=b-a;float h=clamp(dot(u,v)/max(dot(v,v),1e-6),0.,1.);return length(u-v*h)-mix(r,s,h);}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float map(vec3 p){float k=.034+melt*.25;vec3 hip=(J[0]+J[4])*.5;float d=cap(p,hip+vec3(0.,.045,0.),J[14]-vec3(0.,.035,0.),.122,.098);
@@ -169,8 +191,10 @@ float map(vec3 p){float k=.034+melt*.25;vec3 hip=(J[0]+J[4])*.5;float d=cap(p,hi
   float hair=max(length(q-hu*.010)-r*1.10,-(dot(N,hu)-line)*r*.8);s=smin(s,hair,.012);return smin(d,s,.02+melt*.3)-melt*.05;}
 void main(){vec2 p=(here()-at)/size;if(abs(p.x)>.62||p.y<-.32||p.y>1.08)discard;float px=1./(U*size);vec3 ro=vec3(p,.7);float z=0.,d=1.,m=1.;
   for(int i=0;i<44;i++){d=map(ro-vec3(0.,0.,z));m=min(m,d);if(d<.0016||z>1.5)break;z+=d*.92;}
-  if(m>px*1.2)discard;float a=d<.004?1.:smoothstep(px*1.2,0.,m);vec3 h=ro-vec3(0.,0.,z);vec2 e=vec2(.004,-.004);
+  if(m>px*1.2)discard;float a=d<.004?1.:smoothstep(px*1.2,0.,m);
+  // the metal runs off him, from his feet up, and leaves the drawing of him that was under it
+  float off=p.y-gone+.03*sin(p.x*17.+t*9.);if(gone>0.){a*=smoothstep(-px,px,off);if(a<=0.)discard;}vec3 h=ro-vec3(0.,0.,z);vec2 e=vec2(.004,-.004);
   vec3 n=normalize(e.xyy*map(h+e.xyy)+e.yyx*map(h+e.yyx)+e.yxy*map(h+e.yxy)+e.xxx*map(h+e.xxx));if(n.z<0.)n.z=0.;n=normalize(n+vec3(0.,0.,.02));
   vec3 c=studio(reflect(vec3(0.,0.,-1.),n),2.);c*=.42+.58*smoothstep(0.,.62,n.z);float up=smoothstep(-.1,.35,h.y);c*=.82+.18*up;
   vec3 q=h-J[15];if(length(q)<.178&&melt<.3){vec3 N=normalize(q),sd=cross(hu,hf);for(int i=0;i<2;i++){vec3 E=normalize(hf*.93+sd*(i==0?.36:-.36)-hu*.10),D=N-E;float k=length(vec2(dot(D,hu)*.70/max(alive,.08),dot(D,sd)))-.088;c=mix(c,vec3(.02,.025,.04),smoothstep(px*7.,-px*2.,k)*step(0.,dot(N,E)));}}
-  c=heated(c,warmth()*.8);o=vec4(c*a,a);}`;
+  c=heated(c,warmth()*.8);if(gone>0.)c=mix(MARKER,c,smoothstep(.02,.09,off));o=vec4(c*a,a);}`;

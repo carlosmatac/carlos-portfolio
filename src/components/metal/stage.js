@@ -1,9 +1,10 @@
 /*
  * The home page: one drop of liquid metal that does everything.
- * It falls in, becomes the C of Carlos, melts into a little figure that pushes the apps by, opens as a ring around the words
- * about him and ends as the hole that leads to the Journey. Everything is cold silver; colour only comes out where it is touched.
+ * It falls in, says hello, becomes a little figure that pushes the apps by and opens as his profile around the words
+ * about him. Everything is cold silver; colour only comes out where it is touched. At the end he jumps into his own head: there he
+ * loses the metal, the colour gets loose and what is inside is the Journey, with its drawings.
  *
- * Space: the screen is 2 units high, 0,0 in the middle. The row has six places: 0 is the C, 1 to 5 the apps, and 6 is place 0
+ * Space: the screen is 2 units high, 0,0 in the middle. The row has six places: 0 is the hello, 1 to 5 the apps, and 6 is place 0
  * again, now with the ring. `pos` is the place in the middle of the screen.
  */
 import { APP, APP_VERT, BOY, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
@@ -12,7 +13,11 @@ import { toolbox } from "./gl";
 import { outline } from "./outline";
 import { inflate } from "./word";
 
-const SLOTS = 6, ABOUT = 6, FALL_PULL = 620;
+const SLOTS = 6, ABOUT = 6;
+/** What the wheel has to turn at the ring to go on to the Journey: one notch of a mouse is 100. */
+const NOTCH = 90;
+/** The fall into the Journey, in seconds: he lands inside his own head, the colour gets loose, we step back to see it all and go in after him. */
+const JUMP = 0.08, LAND = 0.76, BACK = 1.02, ENTER = 1.66, END = 2.8;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
 const ease = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -23,7 +28,8 @@ const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean,
+ * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, hello: "hi" | "boy" | "drop", intro: boolean, start: number, still: boolean, climb: boolean,
+ *   story: () => { paint: (seconds: number) => { canvas: HTMLCanvasElement, width: number, height: number, x: number, y: number, tall: number } } | null,
  *   onPlace: (place: number) => void, onOpen: (app: number | null) => void,
  *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void,
  *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number, words: number, ring: number }) => void }} options
@@ -31,7 +37,7 @@ const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 export function mount(canvas, options) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  const { apps, still } = options, kit = toolbox(gl), { bind } = kit;
+  const { apps, still, hello } = options, kit = toolbox(gl), { bind } = kit;
   const float = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   const P = {
     heat: kit.program(HEAT), app: kit.program(APP, APP_VERT), shade: kit.program(SHADE), page: kit.program(PAGE),
@@ -50,7 +56,11 @@ export function mount(canvas, options) {
   const page = canvas.parentElement;
   let over = false, raf = 0, W = 0, H = 0, U = 1, asp = 1, scale = 1, S = 0.46, D = 1.12, middle = 0.05;
   let time = 0, last = 0, pos = options.start, aim = options.start, vel = 0, drift = 0, rest = 0, age = options.intro ? 0 : 99;
-  let open = 0, opened = -1, showing = -1, play = 0, pull = 0, falling = 0, fell = false, place = -1, resting = 0;
+  let open = 0, opened = -1, showing = -1, play = 0, pull = 0, place = -1;
+  // the fall: how far (0 to 1), which way, how much faster it is asked to go and if it has been told
+  let falling = options.climb ? 1 : 0, way = options.climb ? -1 : 1, hurry = 0, fell = false, soon = false, waited = 0;
+  // how long he has been at the ring, and if the hand that brought him there has stopped
+  let here = 0, quiet = false, wheeled = 0;
   let slow = 0, frames = 0, tries = 2;
   const pointer = { x: 0, y: 0, px: 0, py: 0, on: false, down: null, fresh: false, seen: 0 };
   const strokes = new Float32Array(16), brushes = new Float32Array(8);
@@ -121,10 +131,36 @@ export function mount(canvas, options) {
     Object.assign(word, it, { air: 0, age: 0, ready: true });
   };
 
+  // ---- what says hello at the first place: the word, blown up, with the figure as the dot of its i; the figure himself; or the drop
+  const hiMap = kit.texture(), hi = { air: options.intro ? 0 : 1, v: 0, w: 1, h: 1, pad: 0, size: 1, stem: 0, top: 0 };
+  if (hello === "hi") {
+    const it = inflate(["h\u0131"], options.family, 900, 420, 0.035), ink = (x, y) => it.data[(y * it.w + x) * 2 + 1] > 0.5;
+    const column = x => { for (let y = 0; y < it.h; y++) if (ink(x, y)) return y; return -1; };
+    let right = it.w - 1;
+    while (right > 0 && column(right) < 0) right--;
+    let left = right;
+    while (left > 0 && column(left) >= 0) left--;
+    Object.assign(hi, { w: it.w, h: it.h, pad: it.pad, size: it.size, stem: (left + right) / 2, top: column(Math.round((left + right) / 2)) });
+    gl.bindTexture(gl.TEXTURE_2D, hiMap);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, it.w, it.h, 0, gl.RG, gl.FLOAT, it.data);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  }
+  /** Where the word is, how big a dot of its picture is and where the stem of the i ends. */
+  const hiBox = () => {
+    const unit = Math.min(1.06, asp * 1.5) / hi.size, w = hi.w * unit, h = hi.h * unit, x = slotX(0) - (asp < 0.8 ? 0.02 : 0.03), base = middle - (asp < 0.8 ? 0.12 : 0.31);
+    // the baseline is at .76 of the letter, from the edge of the picture
+    const y = base + (hi.pad + hi.size * 0.76) * unit - h / 2;
+    return { x, y, w, h, foot: base, stem: x - w / 2 + hi.stem * unit, top: y + h / 2 - hi.top * unit };
+  };
+  const HOME = { kind: hello === "hi" ? "hi" : hello === "boy" ? "big" : "ground", k: 0, dir: 1 };
+  /** The droplets that come out of the drop: one goes after the pointer and the others go round. */
+  const blobs = new Float32Array(9), chase = { x: 0, y: 0 };
+
   // ---- the little figure
-  const boy = { spot: { kind: "ground", k: 0, dir: 1 }, from: null, hop: 1, high: 0.3, x: 0, y: 0, yaw: 0, look: 0, phase: 0, walk: 0, push: 0, sit: 0, air: 0, size: 0, melt: 1, blink: 1 };
+  const boy = { spot: options.start ? { kind: "ground", k: 0, dir: 1 } : HOME, from: null, hop: 1, high: 0.3, x: 0, y: 0, yaw: 0, look: 0, phase: 0, walk: 0, push: 0, sit: 0, air: 0, size: 0, melt: 1, blink: 1, gone: 0, wave: 0, home: 0 };
   const slotX = k => {
-    // The nearest of the endless copies of a place. Place 0 only takes room while the C or the ring are in it.
+    // The nearest of the endless copies of a place. Place 0 only takes room while the hello or the ring are in it.
     const round = SLOTS - ease(0.15, 1, pos) * (1 - ease(5, 5.85, pos));
     return (wrap(k - pos - drift + round / 2, round) - round / 2) * D;
   };
@@ -138,8 +174,9 @@ export function mount(canvas, options) {
       const b = windowBox();
       return { x: b.x + mix(S * 0.30, b.A * 0.52, clamp(win.s)), y: b.y + b.B, yaw: -0.15 };
     }
+    if (spot.kind === "hi") { const b = hiBox(); return { x: b.stem, y: b.top - 0.012, yaw: -0.12 }; }
+    if (spot.kind === "big") return { x: slotX(0), y: floor + 0.07, yaw: 0 };
     if (spot.kind === "ring") { const r = ringAt(); return { x: r.x + SEAT.x * r.r, y: r.y + SEAT.y * r.r + lineOf(), yaw: -0.5 }; }
-    if (spot.kind === "hole") return { x: 0, y: middle - 0.1, yaw: 0 };
     return { x: slotX(spot.k) + spot.dir * (S + big * 0.24), y: floor + 0.004, yaw: -spot.dir * 1.25 };
   };
   /** Where the screen of an app ends up: to the right of its words or, on a phone, above them. */
@@ -176,7 +213,7 @@ export function mount(canvas, options) {
   const go = (to, soft) => {
     if (falling) return;
     aim = clamp(to, 0, ABOUT);
-    if (!soft) resting = 0;
+    if (!soft) soon = false;
     if (age < 3) age = Math.max(age, 2.2);
     pull = 0;
   };
@@ -203,9 +240,46 @@ export function mount(canvas, options) {
   };
   const fall = () => {
     if (falling) return;
+    if (still) { if (!fell) { fell = true; options.onFall(); } return; }
+    if (Math.abs(pos - ABOUT) > 0.05) { go(ABOUT); pos0 = ABOUT; soon = true; return; }
     aim = ABOUT;
-    falling = 0.0001;
-    send({ kind: "hole", k: 0, dir: 1 }, 0.3);
+    soon = false;
+    falling = 0.0001; way = 1; hurry = waited = 0;
+    borrow(0.016);
+  };
+
+  // ---- the Journey, borrowed
+  const storyMap = kit.texture();
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+  let lent = null;
+  const borrow = dt => {
+    const scene = options.story();
+    if (!scene) return false;
+    lent = scene.paint(dt);
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D, storyMap);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lent.canvas);
+    return true;
+  };
+  /** Everything about the fall at this moment, so that it can also be played backwards. */
+  const dive = () => {
+    const T = falling * END, ring = ringAt(), tall = asp < 0.8, w = canvas.clientWidth, h = canvas.clientHeight;
+    // where the Journey has him standing, in the units of the page
+    const him = lent ? { x: ((lent.x / w) * 2 - 1) * asp, y: 1 - (lent.y / h) * 2, tall: (lent.tall / h) * 2 } : { x: 0, y: -0.8, tall: 0.2 };
+    // Three ways of seeing its picture: close to him when he lands, as tall as he was; small enough for its first scene to fit in the head; and as it is.
+    const near_ = (S * 0.8 * 0.94) / him.tall, small = ring.r * (tall ? 1.2 : 0.68);
+    const land = { x: ring.x - 0.06 * ring.r, y: ring.y - 0.46 * ring.r };
+    const close = { x: land.x - him.x * near_, y: land.y - him.y * near_, size: near_ };
+    const far = { x: ring.x - (tall ? 0.07 : -0.25) * ring.r, y: ring.y + (tall ? 0.34 : 0.25) * ring.r, size: small };
+    const between = (a, b, k) => { const size = a.size * (b.size / a.size) ** k, f = (size - a.size) / (b.size - a.size); return { x: mix(a.x, b.x, f), y: mix(a.y, b.y, f), size }; };
+    const k = ease(ENTER, END, T), lens = k > 0 ? between(far, { x: 0, y: 0, size: 1 }, k) : between(close, far, ease(BACK, ENTER, T));
+    // the head grows around the same point as what is in it, but it is nearer, so it goes by much sooner
+    const g = 14 ** k, eye = { x: far.x / (1 - small), y: far.y / (1 - small) }, f = clamp((T - LAND) / 0.7);
+    return {
+      T, k, lens, land, boy: { x: lens.x + him.x * lens.size, y: lens.y + him.y * lens.size, tall: him.tall * lens.size }, seen: lent ? h / lent.height : 1,
+      wave: 2.9 * f * (0.35 + 0.65 * f), hole: { x: eye.x + (ring.x - eye.x) * g, y: eye.y + (ring.y - eye.y) * g, r: ring.r * g, g },
+      jump: clamp((T - JUMP) / (LAND - JUMP)), gone: 1.12 * ease(LAND + 0.08, LAND + 0.5, T),
+    };
   };
   /** Is there something to press here? */
   const handy = (x, y) => (falling ? false : opened >= 0 ? inWindow(x, y) || onGroove(x, y) : place < ABOUT && (hit(x, y) >= 0 || (place === 0 && Math.hypot(x, y - middle) < S)));
@@ -225,10 +299,18 @@ export function mount(canvas, options) {
     if (e.ctrlKey) return;
     e.preventDefault();
     const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1);
-    if (falling) return;
+    const now = performance.now(), pause = now - wheeled > 160;
+    wheeled = now;
+    if (falling) { if (way > 0) hurry = Math.min(1, hurry + Math.abs(d) / 500); return; }
     if (opened >= 0) { if (Math.abs(d) > 24 && open > 0.9) show(null); return; }
     if (age < 2.2) age = 2.2;
-    if (aim >= ABOUT && d > 0) { if (resting > 0.55) { pull += d / FALL_PULL; if (pull >= 1) fall(); } return; }
+    // At the ring one more notch goes on to the Journey, but not with what is left of the push that brought him here.
+    if (aim >= ABOUT && d > 0) {
+      if (pause) quiet = true;
+      if (quiet && here > 0.4) { pull += d / NOTCH; if (pull >= 1) fall(); }
+      return;
+    }
+    quiet = false;
     pull = 0;
     aim = clamp(aim + clamp(d, -260, 260) / 520, 0, ABOUT);
     clearTimeout(wheelTimer);
@@ -253,7 +335,7 @@ export function mount(canvas, options) {
     if (!d.axis) return;
     const far = d.axis === 1 ? -dx / D : dy / (D * 0.9);
     d.far = far;
-    if (d.aim + far > ABOUT && resting > 0.4) pull = clamp((d.aim + far - ABOUT) * 1.7);
+    if (d.aim + far > ABOUT && here > 0.2) pull = clamp((d.aim + far - ABOUT) * 1.7);
     aim = clamp(d.aim + far, -0.15, ABOUT + 0.06);
   };
   const onUp = e => {
@@ -262,9 +344,9 @@ export function mount(canvas, options) {
     if (e.pointerType !== "mouse") pointer.on = false;
     if (!d || falling) return;
     if (d.axis) {
-      if (pull > 0.62) return fall();
-      pull = 0;
       const quick = performance.now() - d.t < 320 && Math.abs(d.far) > 0.06, base = Math.round(d.aim);
+      if (pull > 0.34 || (pull > 0 && quick)) return fall();
+      pull = 0;
       aim = clamp(quick ? base + Math.sign(d.far) : Math.round(d.aim + d.far + Math.sign(d.far) * 0.22), 0, ABOUT);
       pos0 = aim;
       return;
@@ -302,6 +384,8 @@ export function mount(canvas, options) {
   const poolUnder = (at, x, y, w, h, dark) => { gl.uniform4f(at.pool, x, y, w, h); gl.uniform1f(at.dark, dark); screenful(); };
 
   const think = dt => {
+    const goal = pointer.on ? { x: pointer.x, y: pointer.y } : { x: 0.5 * Math.sin(time * 0.5), y: middle + 0.12 + 0.3 * Math.sin(time * 0.8) }, off = { x: goal.x, y: goal.y - middle - 0.12 }, reach = Math.min(1, Math.min(0.62, asp * 0.62) / Math.max(0.01, Math.hypot(off.x, off.y)));
+    chase.x = near(chase.x, off.x * reach, 5, dt); chase.y = near(chase.y, middle + 0.12 + off.y * reach, 5, dt);
     const before = pos;
     time += dt; age += dt;
     // the row follows with a spring, never past the end
@@ -312,14 +396,16 @@ export function mount(canvas, options) {
     const about = ease(5.35, 6, pos);
     // around the ring the apps keep going, slowly
     if (about > 0.98 && !falling) { if (!still) drift += dt * 0.085; } else if (!falling) { const full = Math.round(drift / SLOTS) * SLOTS; drift = near(drift, full, 7, dt); if (Math.abs(drift - full) < 0.001) drift = 0; }
-    resting = pos === aim ? resting + dt : 0;
+    here = Math.abs(pos - ABOUT) < 0.05 ? here + dt : 0;
     if (!pointer.down) pull = Math.max(0, pull - dt * 0.9);
+    if (soon && here) fall();
     const now = Math.round(clamp(pos, 0, ABOUT));
     if (now !== place) { place = now; options.onPlace(place); }
 
     if (falling) {
-      falling = Math.min(1, falling + dt / (still ? 0.5 : 1.5));
-      if (falling >= 1 && !fell) { fell = true; options.onFall(); }
+      falling = clamp(falling + (way * dt * (1 + hurry)) / END);
+      if (falling * END > LAND - 0.12 && !borrow(dt) && way > 0 && (waited += dt) < 4) falling = Math.min(falling, (LAND - 0.04) / END); // he hangs in the air until it is there
+      if (falling >= 1 && way > 0 && !fell) { fell = true; options.onFall(); }
     }
     open = near(open, opened >= 0 ? 1 : 0, opened >= 0 ? 5.5 : 7.5, dt);
     if (Math.abs(open - (opened >= 0 ? 1 : 0)) < 0.001) open = opened >= 0 ? 1 : 0;
@@ -339,7 +425,7 @@ export function mount(canvas, options) {
 
     // who is where
     const moving = Math.abs(aim - pos) > 0.03 || !!pointer.down?.axis;
-    if (falling) { /* on his way down */ } else if (opened >= 0) { send({ kind: "app", k: opened + 1, dir: 1 }, 0.26); rest = 1; }
+    if (falling) { boy.spot = { kind: "ring", k: 0, dir: 1 }; boy.hop = 1; } else if (opened >= 0) { send({ kind: "app", k: opened + 1, dir: 1 }, 0.26); rest = 1; }
     else if (moving) {
       const dir = (Math.abs(vel) > 0.05 ? vel : aim - pos) >= 0 ? 1 : -1, k = dir > 0 ? Math.min(Math.floor(pos + 0.04), Math.max(0, Math.ceil(aim) - 1)) : Math.max(Math.ceil(pos - 0.04), Math.floor(aim) + 1);
       if (aim < ABOUT - 0.5 || pos < 5.2) send({ kind: "ground", k, dir });
@@ -350,15 +436,16 @@ export function mount(canvas, options) {
       if (rest > 0.25 && rest - dt <= 0.25 && place > 0 && place < ABOUT) letters(place - 1);
       if (place === ABOUT) send({ kind: "ring", k: 0, dir: 1 }, 0.4);
       else if (place > 0 && rest > 0.55) send({ kind: "app", k: place, dir: 1 }, 0.26);
-      else if (place === 0) send({ kind: "ground", k: 0, dir: 1 });
+      else if (place === 0) send(HOME, 0.4);
     }
     const to = where(boy.spot), was = { x: boy.x, y: boy.y };
     if (boy.hop < 1) {
-      boy.hop = Math.min(1, boy.hop + dt / (boy.spot.kind === "hole" ? 0.9 : 0.46));
-      const h = boy.hop, fx = boy.from.x - (pos + drift - boy.from.pos) * D * (boy.spot.kind === "ring" || boy.spot.kind === "hole" || opened >= 0 ? 0 : 1);
+      boy.hop = Math.min(1, boy.hop + dt / 0.46);
+      if (boy.hop === 1 && boy.spot.kind === "hi") hi.v -= 2.6;
+      const h = boy.hop, fx = boy.from.x - (pos + drift - boy.from.pos) * D * (boy.spot.kind === "ring" || opened >= 0 ? 0 : 1);
       boy.x = mix(fx, to.x, h); boy.y = mix(boy.from.y, to.y, h * h * (3 - 2 * h)) + 4 * boy.high * h * (1 - h);
     } else { boy.x = to.x; boy.y = to.y; }
-    const flying = boy.hop < 1, seated = !flying && boy.spot.kind !== "ground" && boy.spot.kind !== "hole", pushing = !flying && boy.spot.kind === "ground" && moving && boy.spot.k !== 0;
+    const flying = boy.hop < 1, seated = !flying && boy.spot.kind !== "ground" && boy.spot.kind !== "big", pushing = !flying && boy.spot.kind === "ground" && moving && boy.spot.k !== 0;
     const pace = Math.min(1, Math.abs(vel) * 1.4);
     boy.sit = near(boy.sit, seated ? 1 : 0, 14, dt);
     boy.air = near(boy.air, flying ? 1 : 0, 16, dt);
@@ -369,10 +456,37 @@ export function mount(canvas, options) {
     boy.yaw = near(boy.yaw, flying ? clamp((to.x - was.x) * 3, -1.1, 1.1) : pushing || boy.walk > 0.2 ? to.yaw : to.yaw * (seated ? 1 : 0.4), 10, dt);
     boy.look = near(boy.look, pushing || flying ? boy.yaw : boy.yaw * 0.3 + gaze, 8, dt);
     boy.nod = near(boy.nod || 0, pointer.on && !pushing ? clamp((boy.y + 0.25 - pointer.y) * 0.5, -0.35, 0.4) : 0, 7, dt);
-    const born = ease(0.32, 0.78, pos) * (age > 2 ? 1 : 0);
-    boy.melt = 1 - ease(0.45, 0.85, pos);
-    boy.size = S * 0.8 * (0.35 + 0.65 * born) * (born > 0 ? 1 : 0) * (falling ? 1 - ease(0.36, 0.56, falling) : 1);
+    if (hello === "drop") {
+      const born = ease(0.32, 0.78, pos) * (age > 2 ? 1 : 0);
+      boy.melt = 1 - ease(0.45, 0.85, pos);
+      boy.size = S * 0.8 * (0.35 + 0.65 * born) * (born > 0 ? 1 : 0);
+    } else if (hello === "hi") {
+      // first he is only the dot of the i, a ball that comes out of it
+      boy.melt = options.intro ? 1 - ease(2.15, 2.65, age) : 0;
+      boy.size = S * 0.8 * (options.intro ? spring(clamp((age - 1.6) / 0.8)) : 1) * mix(1, 0.42, boy.melt);
+      boy.y += 0.045 * boy.melt;
+    } else {
+      boy.melt = options.intro ? 1 - ease(1.05, 1.75, age) : 0;
+      boy.size = mix(Math.min(1.06, asp * 1.6), S * 0.8, ease(0.04, 0.6, pos)) * (options.intro ? spring(clamp(age / 1.05)) : 1) * mix(1, 0.62, boy.melt);
+      boy.y += 0.2 * boy.melt;
+    }
+    boy.home = boy.spot === HOME && boy.hop >= 1 && boy.melt < 0.1 && !moving ? boy.home + dt : 0;
+    const greets = boy.home > 0.15 && hello !== "drop", over_ = pointer.on && Math.hypot(pointer.x - boy.x, pointer.y - boy.y - boy.size * 0.5) < boy.size * 0.5;
+    boy.wave = near(boy.wave, greets && !still && (over_ || boy.home % 8 < 2.6) ? 1 : 0, 9, dt);
+    // the word is a balloon: it shakes when he lands on it and loses its air when he goes
+    const full = hello === "hi" ? (options.intro ? ease(1.0, 1.05, age) : 1) * (1 - ease(0.1, 0.62, pos)) : 0;
+    if (still) hi.air = full;
+    else { hi.v += ((full - hi.air) * 150 - hi.v * 11) * dt; hi.air += hi.v * dt; }
     boy.blink = Math.sin(time * 0.83) > 0.992 ? 0.1 : 1;
+    boy.gone = 0;
+    if (falling) {
+      const { T, jump: h, boy: land, gone } = dive(), up = ease(0, JUMP, T), low = ease(LAND - 0.03, LAND + 0.05, T);
+      boy.x = mix(to.x, land.x, h); boy.y = mix(to.y, land.y, h) + 4 * 0.26 * h * (1 - h);
+      boy.size = mix(boy.size, land.tall, ease(0.15, 1, h));
+      boy.sit = (1 - up) + 0.4 * low * (1 - ease(LAND + 0.05, LAND + 0.28, T)); boy.air = up * (1 - low); boy.push = boy.walk = 0;
+      boy.yaw = mix(-0.5, 0.1, h); boy.look = mix(-0.4, 0.1, h); boy.nod = 0.3 * boy.air;
+      boy.gone = gone;
+    }
   };
 
   const warmUp = dt => {
@@ -384,8 +498,8 @@ export function mount(canvas, options) {
     }
     pointer.px = pointer.x; pointer.py = pointer.y; pointer.fresh = false;
     // his hands and where he sits
-    if (boy.size > 0.1 && opened < 0) {
-      if (boy.push > 0.4) { const x = boy.x + Math.sin(boy.yaw) * boy.size * 0.3; add(1, x, boy.y + boy.size * 0.5, x, boy.y + boy.size * 0.5, 0.10, 0.07 * boy.push); }
+    if (boy.size > 0.1 && opened < 0 && !falling) {
+      if (boy.push > 0.4 && !falling) { const x = boy.x + Math.sin(boy.yaw) * boy.size * 0.3; add(1, x, boy.y + boy.size * 0.5, x, boy.y + boy.size * 0.5, 0.10, 0.07 * boy.push); }
       if (boy.sit > 0.5) add(2, boy.x, boy.y - 0.03, boy.x, boy.y - 0.03, 0.08, 0.0026 * boy.sit);
     }
     gl.disable(gl.BLEND);
@@ -411,7 +525,7 @@ export function mount(canvas, options) {
     gl.viewport(0, 0, W, H);
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const enter = options.intro ? ease(1.7, 3.1, age) : 1;
+    const enter = options.intro ? ease(1.7, 3.1, age) : 1, colour = falling ? dive() : null;
     const list = icons.map((icon, i) => {
       icon.show = near(icon.show, icon.maps ? 1 : 0, 5, dt);
       const mine = showing === i ? clamp(win.cover * 1.2) : 0, x = slotX(i + 1);
@@ -423,6 +537,8 @@ export function mount(canvas, options) {
     base(at);
     for (const it of near_) poolUnder(at, it.x, it.y - it.size * 1.05, it.size * 1.15, it.size * 0.16, 0.30 * it.icon.show * (1 - it.mine));
     if (boy.size > 0.1 && boy.spot.kind === "ground") poolUnder(at, boy.x, middle - S - 0.005, boy.size * 0.26, boy.size * 0.05, 0.38 * (1 - boy.air) * (1 - boy.melt));
+    if (hi.air > 0.02) { const b = hiBox(); poolUnder(at, b.x, b.foot - 0.05, b.w * 0.5, 0.075, 0.26 * Math.min(1, hi.air)); }
+    if (boy.spot.kind === "big" && boy.size > 0.1) poolUnder(at, boy.x, boy.y - 0.035, boy.size * 0.24, boy.size * 0.05, 0.3 * (1 - boy.melt));
     at = P.app.use();
     base(at);
     for (const it of near_) {
@@ -435,7 +551,7 @@ export function mount(canvas, options) {
       gl.uniform2f(at.at, it.x, it.y);
       gl.uniform2f(at.tilt, icon.tilt[0], icon.tilt[1]);
       gl.uniform1f(at.size, it.size);
-      gl.uniform1f(at.warm, icon.warm);
+      gl.uniform1f(at.warm, Math.max(icon.warm, colour ? ease(0, 0.3, colour.wave - Math.hypot(it.x - colour.land.x, it.y - colour.land.y)) : 0));
       gl.uniform1f(at.show, icon.show);
       gl.uniform1f(at.seed, it.i * 1.7);
       quad();
@@ -461,9 +577,9 @@ export function mount(canvas, options) {
   };
 
   const drawPage = () => {
-    const about = ease(5.35, 6, pos), swallow = falling ? Math.pow(ease(0.34, 0.95, falling), 2.2) : 0, ring = ringAt();
-    const dark = falling ? ease(0, 0.4, falling) : 0.9 * ease(0, 1, pull) ** 1.5;
-    const r = mix(0.02, ring.r, spring(about) * ease(0, 0.4, about)) * (1 - pull * 0.05) + swallow * (Math.hypot(asp, 1) + 0.6);
+    const about = ease(5.35, 6, pos), ring = ringAt(), deep = falling ? dive() : null;
+    const hole = deep ? deep.hole : { x: ring.x, y: ring.y, r: mix(0.02, ring.r, spring(about) * ease(0, 0.4, about)) * (1 - pull * 0.05), g: 1 };
+    const waved = at => { if (deep) gl.uniform3f(at.wave, deep.land.x, deep.land.y, deep.wave); else gl.uniform3f(at.wave, 0, 0, 0); };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
     gl.disable(gl.BLEND);
@@ -473,39 +589,45 @@ export function mount(canvas, options) {
     gl.uniform1f(at.asp, asp);
     gl.uniform1f(at.glass, 1 - ease(0, 0.6, open));
     gl.uniform1f(at.bend, about * (1 - open));
-    gl.uniform1f(at.dark, dark);
+    bind(6, storyMap, at.story);
+    if (deep) { gl.uniform4f(at.lens, deep.lens.x, deep.lens.y, deep.lens.size, deep.seen); gl.uniform1f(at.edge, 1 - deep.k); }
+    waved(at);
     const turn = ease(0.12, 0.8, about);
     bind(5, outlineMap, at.outline); gl.uniform1f(at.turn, turn);
-    gl.uniform3f(at.hole, ring.x, ring.y, r);
+    gl.uniform3f(at.hole, hole.x, hole.y, hole.r);
     screenful();
     gl.enable(gl.BLEND);
 
-    // the drop
+    // the drop: it says hello itself, or it is only how the word begins
     const intro = options.intro ? clamp(age / 1.05) : 1, born = still ? 1 : spring(intro);
-    const c = options.intro ? ease(1.05, 1.75, age) : 1, melt = ease(0.08, 0.72, pos), up = asp < 0.8 ? 0.16 : 0.10;
+    const c = options.intro ? ease(1.05, 1.75, age) : 1, melt = hello === "drop" ? ease(0.08, 0.72, pos) : hello === "hi" ? ease(0.95, 1.3, age) : 1;
     at = P.metal.use();
     base(at);
     bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
-    gl.uniform1i(at.his, 0);
+    gl.uniform1i(at.his, 0); waved(at);
     if (melt < 1) {
-      // On the way out the C closes into a drop that runs down to where the figure comes up.
-      const size = Math.min(0.40, asp * 0.62), g = where({ kind: "ground", k: 0, dir: 1 }), k = ease(0.35, 1, melt), x = slotX(0);
-      gl.uniform2f(at.at, mix(x, g.x, k), mix(middle + up * c, g.y + S * 0.3, k * k));
-      gl.uniform1f(at.R, mix(0.2 * born, S * 0.22, melt) * (1 - ease(0.75, 1, melt) * 0.75));
-      gl.uniform1f(at.ra, size * 0.75 * mix(0.45, 1, c)); gl.uniform1f(at.rb, size * 0.25);
-      gl.uniform1f(at.gap, 0.733 * c);
-      const bent = c * (1 - ease(0.05, 0.6, melt));
-      gl.uniform1f(at.shape, bent < 0.05 ? 0 : bent);
-      gl.uniform1f(at.wob, still ? 0 : (0.05 + 0.10 * (1 - intro)) * (1 - c) + 0.05 * Math.sin(Math.PI * clamp(melt)) + 0.004);
+      // On the way out it runs down to where the figure comes up.
+      const big = hello === "drop" ? mix(0.2, Math.min(0.31, asp * 0.52), c) : 0.2, g = where({ kind: "ground", k: 0, dir: 1 }), k = hello === "drop" ? ease(0.35, 1, melt) : 0, x = slotX(0), y = middle + (hello === "drop" ? (asp < 0.8 ? 0.16 : 0.12) * c : 0);
+      const R = mix(big * born, S * 0.22, hello === "drop" ? melt : 0) * (1 - ease(0.75, 1, melt) * 0.75) * (hello === "hi" ? 1 - melt : 1);
+      gl.uniform2f(at.at, mix(x, g.x, k), mix(y, g.y + S * 0.3, k * k));
+      gl.uniform1f(at.R, R);
+      const loose = hello === "drop" && !still ? c * (1 - ease(0.02, 0.5, melt)) : 0;
+      for (let i = 0; i < 3; i++) {
+        const a = time * (0.55 + i * 0.23) + i * 2.4, far = R * (1.02 + 0.34 * Math.sin(time * 0.7 + i * 1.9));
+        blobs.set(i ? [Math.cos(a) * far * loose, Math.sin(a) * far * 0.8 * loose, R * (0.36 - i * 0.07) * loose] : [(chase.x - x) * loose, (chase.y - y) * loose, R * 0.46 * loose], i * 3);
+      }
+      gl.uniform3fv(at.blobs, blobs);
+      gl.uniform1f(at.wob, still ? 0 : (0.05 + 0.10 * (1 - intro)) * (1 - c) + 0.05 * Math.sin(Math.PI * clamp(melt)) + 0.022 * loose);
+      gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
       gl.uniform1f(at.mirror, 0.25 * c); gl.uniform1f(at.shade, 1);
       screenful();
     }
-    if (about > 0.01) {
-      gl.uniform2f(at.at, ring.x, ring.y);
-      gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, r); gl.uniform1f(at.rb, mix(0.07, lineOf(), about) * (1 + swallow * 2) * (1 + 0.5 * pull));
+    if (about > 0.01 && !(deep?.k > 0.95)) {
+      gl.uniform2f(at.at, hole.x, hole.y);
+      gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, hole.r); gl.uniform1f(at.rb, mix(0.07, lineOf(), about) * hole.g ** 0.8 * (1 + 0.5 * pull));
       gl.uniform1i(at.his, 1); gl.uniform1f(at.turn, turn); gl.uniform1f(at.shape, ease(0, 0.12, about));
       gl.uniform1f(at.wob, still ? 0 : 0.006 + 0.012 * (1 - about) + pull * 0.012);
-      gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, 0.6 * (1 - dark));
+      gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, 0.6);
       screenful();
     }
 
@@ -523,23 +645,25 @@ export function mount(canvas, options) {
       gl.uniform1f(at.filmAsp, film.videoWidth ? film.videoWidth / film.videoHeight : 16 / 9);
       screenful();
     }
-    if (word.ready && word.air > 0.02) {
-      const b = wordBox(), k = 0.94 + 0.06 * word.air;
+    const letters_ = (map, it, b, air, cast) => {
+      const k = 0.94 + 0.06 * air;
       at = P.word.use();
       base(at);
-      bind(0, wordMap, at.word); bind(1, row.map, at.row);
+      bind(0, map, at.word); bind(1, row.map, at.row);
       gl.uniform4f(at.box, b.x, b.y, b.w * k, b.h * k);
-      gl.uniform2f(at.texel, 1 / word.w, 1 / word.h);
-      gl.uniform1f(at.air, word.air);
+      gl.uniform2f(at.texel, 1 / it.w, 1 / it.h);
+      gl.uniform1f(at.air, air); gl.uniform1f(at.under_, cast);
       quad();
-    }
-    if (boy.size > 0.06) {
+    };
+    if (word.ready && word.air > 0.02) letters_(wordMap, word, wordBox(), word.air, 0.1);
+    if (hi.air > 0.02) letters_(hiMap, hi, hiBox(), hi.air, 0);
+    if (boy.size > 0.06 && boy.gone < 1.1) {
       const { J, hf, hu } = joints({ ...boy, time });
       at = P.boy.use();
       base(at);
       gl.uniform3fv(at.J, J); gl.uniform3fv(at.hf, hf); gl.uniform3fv(at.hu, hu);
       gl.uniform2f(at.at, boy.x, boy.y); gl.uniform1f(at.size, boy.size);
-      gl.uniform1f(at.melt, boy.melt); gl.uniform1f(at.alive, boy.blink);
+      gl.uniform1f(at.melt, boy.melt); gl.uniform1f(at.alive, boy.blink); gl.uniform1f(at.gone, boy.gone);
       screenful();
     }
   };
@@ -553,7 +677,7 @@ export function mount(canvas, options) {
     drawFilm();
     drawRow(dt);
     drawPage();
-    options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.18, falling)), dark: falling ? 1 : pull, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1, words: 50 - wordBox().base * 50, ring: ringAt().r });
+    options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.1, falling)), dark: pull * 0.5, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1, words: 50 - wordBox().base * 50, ring: ringAt().r });
   };
   const tick = now => {
     if (over) return;

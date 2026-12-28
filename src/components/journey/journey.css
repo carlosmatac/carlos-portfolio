@@ -16,6 +16,12 @@ html:has(.jr)::-webkit-scrollbar { display: none; }
 .jr-visible { position: fixed; left: 0; top: 0; width: 1px; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
 .jr-canvas, .jr-words, .jr-count { transition: opacity .24s; }
 .jr[data-cut] :is(.jr-canvas, .jr-words, .jr-count, .jr-ask, .jr-write) { opacity: 0; }
+/* Behind the home page: nothing of it is seen but the pictures that the home page borrows. */
+.jr[data-asleep] :is(.jr-words, .jr-count, .jr-ask, .jr-write, .jr-tip) { opacity: 0; transition: none; }
+html:has(.mt[data-mode="live"]) .jr[data-behind] { visibility: hidden; }
+/* Fallen into from the home page, the header comes after the picture. */
+html[data-fell] .site-header { animation: jr-late .7s .25s both; }
+@keyframes jr-late { from { opacity: 0; } }
 
 .jr-track p, .jr-track h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
