@@ -34,9 +34,9 @@ describe("The journey's story", () => {
     for (const step of STEPS) expect(told(step)).not.toMatch(/[*~{}|]/);
   });
 
-  it("knows how to write by hand every question, the answer and what to do with the first one", () => {
-    const written = [...STEPS.flatMap(step => [step.ask, step.answer]), hintFor(false), hintFor(true), "↓"];
-    for (const words of written) if (words) expect(hand(words)).toContain("<path");
-    expect(hintFor(true)).toMatch(/^Tap /);
+  it("says how to go on at every step, and knows how to write it by hand", () => {
+    const written = STEPS.flatMap((step, i) => [step.ask, step.answer, hintFor(i, false), hintFor(i, true)]);
+    for (const words of [...written, "↓"]) if (words) expect(hand(words)).toContain("<path");
+    expect([hintFor(0, false), hintFor(0, true), hintFor(1, true)]).toEqual(["Click or scroll|to find out", "Tap or scroll|to find out", "Keep|scrolling"]);
   });
 });

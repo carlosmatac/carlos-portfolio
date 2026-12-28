@@ -898,10 +898,10 @@ export function mount(ui, { start = null, asleep = false, onStep, onReshape }) {
   const { top, ask, not, count, write, tip } = ui;
   not.innerHTML = hand(STEPS.find(s => s.answer).answer);
   ask.classList.toggle("side", !phone);
-  /** What to do with the first question, for whoever has just arrived. */
-  const hint = () => {
-    const words = hintFor(matchMedia("(pointer: coarse)").matches);
-    return `<span class="jr-hint">${hand(phone ? words.replace("|", " ") : words)}${hand("↓")}</span>`;
+  /** How to go on: next to the question of the step, or next to him where there is none. */
+  const hint = s => {
+    const words = hintFor(s, matchMedia("(pointer: coarse)").matches);
+    return `<span class="jr-hint">${hand(phone && !s ? words.replace("|", " ") : words)}${hand("↓")}</span>`;
   };
   let asks = -1;
   let words = -1;
@@ -1042,12 +1042,14 @@ export function mount(ui, { start = null, asleep = false, onStep, onReshape }) {
     say(s);
     count.textContent = `Day ${num(Math.round(shown))}`;
     const S = STEPS[s],
-      on = !!S.ask && asked && (s !== 4 || (beat > 2 && clock > told + 3));
-    if (S.ask && s !== asks) {
+      question = S.ask ?? "",
+      on = s < N - 1 && asked && (s !== 4 || (beat > 2 && clock > told + 3));
+    if (s < N - 1 && s !== asks) {
       asks = s;
-      ask.innerHTML = hand(phone ? S.ask : S.ask.replace("|", " ")) + (s ? "" : hint());
-      ask.setAttribute("aria-label", S.ask.replace("|", " "));
-      ask.style.setProperty("--u", S.ask.length < 9 ? 1.3 : 1);
+      ask.innerHTML = (question && hand(phone ? question : question.replace("|", " "))) + hint(s);
+      ask.setAttribute("aria-label", question.replace("|", " ") || "Go on");
+      ask.style.setProperty("--u", question.length < 9 ? 1.3 : 1);
+      ask.classList.toggle("first", !s);
       void ask.offsetWidth;
     }
     if (!on && document.activeElement === ask) ask.blur();
@@ -1055,7 +1057,7 @@ export function mount(ui, { start = null, asleep = false, onStep, onReshape }) {
     ask.tabIndex = on ? 0 : -1;
     if (phone) {
       const over = H * BIG * 1.1,
-        p = stick(ask, c.x[KIDI], over, c.z[KIDI], 0, ask.firstElementChild ? ask.firstElementChild.clientWidth / 2 : 0);
+        p = stick(ask, c.x[KIDI], over, c.z[KIDI], 0, question ? ask.firstElementChild.clientWidth / 2 : 0);
       if (p) ask.style.setProperty("--feet", `${(over * p[2]).toFixed(1)}px`);
     } else stick(ask, c.x[KIDI], H * BIG * 0.6, c.z[KIDI], H * 0.42);
     not.classList.toggle("on", !!S.answer);

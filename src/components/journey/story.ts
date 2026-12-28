@@ -56,8 +56,8 @@ export const STEPS: Step[] = [
 ];
 export const LAST = STEPS.length - 1;
 
-/** Said once, next to the first question: the two ways to go on. */
-export const hintFor = (touch: boolean) => `${touch ? "Tap" : "Click"} or scroll|to find out`;
+/** How to go on, said at every step but the last. The first time, in full. */
+export const hintFor = (step: number, touch: boolean) => (step ? "Keep|scrolling" : `${touch ? "Tap" : "Click"} or scroll|to find out`);
 
 /** True when one thing is taken to pieces to build the next one between this step and the one after it. */
 export const changes = (step: number) => STEPS[step]?.thing !== STEPS[step + 1]?.thing;
