@@ -7,19 +7,27 @@
  * Space: the screen is 2 units high, 0,0 in the middle. The row has six places: 0 is the hello, 1 to 5 the apps, and 6 is place 0
  * again, now with the ring. `pos` is the place in the middle of the screen.
  *
+ * A project that is open can be scrolled down: `inside.deep` is the part in the middle. The screen stays, what is on it changes (reel.js) and
+ * with it its shape. The page (MetalProject.tsx) has the words and leaves empty places, `.mt-ball`, where the balls are drawn.
+ *
  * What it is made of can change (matter.js): `worn` is the material of now and `was` the one it is taking over, while the wave goes by.
  * It is born of soft plastic, with the covers in their colours. In metal everything is cold silver and the colour only comes out where it is touched.
  */
 import { APP, APP_VERT, BOX, BOY, GRAIN, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
 import { joints } from "./figure";
 import { toolbox } from "./gl";
-import { DYES, MATTERS, matterOf } from "./matter";
+import { DYES, lightOf, MATTERS, matterOf } from "./matter";
 import { outline } from "./outline";
+import { reel, warm } from "./reel";
+import { ears } from "./voice";
+import { ORB } from "./orb";
 import { inflate } from "./word";
 
 const SLOTS = 6, ABOUT = 6;
 /** What the wheel has to turn at the ring to go on to the Journey: one notch of a mouse is 100. */
 const NOTCH = 90;
+/** How far the words of a part move while the next one comes. metal.css does the same with the ones of the page. */
+const LIFT = 0.44;
 /** The fall into the Journey, in seconds: he lands inside his own head, the colour gets loose, we step back to see it all and go in after him. */
 const JUMP = 0.08, LAND = 0.76, BACK = 1.02, ENTER = 1.66, END = 2.8;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -29,16 +37,18 @@ const near = (now, to, speed, dt) => to + (now - to) * Math.exp(-speed * dt);
 const wrap = (v, n) => ((v % n) + n) % n;
 /** The balls that wander about: their size, how near they are (the row pulls the near ones more) and where they are if they were already here. */
 const BALLS = [[0.056, 0.5, -0.62, 0.62], [0.034, 0.3, 0.55, 0.66], [0.045, 0.42, 0.84, -0.56], [0.025, 0.22, -0.28, 0.72], [0.031, 0.34, -0.88, -0.62]];
+/** Of plastic, the balls that are not chosen are pale. */
+const QUIET = DYES.of("#d3d8e2");
 /** Out of a jump with a little spring. */
 const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ apps: { id: string, word: string[], dyes: [string, string], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, climb: boolean, matter: string | null,
+ * @param {{ apps: { id: string, word: string[], dyes: [string, string], loop: string, film?: string, parts: { title: string[], show: import("@/content/apps").Show[] }[] }[], family: string, intro: boolean, start: number, still: boolean, climb: boolean, matter: string | null,
  *   story: () => { paint: (seconds: number) => { canvas: HTMLCanvasElement, width: number, height: number, x: number, y: number, tall: number } } | null,
- *   onPlace: (place: number) => void, onOpen: (app: number | null) => void,
+ *   onPlace: (place: number) => void, onOpen: (app: number | null) => void, onPart: (part: number) => void,
  *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void, onMatter: (matter: { id: string }) => void,
- *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number, words: number, ring: number }) => void }} options
+ *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number, words: number, ring: number, deep: number }) => void }} options
  */
 export function mount(canvas, options) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
@@ -46,7 +56,7 @@ export function mount(canvas, options) {
   const { apps, still } = options, kit = toolbox(gl), { bind } = kit;
   const float = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   const P = {
-    heat: kit.program(HEAT), shade: kit.program(SHADE), page: kit.program(PAGE), light: kit.program(LIGHT), grain: kit.program(GRAIN), box: kit.program(BOX),
+    heat: kit.program(HEAT), shade: kit.program(SHADE), page: kit.program(PAGE), light: kit.program(LIGHT), grain: kit.program(GRAIN), box: kit.program(BOX), orb: kit.program(ORB),
   };
   const heatOf = () => (float ? kit.surface(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT) : kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE));
   let heat = heatOf(), heatNext = heatOf();
@@ -111,7 +121,7 @@ export function mount(canvas, options) {
   // how long he has been at the ring, and if the hand that brought him there has stopped
   let here = 0, quiet = false, wheeled = 0;
   let slow = 0, frames = 0, tries = 2;
-  const pointer = { x: 0, y: 0, px: 0, py: 0, on: false, down: null, fresh: false, seen: 0 };
+  const pointer = { x: 0, y: 0, px: 0, py: 0, on: false, bare: true, down: null, fresh: false, seen: 0 };
   const strokes = new Float32Array(16), brushes = new Float32Array(8);
 
   // ---- what closes around the words about him: his profile
@@ -187,28 +197,53 @@ export function mount(canvas, options) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([4, 5, 7, 255]));
   Object.assign(film, { playsInline: true, preload: "none", crossOrigin: "anonymous" });
   let filmAt = -1, seen = false, loud = false;
-  const put = (src, sound) => {
-    loud = sound;
+  const sound = ears(), orb = { hue: lightOf(first, dyes[0][1]), flow: 0 };
+  sound.voice.hue = orb.hue;
+  const put = (src, aloud) => {
+    loud = aloud;
     if (film.dataset.of !== src) { film.dataset.of = src; film.src = src; }
-    Object.assign(film, { muted: !sound, loop: !sound, currentTime: 0 });
+    Object.assign(film, { muted: !aloud, loop: !aloud, currentTime: 0 });
     filmAt = -1;
-    options.onFilm(sound ? "playing" : "silent");
+    options.onFilm(aloud ? "playing" : "silent");
     film.play().catch(() => { if (loud && film.paused) options.onFilm("paused"); });
   };
-  film.addEventListener("ended", () => { if (opened >= 0) put(apps[opened].loop, false); });
+  film.addEventListener("ended", () => { if (opened >= 0 && loud) put(apps[opened].loop, false); });
   film.addEventListener("error", () => { if (loud && opened >= 0) { put(apps[opened].loop, false); options.onFilm("failed"); } });
+  /**
+   * What goes on in the project that is open. deep: how far it has been scrolled, in parts, and `aim` how far it has to be; part: the one in the
+   * middle; picks: which of the things to choose from is on in each part; reel: what is on the screen; asked: for how long the next one has been
+   * asked for; title: the part whose name is blown up; face: the shape of the screen, on its spring; hop: the project to open once this one is closed.
+   */
+  const inside = { deep: 0, aim: 0, part: 0, picks: [], reel: null, asked: 0, title: 0, face: Math.log(16 / 9), v: 0, hop: -1, rest: 0 };
+  /** Everything that each project has to show, part by part. The first one is always the film. */
+  const shows = apps.map(app => [[{ clip: app.loop }], ...app.parts.map(it => it.show)]);
+  const chosen = part => shows[opened][part][inside.picks[part] || 0];
+  /** Where the hand is on the screen, from -1 to 1. dx: how far it has moved since the last frame; hit: if it has just pressed. */
+  const hand = { x: 0, y: 0, dx: 0, on: false, hit: false };
+  /** Something else on the screen, once it is closed. */
+  const swap = show => {
+    const from = inside.reel;
+    from?.stop();
+    inside.reel = reel(show, { still, family: options.family, from, ears: sound });
+    seen = false; play = 0; inside.asked = 0;
+    if (inside.reel.film) put(inside.reel.film, false);
+    else { film.pause(); film.muted = true; if (loud) { loud = false; options.onFilm("silent"); } }
+    if (from) win.v -= still ? 0 : 1.5;
+  };
   /** The screen itself: a liquid spring between the app (0) and its final size (1), the opening and how much metal covers the app. */
   const win = { s: 0, v: 0, hole: 0, cover: 0, x: 0, y: 0 };
 
   // ---- its name, blown up
   const wordMap = kit.texture(float ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR), word = { w: 1, h: 1, pad: 0, size: 1, air: 0, age: 0, ready: false };
   /** Slow enough to be noticed (some 50 ms), so it is done while nothing moves, before anyone opens the app. */
-  const letters = i => {
+  const letters = (i, part = 0) => {
+    if (part) return inflate(apps[i].parts[part - 1].title, options.family, asp < 0.8 ? 640 : 860);
     const lines = asp < 0.8 ? apps[i].word : [apps[i].word.join(" ")], many = lines.join(" ").length > 12 && asp >= 0.8 ? apps[i].word : lines;
     return inflate(many, options.family, asp < 0.8 ? 760 : 1100);
   };
-  const blow = i => {
-    const it = letters(i);
+  const blow = (i, part = 0) => {
+    const it = letters(i, part);
+    inside.title = part;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, wordMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -234,6 +269,17 @@ export function mount(canvas, options) {
     if (float) gl.generateMipmap(gl.TEXTURE_2D);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   }
+  /** The arrow that goes back to the row, blown up too the first time that it is needed. */
+  let arrow = null;
+  const pointBack = () => {
+    if (arrow) return arrow;
+    const it = inflate(["\u2190"], options.family, 400, 230, 0.05), map = kit.texture(float ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, it.w, it.h, 0, gl.RGBA, gl.FLOAT, it.data);
+    if (float) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    return (arrow = { map, w: it.w, h: it.h, pad: it.pad, size: it.size, sway: loose() });
+  };
   /** Where the word is, how big a dot of its picture is and where the stem of the i ends. */
   const hiBox = () => {
     const unit = Math.min(1.06, asp * 1.5) / hi.size, w = hi.w * unit, h = hi.h * unit, x = slotX(0) - (asp < 0.8 ? 0.02 : 0.03), base = middle - (asp < 0.8 ? 0.12 : 0.31);
@@ -264,11 +310,14 @@ export function mount(canvas, options) {
     if (spot.kind === "ring") { const r = ringAt(); return { x: r.x + SEAT.x * r.r, y: r.y + SEAT.y * r.r + lineOf(), yaw: -0.5 }; }
     return { x: slotX(spot.k) + spot.dir * (S + big * 0.24), y: floor + 0.004, yaw: -spot.dir * 1.25 };
   };
-  /** Where the screen of an app ends up: to the right of its words or, on a phone, above them. */
+  /** Where the screen of an app ends up: to the right of its words or, on a phone, above them. `wide` is half its width when it shows a film. */
   const screenAt = () => {
-    const tall = asp < 0.8, rim = tall ? 0.044 : 0.074, chin = rim * 1.5, shape = 16 / 9;
-    const b = tall ? (asp - 0.07 - rim) / shape : Math.min(0.62, (asp * 0.6 - rim) / shape), a = b * shape, A = a + rim, B = b + (rim + chin) / 2;
-    return { a, b, A, B, rim, lift: (chin - rim) / 2, curve: tall ? 0.09 : 0.15, x: tall ? 0 : asp * 0.94 - A - rim * 0.6, y: tall ? 0.63 - B : -0.03, groove: B - chin * 0.3, long: a * 0.36 };
+    const tall = asp < 0.8, rim = tall ? 0.044 : 0.074, chin = rim * 1.5, film_ = 16 / 9, shape = Math.exp(inside.face);
+    const short = tall ? ease(0.48, 0.60, asp) : 0; // a phone with little height keeps some of it for the words
+    const low = tall ? ((asp - 0.07 - rim) / film_) * (1 - 0.2 * short) : Math.min(0.62, (asp * 0.6 - rim) / film_), wide = low * film_;
+    // what is not as wide as a film can be a little taller
+    const b = Math.min(wide / shape, mix(low, Math.max(low, tall ? 0.29 - 0.06 * short : 0.58), ease(film_, 1, shape))), a = b * shape, A = a + rim, B = b + (rim + chin) / 2;
+    return { a, b, A, B, rim, wide, lift: (chin - rim) / 2, curve: Math.min(tall ? 0.09 : 0.15, a * 0.45), x: tall ? 0 : asp * 0.94 - wide - rim * 1.6, y: tall ? 0.63 - 0.06 * ease(0.48, 0.56, asp) + 0.09 * ease(0.6, 0.68, asp) - B : -0.03, groove: B - chin * 0.3, long: a * (0.36 + 0.10 * ease(film_, 1, shape)) };
   };
   /** The same, right now. */
   const windowBox = () => {
@@ -277,12 +326,13 @@ export function mount(canvas, options) {
   };
   /** Its name stands on the words, left of the screen or under it. The baseline is where the words begin. */
   const wordBox = () => {
-    const tall = asp < 0.8, to = screenAt(), left = tall ? -asp + 0.05 : -asp * 0.92, room = tall ? asp * 2 - 0.1 : to.x - to.A - 0.19 - left;
-    const unit = Math.min(room / (word.w - word.pad * 2), (tall ? 0.24 : 0.36) / word.size), w = word.w * unit, h = word.h * unit, base = tall ? to.y - to.B - 0.10 - word.size * 0.72 * unit * (word.lines || 1) : 0.06;
-    return { x: left + w / 2 - word.pad * unit, y: base + h / 2 - (word.pad + word.size * 0.36) * unit, w, h, base };
+    const tall = asp < 0.8, to = screenAt(), left = tall ? -asp + 0.05 : -asp * 0.92, room = tall ? asp * 2 - 0.1 : to.x - to.wide - to.rim - 0.19 - left, low = canvas.clientHeight < 480 && !tall, big = inside.title ? (tall ? 0.17 - 0.03 * ease(0.48, 0.60, asp) : low ? 0.2 : 0.27) : tall ? 0.24 : 0.36;
+    const unit = Math.min(room / (word.w - word.pad * 2), big / word.size), w = word.w * unit, h = word.h * unit, base = tall ? to.y - to.B - 0.10 - word.size * unit * (0.72 + 0.9 * ((word.lines || 1) - 1)) : (inside.title ? 0.17 : 0.06) + (low ? 0.22 : 0);
+    return { x: left + w / 2 - word.pad * unit, y: base + h / 2 - (word.pad + word.size * 0.36) * unit - (inside.title - inside.deep) * LIFT, w, h, base };
   };
   const inWindow = (x, y) => { const b = screenAt(); return Math.abs(x - b.x) < b.a && Math.abs(y - b.y - b.lift) < b.b; };
-  const onGroove = (x, y) => { const b = screenAt(); return Math.abs(x - b.x) < b.long + 0.05 && Math.abs(y - b.y + b.groove) < 0.055; };
+  /** Only a film can be moved forward and back with the line under it. */
+  const onGroove = (x, y) => { if (!inside.reel?.film || inside.reel.pair) return false; const b = screenAt(); return Math.abs(x - b.x) < b.long + 0.05 && Math.abs(y - b.y + b.groove) < 0.055; };
   const seek = x => { const b = screenAt(); if (film.duration) film.currentTime = clamp((x - b.x) / (2 * b.long) + 0.5, 0, 0.995) * film.duration; };
   const same = (a, b) => a.kind === b.kind && a.k === b.k && a.dir === b.dir;
   const send = (spot, high = 0.34) => {
@@ -305,6 +355,7 @@ export function mount(canvas, options) {
   const show = i => {
     if (opened === i || falling) return;
     frames = -40;
+    inside.hop = -1;
     if (i == null) {
       opened = -1;
       film.muted = true;
@@ -317,11 +368,50 @@ export function mount(canvas, options) {
     opened = showing = i;
     const dx = pointer.x - slotX(i + 1), dy = pointer.y - middle, near_ = pointer.on && Math.abs(dx) < S && Math.abs(dy) < S;
     win.x = near_ ? dx : 0; win.y = near_ ? dy : 0;
+    Object.assign(inside, { deep: 0, aim: 0, part: 0, picks: [], face: Math.log(16 / 9), v: 0, rest: 0 });
+    inside.reel?.stop();
+    inside.reel = null;
     blow(i);
-    seen = false;
-    play = 0;
-    put(apps[i].loop, false);
+    pointBack();
+    swap(shows[i][0][0]);
     options.onOpen(i);
+    options.onPart(0);
+  };
+  /** Another project, without going back to the row in between: this one closes, the row moves and the other one opens. */
+  const hop = i => { show(null); inside.hop = (i + apps.length) % apps.length; };
+  /** What is asked for with the balls of a part. */
+  const choose = (part, i) => {
+    if (opened < 0) return;
+    const now = inside.reel?.show, next = shows[opened][part][i];
+    inside.picks[part] = i;
+    if (part === inside.part && next.live && next.live === now?.live) inside.reel.pick(next);
+  };
+  /** One frame of what goes on in the project that is open. */
+  const goDeep = dt => {
+    if (inside.hop >= 0 && opened < 0 && win.s < 0.14 && !falling) {
+      const i = inside.hop;
+      if (Math.abs(aim - (i + 1)) > 0.01) { go(i + 1); pos0 = i + 1; }
+      if (Math.abs(pos - (i + 1)) < 0.1) show(i);
+    }
+    if (opened < 0) return;
+    inside.deep = still ? inside.aim : near(inside.deep, inside.aim, 13, dt);
+    inside.rest = Math.abs(inside.aim - inside.deep) < 0.01 ? inside.rest + dt : 0;
+    if (Math.abs(inside.deep - inside.part) > 0.54) { inside.part = clamp(Math.round(inside.deep), 0, apps[opened].parts.length); options.onPart(inside.part); }
+    const want = chosen(inside.part), it = inside.reel;
+    if (it.show !== want) { inside.asked += dt; if (win.hole < 0.05 || still) swap(want); }
+    else if (!seen) inside.asked += dt;
+    if (inside.title !== inside.part && (word.air < 0.05 || still)) blow(opened, inside.part);
+    // what comes next is asked for while this one is read: first its pictures, then its name
+    if (open > 0.99 && inside.rest > 0.4 && inside.rest - dt <= 0.4) [...shows[opened][inside.part], ...(shows[opened][inside.part + 1] || [])].forEach(warm);
+    const ahead = Math.floor((inside.rest - 1) / 0.3) + 1;
+    if (inside.rest > 1 && ahead <= apps[opened].parts.length && Math.floor((inside.rest - dt - 1) / 0.3) + 1 !== ahead) { letters(opened, ahead); frames = -20; }
+
+    const b = screenAt(), shape = Math.log(inside.reel.shape);
+    if (still) inside.face = shape;
+    else for (let i = 0, n = Math.ceil(dt * 120); i < n; i++) { inside.v += ((shape - inside.face) * 120 - inside.v * 13) * (dt / n); inside.face += inside.v * (dt / n); }
+    const x = (pointer.x - b.x) / b.a, y = (pointer.y - b.y - b.lift) / b.b, on = pointer.on && pointer.bare && win.s > 0.9 && Math.abs(x) < 1 && Math.abs(y) < 1;
+    Object.assign(hand, { dx: on && hand.on ? x - hand.x : 0, x, y, on });
+    inside.reel.think?.(dt, hand);
   };
   const fall = () => {
     if (falling) return;
@@ -367,19 +457,31 @@ export function mount(canvas, options) {
     };
   };
   /** Is there something to press here? */
-  const handy = (x, y) => (falling ? false : opened >= 0 ? inWindow(x, y) || onGroove(x, y) : place < ABOUT && (hit(x, y) >= 0 || (place === 0 && Math.hypot(x, y - middle) < S)));
+  const handy = (x, y) => (falling ? false : opened >= 0 ? (inWindow(x, y) && (!inside.part || !inside.reel.film || inside.reel.pair)) || onGroove(x, y) : place < ABOUT && (hit(x, y) >= 0 || (place === 0 && Math.hypot(x, y - middle) < S)));
   const hit = (x, y) => {
     for (let i = 0; i < apps.length; i++) if (Math.abs(x - slotX(i + 1)) < S && Math.abs(y - middle) < S) return i;
     return -1;
   };
   const toUnits = e => { const b = canvas.getBoundingClientRect(); return [((e.clientX - b.left) / b.width * 2 - 1) * asp, 1 - ((e.clientY - b.top) / b.height) * 2]; };
 
-  const settle = () => {
-    const from = pos0, d = aim - from;
-    aim = clamp(Math.abs(d) < 0.1 ? Math.round(from) : d > 0 ? Math.ceil(aim - 0.1) : Math.floor(aim + 0.1), 0, ABOUT);
-    pos0 = aim;
-  };
+  /** Where something that has been pushed from `from` to `now` stops: on the next one, even if the push was a short one. */
+  const stopAt = (now, from) => (Math.abs(now - from) < 0.1 ? Math.round(from) : now > from ? Math.ceil(now - 0.1) : Math.floor(now + 0.1));
+  const settle = () => { pos0 = aim = clamp(stopAt(aim, pos0), 0, ABOUT); };
   let pos0 = pos, wheelTimer = 0;
+  /** Inside a project one push is one part, however long it is. Fingers move the page by themselves (metal.css). */
+  const push = { from: 0, since: 0 };
+  const leaf = (d, now, pause) => {
+    const roll = page.querySelector(".mt-roll"), last = apps[opened].parts.length, long = roll?.querySelector(".mt-stop").offsetHeight;
+    if (!roll) return;
+    const to = at => { inside.aim = clamp(at, 0, last); roll.scrollTop = inside.aim * long; };
+    if (pause || (now - push.since > 700 && Math.abs(d) > 40)) Object.assign(push, { from: Math.round(inside.aim), since: now });
+    roll.style.scrollSnapType = "none";
+    to(clamp(inside.aim + clamp(d, -260, 260) / 520, push.from - 1, push.from + 1));
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { if (opened >= 0) to(stopAt(inside.aim, push.from)); }, 130);
+  };
+  /** The page itself, or the part of a project where there is nothing to press. */
+  const bare = e => e.target === canvas || "bare" in e.target.dataset;
   const onWheel = e => {
     if (e.ctrlKey) return;
     e.preventDefault();
@@ -387,7 +489,8 @@ export function mount(canvas, options) {
     const now = performance.now(), pause = now - wheeled > 160;
     wheeled = now;
     if (falling) { if (way > 0) hurry = Math.min(1, hurry + Math.abs(d) / 500); return; }
-    if (opened >= 0) { if (Math.abs(d) > 24 && open > 0.9) show(null); return; }
+    if (opened >= 0) return leaf(d, now, pause);
+    inside.hop = -1;
     if (age < 2.2) age = 2.2;
     // At the ring one more notch goes on to the Journey, but not with what is left of the push that brought him here.
     if (aim >= ABOUT && d > 0) {
@@ -404,16 +507,17 @@ export function mount(canvas, options) {
   const onDown = e => {
     if (e.button) return;
     const [x, y] = toUnits(e);
-    pointer.down = { x, y, aim: pos, axis: 0, t: performance.now(), id: e.pointerId, bare: e.target === canvas, seek: opened >= 0 && e.target === canvas && onGroove(x, y) };
+    pointer.down = { x, y, aim: pos, axis: 0, t: performance.now(), id: e.pointerId, bare: bare(e), seek: opened >= 0 && bare(e) && onGroove(x, y) };
     if (pointer.down.seek) seek(x);
-    Object.assign(pointer, { x, y, px: x, py: y, on: true });
+    if (opened < 0) inside.hop = -1;
+    Object.assign(pointer, { x, y, px: x, py: y, on: true, bare: bare(e) });
     if (age < 2.2) age = 2.2;
   };
   const onMove = e => {
     const [x, y] = toUnits(e), d = pointer.down;
-    pointer.x = x; pointer.y = y; pointer.on = true; pointer.fresh = true; pointer.seen = time;
+    pointer.x = x; pointer.y = y; pointer.on = true; pointer.fresh = true; pointer.seen = time; pointer.bare = bare(e);
     if (d?.seek) return seek(x);
-    if (!d) page.style.cursor = e.target === canvas && handy(x, y) ? "pointer" : "";
+    if (!d) page.style.cursor = pointer.bare && handy(x, y) ? (opened < 0 || !inside.part || onGroove(x, y) ? "pointer" : inside.reel.pair ? "ew-resize" : inside.reel.show.turn ? "grab" : "default") : "";
     if (!d || falling || opened >= 0) return;
     const dx = x - d.x, dy = y - d.y;
     if (!d.axis && Math.hypot(dx, dy) > 0.03) { d.axis = Math.abs(dx) >= Math.abs(dy) ? 1 : 2; page.setPointerCapture?.(d.id); }
@@ -439,7 +543,7 @@ export function mount(canvas, options) {
     if (e.type === "pointercancel" || !d.bare || d.seek) return;
     const [x, y] = toUnits(e);
     if (Math.abs(x - boy.x) < boy.size * 0.2 && y > boy.y - 0.03 && y < boy.y + boy.size && boy.size > 0.1 && boy.hop >= 1) { boy.from = { x: boy.x, y: boy.y, pos: pos + drift }; boy.hop = 0; boy.high = 0.3; return; }
-    if (opened >= 0) return Math.hypot(x - d.x, y - d.y) < 0.08 && inWindow(x, y) ? options.onTouch() : show(null);
+    if (opened >= 0) { if (Math.hypot(x - d.x, y - d.y) < 0.08 && inWindow(x, y)) { if (inside.part) hand.hit = true; else options.onTouch(); } return; }
     const i = hit(x, y);
     if (i >= 0 && place < ABOUT) { if (Math.round(aim) === i + 1 && Math.abs(pos - aim) < 0.3) show(i); else { go(i + 1); pos0 = i + 1; } }
     else if (place === 0 && Math.hypot(x, y - middle) < S) { go(1); pos0 = 1; }
@@ -491,6 +595,23 @@ export function mount(canvas, options) {
     gl.uniform1f(at.mirror, 0.2); gl.uniform1f(at.shade, shade); gl.uniform1f(at.grainy, 2.4);
     only(x, y - r * 0.8, r * 2.6, r * 3.2, screenful);
   };
+  /** The light that stands for a sound (orb.js). seen: how much of it is there; over: 1 on the white page and 0 on a dark screen. */
+  const glow = (x, y, r, seen, over) => {
+    if (r < 0.002 || seen < 0.01) return;
+    const at = P.orb.use(), { bands, loud } = sound.voice, much = still ? 0.4 : 1;
+    base(at);
+    gl.uniform3fv(at.hue, orb.hue.flat()); gl.uniform2f(at.at, x, y); gl.uniform1f(at.R, r); gl.uniform1f(at.flow, orb.flow);
+    gl.uniform1f(at.loud, loud * much); gl.uniform1f(at.over, over); gl.uniform1f(at.seen, seen);
+    gl.uniform4fv(at.low, bands.subarray(0, 4).map(v => v * much)); gl.uniform4fv(at.high, bands.subarray(4).map(v => v * much));
+    only(x, y, r * 2.6, r * 2.6, screenful);
+  };
+  /** Its colours go after the material and the project, and its gradient runs with what is heard. */
+  const listenTo = dt => {
+    const { loud, bands } = sound.listen(dt), to = lightOf(stuff.worn, dyes[Math.max(0, showing)][1]);
+    orb.hue = still ? to : orb.hue.map((c, i) => c.map((v, j) => near(v, to[i][j], 4, dt)));
+    orb.flow += dt * (still ? 0.1 : 0.35 + 2.4 * loud + 1.2 * bands[0]);
+    sound.voice.hue = orb.hue;
+  };
   /** The grain is painted the first time that something needs it. */
   const paintGrain = () => {
     if (grain.w) return;
@@ -536,8 +657,8 @@ export function mount(canvas, options) {
     stuff.floor = stuff.floor.map((v, i) => near(v, floor[i], 3.5, dt));
     stuff.air = near(stuff.air, still ? 0 : air, 1.6, dt);
 
-    // on a short screen a film needs the corner
-    const room = !falling && stuff.tasted > Math.min(3, many - 1) && (opened < 0 || (asp > 0.8 && canvas.clientHeight > 760)), out = room ? (stuff.near ? 1.14 : 1) : 0, wide = room && box.open ? 1 : 0;
+    // inside a project, on a phone, the corner is for how far down it is
+    const room = !falling && stuff.tasted > Math.min(3, many - 1) && (opened < 0 || (asp > 0.8 && canvas.clientHeight > 480)), out = room ? (stuff.near ? 1.14 : 1) : 0, wide = room && box.open ? 1 : 0;
     // in short steps, so that a slow computer does not throw them out
     const pull_ = (it, name, to, force, brake) => {
       if (still) { it[name] = to; return; }
@@ -637,19 +758,21 @@ export function mount(canvas, options) {
     }
     open = near(open, opened >= 0 ? 1 : 0, opened >= 0 ? 5.5 : 7.5, dt);
     if (Math.abs(open - (opened >= 0 ? 1 : 0)) < 0.001) open = opened >= 0 ? 1 : 0;
-    // the metal runs over the app, stretches and opens; to close, the other way round
-    const wide = opened >= 0 ? win.cover > 0.55 : win.hole > 0.35, seeing = opened >= 0 && win.s > 0.55;
+    goDeep(dt);
+    // the metal runs over the app, stretches and opens; to close, the other way round. For something else to be on it, it closes for a moment
+    const wide = opened >= 0 ? win.cover > 0.55 : win.hole > 0.35, seeing = opened >= 0 && win.s > 0.55 && inside.reel.show === chosen(inside.part) && (seen || !inside.part || inside.asked > 1.2);
     win.cover = opened >= 0 || win.s > 0.04 ? Math.min(1, win.cover + dt * (still ? 60 : 2.6)) : Math.max(0, win.cover - dt * 3.4);
-    if (still) { win.s = win.hole = opened >= 0 ? 1 : 0; win.v = 0; }
+    if (still) { win.s = opened >= 0 ? 1 : 0; win.hole = seeing || (opened >= 0 && !inside.part) ? 1 : 0; win.v = 0; }
     else {
       win.v += ((wide ? 1 : 0) - win.s) * 92 * dt - win.v * 12.5 * dt;
       win.s += win.v * dt;
-      win.hole = near(win.hole, seeing ? 1 : 0, seeing ? 5 : 12, dt);
+      win.hole = near(win.hole, seeing ? 1 : 0, seeing ? 5 : 13, dt);
       if (opened < 0 && win.s < 0.004 && !wide) { win.s = Math.max(0, win.s); if (win.s < 0.004 && win.v < 0) win.s = win.v = 0; }
     }
-    if (opened < 0 && !win.s && !win.cover) { win.hole = 0; if (!film.paused) film.pause(); }
+    if (opened < 0 && !win.s && !win.cover) { win.hole = 0; if (!film.paused) film.pause(); inside.reel?.stop(); inside.reel = null; }
     play = near(play, opened >= 0 && seen ? 1 : 0, opened >= 0 ? 4.5 : 9, dt);
-    word.air = near(word.air, opened >= 0 && win.s > 0.6 ? 1 : 0, opened >= 0 ? 4.6 : 12, dt);
+    const named = opened >= 0 && win.s > 0.6 && inside.title === inside.part ? 1 - ease(0.14, 0.42, Math.abs(inside.deep - inside.title)) : 0;
+    word.air = near(word.air, named, opened < 0 ? 12 : named < word.air ? 18 : 6, dt);
 
     roam(dt, pos + drift - flowed);
 
@@ -793,13 +916,18 @@ export function mount(canvas, options) {
   };
 
   /** The next picture of the film, and the light it throws. */
-  const drawFilm = () => {
-    if (showing < 0 || !win.cover || film.readyState < 2 || film.currentTime === filmAt) return;
-    filmAt = film.currentTime;
+  const drawFilm = dt => {
+    const it = inside.reel;
+    if (showing < 0 || !win.cover || !it) return;
+    let from = null;
+    if (!it.film) from = it.next(dt, hand);
+    else if (film.readyState >= 2 && film.currentTime !== filmAt) { from = film; filmAt = film.currentTime; it.size(film.videoWidth, film.videoHeight); }
+    hand.hit = false;
+    if (!from) return;
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, filmMap);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, from);
     const at = P.light.use();
     gl.bindFramebuffer(gl.FRAMEBUFFER, light.frame);
     gl.viewport(0, 0, light.w, light.h);
@@ -834,8 +962,9 @@ export function mount(canvas, options) {
     gl.enable(gl.BLEND);
 
     // each piece is drawn once; while the material changes, once on each side of the wave
-    for (const [matter, on] of layers()) { side = on; drawPieces(made[matter], { about, hole, deep, turn, waved }); }
+    for (const [matter, on] of layers()) { side = on; drawPieces(made[matter], { about, hole, deep, turn, waved }); drawMarbles(matter); }
     side = 0;
+    drawSounds();
     if (stuff.drop > 0.02) {
       const { x, y, r } = knob(), R = r * stuff.drop, wob = clamp(Math.abs(stuff.v) * 0.03, 0, 0.12), k = tease.k * tease.k * (3 - 2 * tease.k), from = [x, y - R * 1.4, R * 3.4 * k];
       // from one material to the next, a wave of its own size
@@ -856,6 +985,44 @@ export function mount(canvas, options) {
         ball(i, mix(small.x, to.x, it.s), mix(small.y, to.y, it.s), to.r * Math.min(it.s, 1.2) * (1 + 0.16 * it.h + beat), { wob: 0.04 * it.h + clamp(Math.abs(it.v) * 0.012, 0, 0.12), shade: 0.8 * clamp(it.s) });
       });
     }
+  };
+
+  // ---- the balls that the words of a project leave room for: to choose what is on the screen, to see how far down it is and the arrow to go back
+  let marbles = [];
+  const spots = page.getElementsByClassName("mt-ball"), springs = new WeakMap();
+  /** Looks where they are, once the words of this frame are in their place. */
+  const findMarbles = dt => {
+    const box = spots.length ? canvas.getBoundingClientRect() : null, u = box && 2 / box.height;
+    marbles = Array.from(spots, el => {
+      let it = springs.get(el);
+      if (!it) springs.set(el, (it = { s: 0, v: 0, h: 0 }));
+      const at = el.getBoundingClientRect(), { part, on, arrow, voice } = el.dataset, button = el.closest("button");
+      const there = part == null ? 1 : 1 - ease(0.18, 0.44, Math.abs(inside.deep - part)), to = open > 0.55 ? there * (on === "yes" || arrow != null ? 1 : part == null ? 0.56 : 0.72) : 0, n = Math.ceil(dt * 120);
+      if (still) it.s = to;
+      else for (let i = 0; i < n; i++) { it.v += ((to - it.s) * 190 - it.v * 15) * (dt / n); it.s = Math.max(0, it.s + it.v * (dt / n)); }
+      it.h = near(it.h, button?.matches(":hover, :focus-visible") ? 1 : 0, 14, dt);
+      return Object.assign(it, { x: ((at.left + at.width / 2 - box.left) * 2 / box.width - 1) * asp, y: 1 - (at.top + at.height / 2 - box.top) * u, r: (at.width / 2) * u, on: on === "yes", arrow: arrow != null, voice: voice != null });
+    });
+  };
+  const drawMarbles = matter => {
+    if (showing < 0) return;
+    const dye = dyes[showing][1];
+    for (const it of marbles) {
+      // the arrow is drawn apart, and on a small phone some are not there
+      if (it.arrow || it.voice || !it.r) continue;
+      ball(matter, it.x, it.y, it.r * it.s * (1 + 0.14 * it.h), { wob: 0.05 * it.h + clamp(Math.abs(it.v) * 0.012, 0, 0.12), dye: it.on ? dye : QUIET, shade: 0.7 * clamp(it.s) });
+    }
+    // what moves the cut between two halves
+    const it = inside.reel, b = screenAt(), r = 0.036 + 0.010 * (it?.grip || 0);
+    if (it?.pair && play > 0.3 && win.hole > 0.6) ball(matter, b.x + it.cut * b.a, b.y + b.lift, r * clamp(play), { dye, shade: 1.6, wob: 0.03 });
+  };
+
+  /** What sounds: the button of each film and, for the noises of a film, the middle of the screen. */
+  const drawSounds = () => {
+    if (showing < 0) return;
+    const { bands } = sound.voice, swell = 1 + 0.09 * bands[0] + 0.05 * bands[1], b = screenAt();
+    for (const it of marbles) if (it.voice) glow(it.x, it.y, it.r * 0.80 * it.s * (1 + 0.05 * it.h) * swell, clamp(it.s), 1);
+    if (inside.reel?.voice && win.hole > 0.6) glow(b.x, b.y + b.lift, b.b * 0.42 * (0.8 + 0.2 * clamp(play)) * swell, clamp(play), 0);
   };
 
   /** What stands on the page, in one material. */
@@ -885,17 +1052,18 @@ export function mount(canvas, options) {
     }
 
     if (showing >= 0 && win.cover > 0) {
-      const b = windowBox(), waiting = loud && film.readyState < 3;
+      const b = windowBox(), it = inside.reel, waiting = (loud && film.readyState < 3) || (inside.asked > 0.6 && !seen), far = it?.film && !it.pair ? (film.duration ? film.currentTime / film.duration : 0) : (it?.far ?? -0.3);
       at = P.window.use();
       base(at);
       bind(0, row.map, at.row); bind(3, filmMap, at.film); bind(4, light.map, at.light);
       gl.uniform3fv(at.dye, dyes[showing][0]); gl.uniform2f(at.at, b.x, b.y); gl.uniform2f(at.tip, win.x, win.y); gl.uniform2f(at.full, b.a, b.b);
       gl.uniform4f(at.box, b.A, b.B, b.A - b.rim, b.B - (b.B - b.b) * clamp(win.s));
-      gl.uniform4f(at.groove, b.groove, b.long, film.duration ? film.currentTime / film.duration : 0, waiting ? 1 : 0);
+      gl.uniform4f(at.groove, b.groove, b.long, far, waiting ? 1 : 0);
+      gl.uniform4fv(at.cell, it?.cell || [0, 0, 1, 1]); gl.uniform2f(at.pair, it?.pair ? 1 : 0, (it?.cut || 0) * b.a);
       gl.uniform1f(at.curve, b.curve); gl.uniform1f(at.rim, b.rim); gl.uniform1f(at.hole, win.hole > 0.996 ? 1 : win.hole);
       gl.uniform1f(at.cover, win.cover); gl.uniform1f(at.grow, clamp(win.s) ** 3); gl.uniform1f(at.lift, b.lift); gl.uniform1f(at.play, play);
       gl.uniform1f(at.wob, still ? 0 : 0.0016 + clamp(Math.abs(win.v) * 0.006, 0, 0.022));
-      gl.uniform1f(at.filmAsp, film.videoWidth ? film.videoWidth / film.videoHeight : 16 / 9);
+      gl.uniform1f(at.filmAsp, it?.asp || 16 / 9);
       screenful();
     }
     const letters_ = (map, it, b, air, cast, seed, dye) => {
@@ -909,6 +1077,7 @@ export function mount(canvas, options) {
       gl.uniform1f(at.air, air); gl.uniform1f(at.under_, cast); gl.uniform1f(at.seed, seed); gl.uniform3fv(at.dye, dye);
       quad();
     };
+    marbles.forEach(it => { if (it.arrow && it.s > 0.02) { const k = (it.r * 2.3 * it.s * (1 + 0.12 * it.h)) / arrow.w; letters_(arrow.map, arrow, { x: it.x, y: it.y, w: arrow.w * k, h: arrow.h * k }, 1, 0.1, 2.2, dyes[showing][1]); } });
     if (word.ready && word.air > 0.02) letters_(wordMap, word, wordBox(), word.air, 0.1, 1.3 + showing, dyes[showing][1]);
     if (hi.air > 0.02) letters_(hiMap, hi, hiBox(), hi.air, 0, 0, DYES.hi);
     if (boy.size > 0.06 && boy.gone < 1.1) {
@@ -928,12 +1097,14 @@ export function mount(canvas, options) {
     measure();
     const p0 = pos + drift;
     think(dt);
+    options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.1, falling)), dark: pull * 0.5, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1, words: 50 - wordBox().base * 50, ring: ringAt().r, deep: inside.deep });
+    findMarbles(dt);
+    listenTo(dt);
     warmUp.moved = ((pos + drift - p0) * D) / (2 * asp);
     warmUp(dt);
-    drawFilm();
+    drawFilm(dt);
     drawRow(dt);
     drawPage();
-    options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.1, falling)), dark: pull * 0.5, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1, words: 50 - wordBox().base * 50, ring: ringAt().r });
   };
   const tick = now => {
     if (over) return;
@@ -958,9 +1129,11 @@ export function mount(canvas, options) {
   options.onReady();
 
   return {
-    go: to => { show(null); go(to); pos0 = clamp(to, 0, ABOUT); },
-    next: by => { if (opened >= 0) return; if (by > 0 && place === ABOUT) return fall(); go(Math.round(aim) + by); pos0 = aim; },
-    open: show, fall,
+    go: to => { show(null); inside.hop = -1; go(to); pos0 = clamp(to, 0, ABOUT); },
+    next: by => { if (opened >= 0) return; inside.hop = -1; if (by > 0 && place === ABOUT) return fall(); go(Math.round(aim) + by); pos0 = aim; },
+    open: show, fall, hop, choose,
+    /** How far down the open project has been scrolled, in parts. */
+    deep: to => { inside.aim = to; },
     /** All the materials that there are, for the box. */
     matters: MATTERS.map(({ id, name }) => ({ id, name })),
     /** Everything turns into another material. */
@@ -978,11 +1151,13 @@ export function mount(canvas, options) {
     /** The whole film with its sound; again, to stop and go on. */
     listen: () => {
       if (opened < 0 || !apps[opened].film) return;
+      sound.follow(film, apps[opened].film);
       if (!loud) put(apps[opened].film, true);
       else if (film.paused) { film.play().catch(() => {}); options.onFilm("playing"); }
       else { film.pause(); options.onFilm("paused"); }
     },
-    /** For the tests: time by hand. */
+    /** For the tests: time by hand, and what is going on inside a project. */
+    peek: () => ({ inside, seen, win, play, hand, voice: sound.voice }),
     step: (seconds, fps = 60) => { cancelAnimationFrame(raf); for (let i = 0; i < seconds * fps - 0.001; i++) frame(1 / fps); },
     dispose: () => {
       over = true;
@@ -990,6 +1165,8 @@ export function mount(canvas, options) {
       clearTimeout(wheelTimer);
       document.removeEventListener("visibilitychange", onHide);
       for (const [name, act] of Object.entries(heard)) page.removeEventListener(name, act);
+      inside.reel?.stop();
+      sound.close();
       film.pause();
       film.removeAttribute("src");
       film.load();

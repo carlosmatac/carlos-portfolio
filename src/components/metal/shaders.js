@@ -4,11 +4,11 @@
  */
 import { PELT } from "./matter";
 
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float;`;
 
 /** Screen in units: 2 of height, the middle at 0,0. */
-const SCREEN = `uniform vec2 res;uniform float U,t;uniform sampler2D heat;
+export const SCREEN = `uniform vec2 res;uniform float U,t;uniform sampler2D heat;
 vec2 here(){return (gl_FragCoord.xy-.5*res)/U;}
 float warmth(){return texture(heat,gl_FragCoord.xy/res).r;}`;
 
@@ -195,10 +195,11 @@ void main(){vec3 c=vec3(0.);for(int i=0;i<16;i++){vec2 u=(gl_FragCoord.xy+vec2(f
 /**
  * The screen where the films play. The metal runs over the app, stretches, grows its grips and its lip and opens in the middle like an eye.
  * box: half the outside and half the opening; full: half the film; groove: how far below, how long, how much has played and if it is still loading.
+ * cell: the piece of the picture that is seen; pair: if it has two halves to compare, one on top of the other, and where the cut between them is.
  */
 export const WINDOW = made => `${HEAD}
 ${SCREEN}${SWAP}${STUDIO}${THROUGH}${made ? made.glsl : ""}
-uniform vec2 at,tip,full;uniform vec4 box,groove;uniform float curve,rim,hole,cover,lift,grow,wob,play,filmAsp;uniform sampler2D film,light;uniform vec4 floor_;out vec4 o;
+uniform vec2 at,tip,full,pair;uniform vec4 box,groove,cell;uniform float curve,rim,hole,cover,lift,grow,wob,play,filmAsp;uniform sampler2D film,light;uniform vec4 floor_;out vec4 o;
 float slab(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float join(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float skin(vec2 p){float d=slab(p,box.xy,curve);
@@ -209,7 +210,7 @@ float eye(vec2 p){if(hole<.004)return 1.;vec2 b=box.zw*vec2(hole,hole*hole);retu
 /** How high the metal stands: a big round shell and, inside it, a thin ring that holds the glass. */
 float pill(float e,float r){e=clamp(e/r,0.,1.);return r*sqrt(e*(2.-e));}
 float high(vec2 p){float i=eye(p),g=rim*.36,a=pill(-skin(p),rim*.9),b=i<g?pill(min(i-.005,g-i),g*.5):pill(i-g,rim*.75);return i<g?min(a,b):join(a,b,rim*.5);}
-vec3 picture(vec2 p){vec2 f=(p-vec2(0.,lift))/full;f*=.99+.005*dot(f,f);float a=full.x/full.y;f*=vec2(min(a/filmAsp,1.),min(filmAsp/a,1.));return mix(vec3(.016,.018,.026),texture(film,vec2(f.x,-f.y)*.5+.5).rgb,play);}
+vec3 picture(vec2 p){vec2 f=(p-vec2(0.,lift))/full;f*=.99+.005*dot(f,f);float a=full.x/full.y;f*=vec2(min(a/filmAsp,1.),min(filmAsp/a,1.));vec2 u=clamp(vec2(f.x,-f.y)*.5+.5,.002,.998);if(pair.x>.5)u.y=(u.y+step(pair.y,p.x))*.5;return mix(vec3(.016,.018,.026),texture(film,cell.xy+u*cell.zw).rgb,play);}
 ${made?.furry ? `float inside(vec2 q){vec2 p=here()-at+q;return min(-skin(p),eye(p));}
 void root(vec2 q,out vec3 n,out float a,out vec4 tint){vec2 p=here()-at+q;float e=.004;vec2 g=vec2(high(p+vec2(e,0.))-high(p-vec2(e,0.)),high(p+vec2(0.,e))-high(p-vec2(0.,e)))/(2.*e);n=normalize(vec3(-g,1.));a=1.;tint=vec4(0.);}
 ${PELT}` : ""}
@@ -230,7 +231,7 @@ void main(){float k_=left();if(k_<0.)discard;vec2 p=here()-at,q=abs(p)-box.xy;if
     float run=mix(step(s,groove.z),smoothstep(.22,0.,abs(fract(t*.55)*1.5-.25-s)),groove.w),end=2.*groove.y*mix(groove.z,1.,groove.w)-groove.y,b=length(vec2(max(max(-v.x-groove.y,v.x-end),0.),v.y));
     c=mix(c,vec3(.34,.58,1.)*1.1,smoothstep(px*.7,-px*.7,l+.0012)*run*on);c+=vec3(.10,.24,.95)*exp(-b*52.)*.7*mix(1.,run,groove.w)*on;
     c=mix(vec3(.02),c,smoothstep(0.,.005,i));${made ? "" : "c=heated(c,warmth());"}}
-  if(in_>0.){vec3 f=picture(p);f*=.62+.38*smoothstep(0.,.030,-i);vec2 v=(p-vec2(0.,lift))/full;f+=.035*smoothstep(.0,.9,v.y*.8+v.x*.35-.25)*smoothstep(1.5,.7,v.y*.8+v.x*.35);c=mix(c,f,in_);}
+  if(in_>0.){vec3 f=picture(p);f*=.62+.38*smoothstep(0.,.030,-i);vec2 v=(p-vec2(0.,lift))/full;f+=.035*smoothstep(.0,.9,v.y*.8+v.x*.35-.25)*smoothstep(1.5,.7,v.y*.8+v.x*.35);if(pair.x>.5){float e=abs(p.x-pair.y);f=mix(f*(1.-.35*exp(-e*30.)),vec3(1.),smoothstep(px*2.2,px*.8,e)*play);}c=mix(c,f,in_);}
   o=vec4(c*body,body)+under*(1.-body);
 ${made?.furry ? `  if(i>-rim*.7){vec2 e=vec2(.004,0.);vec2 out_=-d<i?vec2(skin(p+e.xy)-skin(p-e.xy),skin(p+e.yx)-skin(p-e.yx)):-vec2(eye(p+e.xy)-eye(p-e.xy),eye(p+e.yx)-eye(p-e.yx));vec4 hair=pelt(p,normalize(out_+1e-6)*smoothstep(rim*.6,0.,min(-d,i)),rim*.62,1.,1.);
     vec2 v=p+vec2(0.,groove.x);float bare=smoothstep(.034,.024,length(vec2(max(abs(v.x)-groove.y-.09,0.),v.y)))*smoothstep(.72,1.,hole);hair*=1.-bare;hair.rgb+=glow*.22*play*hair.a*smoothstep(rim,0.,i);o=hair+o*(1.-hair.a);}` : ""}

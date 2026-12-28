@@ -8,15 +8,14 @@ import { borrowed, climbed, isClimbing, want } from "@/components/journey/lend";
 import { GitHubIcon, LinkedInIcon, MailIcon, XIcon } from "@/components/site/icons";
 import { apps } from "@/content/apps";
 import { site } from "@/content/site";
+import MetalProject, { PlainParts, showsOf, type Film, type ProjectStage } from "./MetalProject";
 import "./metal.css";
 
 type Matter = { id: string; name: string };
-type Stage = {
+type Stage = ProjectStage & {
   go: (place: number) => void;
   next: (by: number) => void;
-  open: (app: number | null) => void;
   fall: () => void;
-  listen: () => void;
   matters: Matter[];
   turn: (matter: string) => void;
   unbox: (open: boolean) => void;
@@ -24,8 +23,7 @@ type Stage = {
   step: (seconds: number, fps?: number) => void;
   dispose: () => void;
 };
-type Frame = { open: number; falling: number; about: number; dark: number; hello: number; ready: number; words: number; ring: number };
-type Film = "silent" | "playing" | "paused" | "failed";
+type Frame = { open: number; falling: number; about: number; dark: number; hello: number; ready: number; words: number; ring: number; deep: number };
 
 const ABOUT = 6;
 const SEEN = "metal-seen";
@@ -56,6 +54,8 @@ export default function MetalHome() {
   const [mode, setMode] = useState<"wait" | "live" | "plain">("wait");
   const [place, setPlace] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
+  /** Inside a project, the part that is being read. */
+  const [part, setPart] = useState(0);
   const [film, setFilm] = useState<Film>("silent");
   /** What everything can be made of, what it is made of and if the box to choose is open. */
   const [matters, setMatters] = useState<Matter[]>([]);
@@ -81,7 +81,7 @@ export default function MetalHome() {
       const [{ mount }] = await Promise.all([import("./stage"), document.fonts.load("800 100px Geist").catch(() => null)]);
       if (over) return;
       const made = mount(canvas.current!, {
-        apps: apps.map(({ id, word, dyes, loop, film }) => ({ id, word, dyes, loop, film: film && hosted(film) })),
+        apps: apps.map(({ id, word, dyes, loop, film, parts }) => ({ id, word, dyes, loop, film: film && hosted(film), parts: parts.map(it => ({ title: it.title, show: showsOf(it.show) })) })),
         family: getComputedStyle(host).fontFamily,
         intro, still, start, climb, story: borrowed,
         matter: sessionStorage.getItem(MATTER),
@@ -90,6 +90,7 @@ export default function MetalHome() {
           window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname + window.location.search);
         },
         onOpen: (app: number | null) => { setOpened(app); setBoxed(false); },
+        onPart: setPart,
         onFilm: setFilm,
         onTouch: () => stage.current?.listen(),
         onReady: () => sessionStorage.setItem(SEEN, "1"),
@@ -103,6 +104,7 @@ export default function MetalHome() {
           style.setProperty("--ready", f.ready.toFixed(3));
           style.setProperty("--ring", `${(f.ring * 50).toFixed(2)}cqh`);
           style.setProperty("--words", `${f.words.toFixed(2)}cqh`);
+          style.setProperty("--deep", f.deep.toFixed(4));
           host.dataset.falling = f.falling ? "yes" : "no";
         },
       }) as Stage | null;
@@ -132,6 +134,7 @@ export default function MetalHome() {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === "Escape") return close();
+      if (opened != null) return; // the project has its own
       const by = ({ ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 } as Record<string, number>)[event.key];
       if (by) { event.preventDefault(); stage.current?.next(by); }
       else if (event.key === "Home") stage.current?.go(0);
@@ -139,7 +142,7 @@ export default function MetalHome() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, close]);
+  }, [mode, close, opened]);
 
   // The box stays open while they are tried. Anything else that is done on the page closes it.
   useEffect(() => {
@@ -189,6 +192,7 @@ export default function MetalHome() {
                 <p>{it.line}</p>
                 {it.film && <a href={it.film}>Watch the film</a>}
                 {it.link && <a href={it.link.href}>{it.link.label}</a>}
+                {!live && <PlainParts app={it} media={mode === "plain"} />}
               </li>
             ))}
           </ul>
@@ -223,20 +227,8 @@ export default function MetalHome() {
         </>
       )}
 
-      {shown && (
-        <section className="mt-project" role="dialog" aria-label={shown.name}>
-          <p className="mt-kind">{shown.kind}</p>
-          <p>{shown.line}</p>
-          <div className="mt-doors">
-            {shown.film && (film === "failed"
-              ? <a href={shown.film} target="_blank" rel="noreferrer">Watch it on algoreto.com</a>
-              : <button type="button" onClick={() => stage.current?.listen()}>{film === "playing" ? "Pause" : film === "paused" ? "Play" : "Watch it with sound"}</button>)}
-            {shown.link && (shown.link.href.startsWith("/")
-              ? <Link href={shown.link.href}>{shown.link.label}</Link>
-              : <a href={shown.link.href} target="_blank" rel="noreferrer">{shown.link.label}</a>)}
-            <button type="button" autoFocus onClick={close}>Close</button>
-          </div>
-        </section>
+      {shown && opened != null && (
+        <MetalProject key={shown.id} app={shown} at={opened} next={apps[(opened + 1) % apps.length].name} part={part} film={film} stage={stage} />
       )}
     </div>
   );

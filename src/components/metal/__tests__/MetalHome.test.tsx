@@ -30,8 +30,32 @@ describe("MetalHome", () => {
     await waitFor(() => expect(container.querySelector(".mt")).toHaveAttribute("data-mode", "live"));
     const { onOpen } = mount.mock.calls[0][1];
     await waitFor(() => { onOpen(0); expect(screen.getByRole("dialog", { name: "Convexity" })).toBeInTheDocument(); });
-    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Watch it with sound" })).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Watch it with sound" })).toHaveLength(2);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(open).toHaveBeenLastCalledWith(null);
+  });
+
+  it("tells how a project was made, part by part, and goes back with the arrow", async () => {
+    const open = vi.fn(), choose = vi.fn(), deep = vi.fn(), hop = vi.fn(), listen = vi.fn();
+    mount.mockReturnValue({ matters: [], unbox: vi.fn(), go: vi.fn(), next: vi.fn(), open, choose, deep, hop, listen, fall: vi.fn(), step: vi.fn(), dispose: vi.fn() });
+    const { container } = render(<MetalHome />);
+    await waitFor(() => expect(container.querySelector(".mt")).toHaveAttribute("data-mode", "live"));
+    const { onOpen, onPart } = mount.mock.calls[0][1];
+    await waitFor(() => { onOpen(0); expect(screen.getByRole("dialog", { name: "Convexity" })).toBeInTheDocument(); });
+    const inside = within(screen.getByRole("dialog"));
+    for (const part of apps[0].parts) expect(inside.getByRole("heading", { name: part.title.join(" ") })).toBeInTheDocument();
+    act(() => onPart(1));
+    expect(inside.getByRole("button", { name: "The mascot" })).toHaveAttribute("aria-current", "step");
+    fireEvent.click(inside.getByRole("button", { name: "Final one" }));
+    expect(choose).toHaveBeenCalledWith(1, 1);
+    expect(inside.getByRole("button", { name: "Final one" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(inside.getAllByRole("button", { name: "Watch it with sound" })[1]);
+    expect(listen).toHaveBeenCalled();
+    fireEvent.click(inside.getByRole("button", { name: `Next: ${apps[1].name}` }));
+    expect(hop).toHaveBeenCalledWith(1);
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(hop).toHaveBeenLastCalledWith(-1);
+    fireEvent.click(inside.getByRole("button", { name: "All projects" }));
     expect(open).toHaveBeenLastCalledWith(null);
   });
 
