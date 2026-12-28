@@ -65,6 +65,13 @@ export default function MetalHome() {
     const climb = isClimbing() && !still;
     const start = isClimbing() ? ABOUT : Math.max(0, placeOf(window.location.hash));
     const intro = !still && !start && !sessionStorage.getItem(SEEN);
+    // An address can ask for a material, but only to begin with: after that, the button is what counts.
+    const asked = new URL(window.location.href), matter = asked.searchParams.get("made-of");
+    if (matter) {
+      sessionStorage.setItem(MATTER, matter);
+      asked.searchParams.delete("made-of");
+      window.history.replaceState(window.history.state, "", asked);
+    }
     const run = async () => {
       const [{ mount }] = await Promise.all([import("./stage"), document.fonts.load("800 100px Geist").catch(() => null)]);
       if (over) return;
@@ -72,7 +79,7 @@ export default function MetalHome() {
         apps: apps.map(({ id, word, loop, film }) => ({ id, word, loop, film: film && hosted(film) })),
         family: getComputedStyle(host).fontFamily,
         intro, still, start, climb, story: borrowed,
-        matter: new URLSearchParams(window.location.search).get("made-of") ?? sessionStorage.getItem(MATTER),
+        matter: sessionStorage.getItem(MATTER),
         onPlace: (now: number) => {
           setPlace(now);
           window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname + window.location.search);
