@@ -20,12 +20,24 @@ export type Step = {
   answer?: string;
 };
 
-/** The day he left for St. Louis. An estimate: every count of days on the page starts here. */
-export const LEFT_HOME = Date.UTC(2017, 7, 15);
-export const TODAY = Math.floor((Date.now() - LEFT_HOME) / 864e5) + 1;
+const DAY = 864e5;
 
-/** The first day of each time of his life. */
-export const FIRST_DAY = { stLouis: 1, granada: 306, degrees: 1114, brno: 1844, home: 2148, munich: 2497, madrid: 3093 };
+/** The day he left for St. Louis: the end of July 2017, the exact day is a guess. Every count of days on the page starts here. */
+export const LEFT_HOME = Date.UTC(2017, 6, 28);
+export const TODAY = Math.floor((Date.now() - LEFT_HOME) / DAY) + 1;
+
+const dayOf = (date: string) => (Date.parse(date) - LEFT_HOME) / DAY + 1;
+
+/** The first day of each time of his life, counted from the day he left. */
+export const FIRST_DAY = {
+  stLouis: 1,
+  granada: dayOf("2018-06-16"),
+  degrees: dayOf("2020-09-01"),
+  brno: dayOf("2022-09-01"),
+  home: dayOf("2023-07-02"),
+  munich: dayOf("2024-06-15"),
+  madrid: dayOf("2026-02-01"),
+};
 
 export const STEPS: Step[] = [
   { stop: "madrid", thing: "reel", day: TODAY, text: "I'm a data engineer at {booking}", ask: "Why?" },
