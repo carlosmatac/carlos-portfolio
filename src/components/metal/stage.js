@@ -16,10 +16,11 @@
 import { APP, APP_VERT, BOX, BOY, GRAIN, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
 import { joints } from "./figure";
 import { toolbox } from "./gl";
-import { DYES, MATTERS, matterOf } from "./matter";
+import { DYES, lightOf, MATTERS, matterOf } from "./matter";
 import { outline } from "./outline";
 import { reel, warm } from "./reel";
 import { ears } from "./voice";
+import { ORB } from "./orb";
 import { inflate } from "./word";
 
 const SLOTS = 6, ABOUT = 6;
@@ -55,7 +56,7 @@ export function mount(canvas, options) {
   const { apps, still } = options, kit = toolbox(gl), { bind } = kit;
   const float = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   const P = {
-    heat: kit.program(HEAT), shade: kit.program(SHADE), page: kit.program(PAGE), light: kit.program(LIGHT), grain: kit.program(GRAIN), box: kit.program(BOX),
+    heat: kit.program(HEAT), shade: kit.program(SHADE), page: kit.program(PAGE), light: kit.program(LIGHT), grain: kit.program(GRAIN), box: kit.program(BOX), orb: kit.program(ORB),
   };
   const heatOf = () => (float ? kit.surface(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT) : kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE));
   let heat = heatOf(), heatNext = heatOf();
@@ -196,7 +197,8 @@ export function mount(canvas, options) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([4, 5, 7, 255]));
   Object.assign(film, { playsInline: true, preload: "none", crossOrigin: "anonymous" });
   let filmAt = -1, seen = false, loud = false;
-  const sound = ears();
+  const sound = ears(), orb = { hue: lightOf(first, dyes[0][1]), flow: 0 };
+  sound.voice.hue = orb.hue;
   const put = (src, aloud) => {
     loud = aloud;
     if (film.dataset.of !== src) { film.dataset.of = src; film.src = src; }
@@ -580,20 +582,35 @@ export function mount(canvas, options) {
     draw();
     gl.disable(gl.SCISSOR_TEST);
   };
-  /** One ball. wob: how much it shakes, besides what is its own; behind: what is seen through it; swap: if it is changing by itself, from where, how far and on which side; voice: the sound that moves it (voice.js). */
-  const ball = (matter, x, y, r, { wob = 0, dye = DYES.balls[3], shade = 1.3, behind = row.map, swap, voice } = {}) => {
+  /** One ball. wob: how much it shakes, besides what is its own; behind: what is seen through it; swap: if it is changing by itself, from where, how far and on which side. */
+  const ball = (matter, x, y, r, { wob = 0, dye = DYES.balls[3], shade = 1.3, behind = row.map, swap } = {}) => {
     if (r < 0.002 || !taste(matter)) return;
     const at = made[matter].metal.use();
     base(at);
     bind(0, behind, at.row); bind(5, outlineMap, at.outline);
     gl.uniform1i(at.his, 0); gl.uniform3f(at.wave, 0, 0, 0); gl.uniform4fv(at.floor_, MATTERS[matter].floor); gl.uniform3fv(at.dye, dye);
     if (swap) gl.uniform4fv(at.swap, swap);
-    for (const [name, i] of [["low", 0], ["high", 4]]) gl.uniform4f(at[name], ...[0, 1, 2, 3].map(k => (voice ? voice.bands[i + k] * (still ? 0.3 : 1) : 0)));
     gl.uniform2f(at.at, x, y); gl.uniform1f(at.R, r); gl.uniform1f(at.wob, still ? 0 : MATTERS[matter].runny + wob * (0.3 + MATTERS[matter].runny * 14));
     gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
     gl.uniform1f(at.mirror, 0.2); gl.uniform1f(at.shade, shade); gl.uniform1f(at.grainy, 2.4);
-    if (voice) r *= 1.5;
     only(x, y - r * 0.8, r * 2.6, r * 3.2, screenful);
+  };
+  /** The light that stands for a sound (orb.js). seen: how much of it is there; over: 1 on the white page and 0 on a dark screen. */
+  const glow = (x, y, r, seen, over) => {
+    if (r < 0.002 || seen < 0.01) return;
+    const at = P.orb.use(), { bands, loud } = sound.voice, much = still ? 0.4 : 1;
+    base(at);
+    gl.uniform3fv(at.hue, orb.hue.flat()); gl.uniform2f(at.at, x, y); gl.uniform1f(at.R, r); gl.uniform1f(at.flow, orb.flow);
+    gl.uniform1f(at.loud, loud * much); gl.uniform1f(at.over, over); gl.uniform1f(at.seen, seen);
+    gl.uniform4fv(at.low, bands.subarray(0, 4).map(v => v * much)); gl.uniform4fv(at.high, bands.subarray(4).map(v => v * much));
+    only(x, y, r * 2.6, r * 2.6, screenful);
+  };
+  /** Its colours go after the material and the project, and its gradient runs with what is heard. */
+  const listenTo = dt => {
+    const { loud, bands } = sound.listen(dt), to = lightOf(stuff.worn, dyes[Math.max(0, showing)][1]);
+    orb.hue = still ? to : orb.hue.map((c, i) => c.map((v, j) => near(v, to[i][j], 4, dt)));
+    orb.flow += dt * (still ? 0.1 : 0.35 + 2.4 * loud + 1.2 * bands[0]);
+    sound.voice.hue = orb.hue;
   };
   /** The grain is painted the first time that something needs it. */
   const paintGrain = () => {
@@ -947,6 +964,7 @@ export function mount(canvas, options) {
     // each piece is drawn once; while the material changes, once on each side of the wave
     for (const [matter, on] of layers()) { side = on; drawPieces(made[matter], { about, hole, deep, turn, waved }); drawMarbles(matter); }
     side = 0;
+    drawSounds();
     if (stuff.drop > 0.02) {
       const { x, y, r } = knob(), R = r * stuff.drop, wob = clamp(Math.abs(stuff.v) * 0.03, 0, 0.12), k = tease.k * tease.k * (3 - 2 * tease.k), from = [x, y - R * 1.4, R * 3.4 * k];
       // from one material to the next, a wave of its own size
@@ -989,17 +1007,22 @@ export function mount(canvas, options) {
   const drawMarbles = matter => {
     if (showing < 0) return;
     const dye = dyes[showing][1];
-    const { voice } = sound, talk = loud && !film.paused ? 1 : 0;
     for (const it of marbles) {
       // the arrow is drawn apart, and on a small phone some are not there
-      if (it.arrow || !it.r) continue;
-      if (it.voice) ball(matter, it.x, it.y, it.r * it.s * (0.86 + 0.06 * it.h + 0.10 * talk), { voice, dye, shade: 0.9 * clamp(it.s), wob: 0.02 + 0.05 * it.h });
-      else ball(matter, it.x, it.y, it.r * it.s * (1 + 0.14 * it.h), { wob: 0.05 * it.h + clamp(Math.abs(it.v) * 0.012, 0, 0.12), dye: it.on ? dye : QUIET, shade: 0.7 * clamp(it.s) });
+      if (it.arrow || it.voice || !it.r) continue;
+      ball(matter, it.x, it.y, it.r * it.s * (1 + 0.14 * it.h), { wob: 0.05 * it.h + clamp(Math.abs(it.v) * 0.012, 0, 0.12), dye: it.on ? dye : QUIET, shade: 0.7 * clamp(it.s) });
     }
     // what moves the cut between two halves
     const it = inside.reel, b = screenAt(), r = 0.036 + 0.010 * (it?.grip || 0);
-    if (it?.voice && win.hole > 0.6) ball(matter, b.x, b.y + b.lift, b.b * 0.36 * clamp(play), { voice, dye, shade: 0, wob: 0.02 });
     if (it?.pair && play > 0.3 && win.hole > 0.6) ball(matter, b.x + it.cut * b.a, b.y + b.lift, r * clamp(play), { dye, shade: 1.6, wob: 0.03 });
+  };
+
+  /** What sounds: the button of each film and, for the noises of a film, the middle of the screen. */
+  const drawSounds = () => {
+    if (showing < 0) return;
+    const { bands } = sound.voice, swell = 1 + 0.09 * bands[0] + 0.05 * bands[1], b = screenAt();
+    for (const it of marbles) if (it.voice) glow(it.x, it.y, it.r * 0.80 * it.s * (1 + 0.05 * it.h) * swell, clamp(it.s), 1);
+    if (inside.reel?.voice && win.hole > 0.6) glow(b.x, b.y + b.lift, b.b * 0.42 * (0.8 + 0.2 * clamp(play)) * swell, clamp(play), 0);
   };
 
   /** What stands on the page, in one material. */
@@ -1076,7 +1099,7 @@ export function mount(canvas, options) {
     think(dt);
     options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.1, falling)), dark: pull * 0.5, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1, words: 50 - wordBox().base * 50, ring: ringAt().r, deep: inside.deep });
     findMarbles(dt);
-    sound.listen(dt);
+    listenTo(dt);
     warmUp.moved = ((pos + drift - p0) * D) / (2 * asp);
     warmUp(dt);
     drawFilm(dt);

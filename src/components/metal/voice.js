@@ -1,15 +1,15 @@
 /*
  * What can be heard and what it is doing at each moment. Everything that makes a noise goes through here, the films and the sounds
- * of Dust, so that the ball that stands for the sound moves with what is really playing.
+ * of Dust, so that the light that stands for the sound (orb.js) moves with what is really playing.
  */
 
 /** From the lowest notes to the highest, where each of the eight parts of the sound begins and ends (Hz). */
 const EDGES = [40, 90, 180, 350, 700, 1400, 2800, 5600, 12000];
 
-/** loud: how much there is of everything; bands: how much of each part, low notes first. From 0 to 1, already soft for the eye. */
+/** loud: how much there is of everything; bands: how much of each part, low notes first. From 0 to 1, already soft for the eye. hue: the colours of its light (orb.js). */
 export function ears() {
   let audio = null, out = null, bins = null, most = 0.3, clip = null;
-  const heard = new WeakSet(), voice = { loud: 0, bands: new Float32Array(8) };
+  const heard = new WeakSet(), voice = { loud: 0, bands: new Float32Array(8), hue: [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]] };
   /** A page may only make a noise when it has been touched, so this is called from a touch. */
   const open = () => {
     if (!audio) {
@@ -44,7 +44,7 @@ export function ears() {
       clip.start(0, from, to - from - 0.05);
     },
     hush,
-    /** Once a frame. The quiet ones move the ball too: what counts is how loud each moment is next to the ones before. */
+    /** Once a frame. The quiet ones move the light too: what counts is how loud each moment is next to the ones before. */
     listen(dt) {
       if (audio) {
         out.getByteFrequencyData(bins);

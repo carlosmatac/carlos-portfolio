@@ -31,10 +31,11 @@ Inside a project, and only there, the page does scroll: the screen stays where
 it is and what is on it changes, part by part, to show how it was made. The
 arrow in the corner goes back to the same place in the row.
 
-What can be heard has a ball of the material that is chosen, and the ball moves
-with the real sound: the low notes swing it and the high ones run over it as
-waves. It is the button of every film and, in Dust, it is in the middle of the
-screen with the dust going round it.
+What can be heard is a round light with a gradient inside, like the one of a
+voice call. The gradient runs with the real sound, and each part of the sound
+comes in from its own side of the edge. Its colours are those of the project or
+of the material that is chosen. It is the button of every film and, in Dust, it
+is in the middle of the screen with the dust going round it.
 
 The drop in the corner opens a box with nine materials: soft plastic (the one of
 the beginning, with the covers in their own colours), metal, jelly, lava, water,
@@ -57,7 +58,8 @@ him, and one notch up at the beginning of the journey comes back out.
   two halves to compare, something to turn round, a long page) and `live.js`,
   the drawings that are done while they are watched.
 - `src/components/metal/voice.js`: everything that sounds goes through here, and
-  it says how much there is of each part of the sound at every moment.
+  it says how much there is of each part of the sound at every moment. `orb.js`
+  is the light that shows it.
 - `src/components/metal/stage.js`: what happens when: the row, the drop, the
   figure, the project that opens and the fall into the journey (`dive`).
 - `src/components/metal/shaders.js`: the metal, the glass of the edges, the

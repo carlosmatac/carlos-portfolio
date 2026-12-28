@@ -4,11 +4,11 @@
  */
 import { PELT } from "./matter";
 
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float;`;
 
 /** Screen in units: 2 of height, the middle at 0,0. */
-const SCREEN = `uniform vec2 res;uniform float U,t;uniform sampler2D heat;
+export const SCREEN = `uniform vec2 res;uniform float U,t;uniform sampler2D heat;
 vec2 here(){return (gl_FragCoord.xy-.5*res)/U;}
 float warmth(){return texture(heat,gl_FragCoord.xy/res).r;}`;
 
@@ -155,12 +155,9 @@ void main(){vec2 p=here(),q=p;float r=1e3;if(air>.001)q+=air*.0036*vec2(sin(p.y*
 export const METAL = made => `${HEAD}
 ${SCREEN}${SWAP}${STUDIO}${THROUGH}
 ${RIM}${WAVE}
-uniform bool his;uniform vec2 at;uniform float R,ra,rb,shape,wob,mirror,shade,grainy;uniform vec4 floor_,low,high;out vec4 o;${made ? made.glsl : ""}
-/** What a sound does to the ball: the low notes make it bigger and swing; the high ones are waves that run over it from the middle (in main). */
-float speak(vec2 p){if(low==vec4(0.)&&high==vec4(0.))return 0.;float l=length(p)/R,a=atan(p.y,p.x+1e-5)+max(0.,1.-l)*1.1*sin(t*.7);
-  return R*(.18*low.x+smoothstep(.1,1.1,l)*.86*(low.y*.12*cos(2.*a+t*1.1)+low.z*.10*cos(3.*a-t*1.6)+low.w*.075*cos(4.*a+t*2.1)+high.x*.05*cos(5.*a-t*2.7)+high.y*.032*cos(7.*a+t*3.3)));}
+uniform bool his;uniform vec2 at;uniform float R,ra,rb,shape,wob,mirror,shade,grainy;uniform vec4 floor_;out vec4 o;${made ? made.glsl : ""}
 float field(vec2 p){float k=1./max(R,ra+rb);vec2 w=p*k;float n=wob*(sin(w.x*3.1+t*1.7)*sin(w.y*2.7-t*1.3)+.5*sin(w.x*5.3-w.y*4.1+t*2.3))/k;
-  float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;if(!his)return ball+n-speak(p);
+  float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;if(!his)return ball+n;
   return mix(ball,abs(rim(p,ra))-rb,shape)+n;}
 ${made?.furry ? `float inside(vec2 q){return -field(here()-at+q);}
 void root(vec2 q,out vec3 n,out float a,out vec4 tint){vec2 p=here()-at+q;float e=.004,w=mix(R,rb,shape),s=clamp(1.+field(p)/w,0.,1.);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.1));a=1.05-.35*s;tint=vec4(0.);}
@@ -172,8 +169,7 @@ ${made?.furry ? `  float long_=his?w*1.15:R*.42;vec2 e2=vec2(.004,0.);vec2 out_=
   o=lit(hair+vec4(floor_.rgb*drop,drop)*(1.-hair.a),k_);if(o.a<.003)discard;}` : `  if(d>px*1.5){o=vec4(floor_.rgb*drop,drop);if(drop<.003)discard;return;}
   float e=max(w*.05,px*.75);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);
   float s=clamp(1.+d/w,0.,1.-min(1.7*px/w,.3));vec3 n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.06));vec2 f=p/(w<.07?.24:w);
-  n.xy+=(his?.03:.09)*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));
-  if(!his){float l=length(p)/R;n.xy+=p/max(length(p),1e-4)*(sin(l*11.-t*9.)*(low.z+low.w+high.x)*.11+sin(l*21.-t*15.)*(high.y+high.z+high.w)*.08)*smoothstep(.12,.7,l)*(1.-s);}n=normalize(n);
+  n.xy+=(his?.03:.09)*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));n=normalize(n);
   // the flags of the studio stand almost flat to a mouth: turned, the lips of the profile stop blinking between black and white
 ${made ? `  vec3 c=matter(Skin(n,p,clamp(.5+.5*p.y/max(R,ra),0.,1.),smoothstep(0.,.9,1.-s),1.,.0,grainy,warmth(),PLAIN));
 ` : `  vec3 r=reflect(vec3(0.,0.,-1.),n);if(his)r.xy=mat2(.54,.84,-.84,.54)*r.xy;vec3 c=studio(r,.0);c*=.80+.20*smoothstep(1.,.55,s);

@@ -143,24 +143,39 @@ vec4 pelt(vec2 p,vec2 out_,float len,float f,float tall){vec2 c=combed(p,out_,f)
     if(s>.01){vec3 n;float a;vec4 tint;root(q,n,a,tint);o_+=(1.-o_.a)*s*vec4(coat(mix(WOOL,tint.rgb,tint.a),tall<.99?.16+.62*z/tall:z,a,n,p),1.);if(o_.a>.96)return o_/o_.a;}}
   return o_;}`;
 
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+
 /**
  * wet: how fast a touch travels through it, how long it lasts, how hard it pulls back and how much a finger moves it.
  * floor: the light that it lets through to the floor (rgb) and how dark its shadow is. loose: how much the pieces shake when they move. runny: how much a ball of it changes its shape. air: heat over it.
+ * light: its colours when it is a sound (orb.js), from the deepest to the hottest; without them, they come from the colour of the project.
  */
-const of = (id, name, glsl, { wet = [0.2, 0.9, 0, 0], floor = [0, 0, 0, 1], loose = 0, runny = 0.012, air = 0 } = {}) => ({ id, name, glsl: glsl && SKIN + glsl, furry: glsl === FUR, wet, floor, loose, runny, air });
+const of = (id, name, glsl, { wet = [0.2, 0.9, 0, 0], floor = [0, 0, 0, 1], loose = 0, runny = 0.012, air = 0, light } = {}) => ({ id, name, glsl: glsl && SKIN + glsl, furry: glsl === FUR, wet, floor, loose, runny, air, light: light?.map(rgb) });
 export const MATTERS = [
   of("soft", "Soft", SOFT, { wet: [0.12, 0.90, 0.10, 0.5], floor: [0.04, 0.05, 0.08, 0.9], loose: 0.55 }),
-  of("metal", "Metal", null, { runny: 0.05 }),
-  of("jelly", "Jelly", JELLY, { wet: [0.30, 0.955, 0.035, 0.55], floor: [0.10, 0.34, 1, 0.75], loose: 1, runny: 0.04 }),
-  of("lava", "Lava", LAVA, { floor: [1, 0.22, 0.02, 0.9], runny: 0.035, air: 1 }),
-  of("water", "Water", WATER, { wet: [0.46, 0.98, 0.002, 0.20], floor: [0.55, 0.82, 1, 0.55], loose: 0.45, runny: 0.065 }),
-  of("glass", "Glass", CRYSTAL, { floor: [0.62, 0.70, 0.86, 0.6], runny: 0 }),
-  of("cake", "Cake", CAKE, { wet: [0.2, 0.90, 0.05, 0.25], floor: [0.25, 0.08, 0.10, 0.9], loose: 0.25 }),
-  of("shiny", "Shiny", HOLO, { wet: [0.3, 0.93, 0.04, 0.3], floor: [0.45, 0.30, 0.75, 0.6], runny: 0.03 }),
-  of("fluffy", "Fluffy", FUR, { wet: [0.12, 0.93, 0.05, 0.6], floor: [0.30, 0.16, 0.02, 0.8], loose: 0.35 }),
+  of("metal", "Metal", null, { runny: 0.05, light: ["#16206b", "#8aa6f2", "#4a7dff", "#ffffff"] }),
+  of("jelly", "Jelly", JELLY, { wet: [0.30, 0.955, 0.035, 0.55], floor: [0.10, 0.34, 1, 0.75], loose: 1, runny: 0.04, light: ["#1420c9", "#2a74ff", "#9a5cff", "#dff3ff"] }),
+  of("lava", "Lava", LAVA, { floor: [1, 0.22, 0.02, 0.9], runny: 0.035, air: 1, light: ["#7a0a00", "#ff3d00", "#ffa014", "#fff1cf"] }),
+  of("water", "Water", WATER, { wet: [0.46, 0.98, 0.002, 0.20], floor: [0.55, 0.82, 1, 0.55], loose: 0.45, runny: 0.065, light: ["#0068b8", "#17b4f2", "#6ff0d8", "#f2ffff"] }),
+  of("glass", "Glass", CRYSTAL, { floor: [0.62, 0.70, 0.86, 0.6], runny: 0, light: ["#6d7fe6", "#a9c4ff", "#f0b2ff", "#ffffff"] }),
+  of("cake", "Cake", CAKE, { wet: [0.2, 0.90, 0.05, 0.25], floor: [0.25, 0.08, 0.10, 0.9], loose: 0.25, light: ["#b01f63", "#ff6bad", "#ffc07a", "#fff6ea"] }),
+  of("shiny", "Shiny", HOLO, { wet: [0.3, 0.93, 0.04, 0.3], floor: [0.45, 0.30, 0.75, 0.6], runny: 0.03, light: ["#5a2bff", "#ff4fc3", "#35dcff", "#fff8b8"] }),
+  of("fluffy", "Fluffy", FUR, { wet: [0.12, 0.93, 0.05, 0.6], floor: [0.30, 0.16, 0.02, 0.8], loose: 0.35, light: ["#c25a00", "#ffae00", "#ffe04a", "#fffce4"] }),
 ];
 export const matterOf = id => Math.max(0, MATTERS.findIndex(it => it.id === id));
 
 /** The colours of the plastic, for everything that has no cover. The boy is of the blue that he is drawn with in the Journey. */
-const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 export const DYES = { hi: rgb("#ffc01f"), boy: rgb("#4578ff"), balls: ["#4578ff", "#ff6a3d", "#ffc01f", "#b4ec28", "#ff8fb8"].map(rgb), of: rgb };
+
+/** The same colour a bit further round the wheel (turn, in turns) and lighter or darker (by). */
+const near = ([r, g, b], turn, by) => {
+  const a = turn * Math.PI * 2, c = Math.cos(a), s = Math.sin(a) / Math.sqrt(3), m = (r + g + b) / 3;
+  return [[r, g, b], [g, b, r], [b, r, g]].map(([x, y, z]) => Math.min(1, Math.max(0, (m + (x - m) * c + (z - y) * s) * by)));
+};
+/** The four colours of a sound, for a material and a project: from its own colour, the light goes towards yellow and the shade away from it. */
+export const lightOf = (matter, dye) => {
+  if (MATTERS[matter].light) return MATTERS[matter].light;
+  const [r, g, b] = dye, hue = (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180 / Math.PI + 360) % 360;
+  const way = hue > 60 && hue < 240 ? -1 : 1, own = dye.map(v => v * Math.max(1, 0.95 / Math.max(...dye)));
+  return [near(own, way * -0.07, 0.66), own, near(own, way * 0.065, 1.12), own.map(v => 0.88 + v * 0.12)];
+};

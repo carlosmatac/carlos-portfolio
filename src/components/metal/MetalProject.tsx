@@ -48,7 +48,7 @@ export default function MetalProject({ app, at, next, part, film, stage }: { app
   }, [part, to]);
 
   const place = (k: number) => ({ "data-on": part === k ? "yes" : "no", style: { "--k": k } as CSSProperties, onFocus: () => { if (part !== k) to(k); } });
-  /** The film with its sound. Its ball moves with what is heard. */
+  /** The film with its sound. Its light moves with what is heard. */
   const listen = (k: number) => app.film && (film === "failed"
     ? <a href={app.film} target="_blank" rel="noreferrer">Watch it on algoreto.com</a>
     : (

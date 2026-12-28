@@ -27,7 +27,7 @@ export const warm = show => {
 /**
  * film: its address, if it is one: the stage has the player. shape: how wide the screen has to be for its height.
  * asp: the shape of the piece that is seen; cell: where that piece is, from the top left corner, and how big; far: how much has gone by,
- * for the line of light under the screen (under 0, no line). voice: if the ball of the sound goes in the middle. cut: for the ones with two halves, where one ends and the other begins, from -1 to 1.
+ * for the line of light under the screen (under 0, no line). voice: if the light of the sound goes in the middle. cut: for the ones with two halves, where one ends and the other begins, from -1 to 1.
  */
 export function reel(show, { still, family, from, ears = null }) {
   const file = fileOf(show), shape = show.shape || WIDE;
