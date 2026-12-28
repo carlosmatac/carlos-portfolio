@@ -115,7 +115,7 @@ export function PlainParts({ app, media }: { app: App; media: boolean }) {
         return !file ? null : (
           <figure key={i}>
             {file.endsWith(".mp4")
-              ? <video src={file} controls muted loop playsInline preload="none" aria-label={about} />
+              ? <video src={file} controls muted loop playsInline preload="metadata" aria-label={about} />
               // eslint-disable-next-line @next/next/no-img-element
               : <img src={file} alt={about} loading="lazy" />}
             {show.label && <figcaption>{show.label}</figcaption>}

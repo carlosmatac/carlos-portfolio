@@ -171,7 +171,7 @@ export const apps: App[] = [
       {
         title: ["Listen"],
         text: "There was no camera, so there was no sound either. Each noise was made on its own. Press one.",
-        show: [["Wind", 0, 4], ["The fall", 4, 7.5], ["The vacuum", 7.5, 13], ["Rewind", 13, 15.5], ["A glass", 15.5, 20], ["Something huge", 20, 25.5]].map(([label, from, to]) => ({ label: String(label), live: "sound", from: Number(from), to: Number(to) })),
+        show: [["Wind", 0, 4], ["Fall", 4, 7.5], ["Vacuum", 7.5, 13], ["Rewind", 13, 15.5], ["Glass", 15.5, 20], ["Giant", 20, 25.5]].map(([label, from, to]) => ({ label: String(label), live: "sound", from: Number(from), to: Number(to) })),
       },
       {
         title: ["In a contest"],

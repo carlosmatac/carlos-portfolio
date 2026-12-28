@@ -309,10 +309,11 @@ export function mount(canvas, options) {
   /** Where the screen of an app ends up: to the right of its words or, on a phone, above them. `wide` is half its width when it shows a film. */
   const screenAt = () => {
     const tall = asp < 0.8, rim = tall ? 0.044 : 0.074, chin = rim * 1.5, film_ = 16 / 9, shape = Math.exp(inside.face);
-    const low = tall ? (asp - 0.07 - rim) / film_ : Math.min(0.62, (asp * 0.6 - rim) / film_), wide = low * film_;
+    const short = tall ? ease(0.48, 0.60, asp) : 0; // a phone with little height keeps some of it for the words
+    const low = tall ? ((asp - 0.07 - rim) / film_) * (1 - 0.2 * short) : Math.min(0.62, (asp * 0.6 - rim) / film_), wide = low * film_;
     // what is not as wide as a film can be a little taller
-    const b = Math.min(wide / shape, mix(low, Math.max(low, tall ? 0.29 : 0.58), ease(film_, 1, shape))), a = b * shape, A = a + rim, B = b + (rim + chin) / 2;
-    return { a, b, A, B, rim, wide, lift: (chin - rim) / 2, curve: Math.min(tall ? 0.09 : 0.15, a * 0.45), x: tall ? 0 : asp * 0.94 - wide - rim * 1.6, y: tall ? 0.63 - B : -0.03, groove: B - chin * 0.3, long: a * (0.36 + 0.10 * ease(film_, 1, shape)) };
+    const b = Math.min(wide / shape, mix(low, Math.max(low, tall ? 0.29 - 0.06 * short : 0.58), ease(film_, 1, shape))), a = b * shape, A = a + rim, B = b + (rim + chin) / 2;
+    return { a, b, A, B, rim, wide, lift: (chin - rim) / 2, curve: Math.min(tall ? 0.09 : 0.15, a * 0.45), x: tall ? 0 : asp * 0.94 - wide - rim * 1.6, y: tall ? 0.63 - 0.06 * ease(0.48, 0.56, asp) + 0.09 * ease(0.6, 0.68, asp) - B : -0.03, groove: B - chin * 0.3, long: a * (0.36 + 0.10 * ease(film_, 1, shape)) };
   };
   /** The same, right now. */
   const windowBox = () => {
@@ -321,8 +322,8 @@ export function mount(canvas, options) {
   };
   /** Its name stands on the words, left of the screen or under it. The baseline is where the words begin. */
   const wordBox = () => {
-    const tall = asp < 0.8, to = screenAt(), left = tall ? -asp + 0.05 : -asp * 0.92, room = tall ? asp * 2 - 0.1 : to.x - to.wide - to.rim - 0.19 - left, big = inside.title ? (tall ? 0.17 : 0.27) : tall ? 0.24 : 0.36;
-    const unit = Math.min(room / (word.w - word.pad * 2), big / word.size), w = word.w * unit, h = word.h * unit, base = tall ? to.y - to.B - 0.10 - word.size * unit * (0.72 + 0.9 * ((word.lines || 1) - 1)) : inside.title ? 0.17 : 0.06;
+    const tall = asp < 0.8, to = screenAt(), left = tall ? -asp + 0.05 : -asp * 0.92, room = tall ? asp * 2 - 0.1 : to.x - to.wide - to.rim - 0.19 - left, low = canvas.clientHeight < 480 && !tall, big = inside.title ? (tall ? 0.17 - 0.03 * ease(0.48, 0.60, asp) : low ? 0.2 : 0.27) : tall ? 0.24 : 0.36;
+    const unit = Math.min(room / (word.w - word.pad * 2), big / word.size), w = word.w * unit, h = word.h * unit, base = tall ? to.y - to.B - 0.10 - word.size * unit * (0.72 + 0.9 * ((word.lines || 1) - 1)) : (inside.title ? 0.17 : 0.06) + (low ? 0.22 : 0);
     return { x: left + w / 2 - word.pad * unit, y: base + h / 2 - (word.pad + word.size * 0.36) * unit - (inside.title - inside.deep) * LIFT, w, h, base };
   };
   const inWindow = (x, y) => { const b = screenAt(); return Math.abs(x - b.x) < b.a && Math.abs(y - b.y - b.lift) < b.b; };

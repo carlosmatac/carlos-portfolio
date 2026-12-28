@@ -147,6 +147,15 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-doors { margin-top: 1.8cqh; gap: 6px; }
   .mt-doors > * { min-height: 38px; padding: 0 14px !important; font-size: 14px; }
 }
+/* A phone with little height, which is most of them with the bars of the browser. */
+@media (max-aspect-ratio: 4/5) and (max-height: 720px) {
+  .mt-part { top: calc(var(--words) + 20px); font-size: 14px; line-height: 1.35; }
+  .mt-doors { margin-top: 10px; }
+  .mt-doors > * { min-height: 40px; padding: 0 16px !important; font-size: 14px; }
+  .mt-picks { margin-top: 6px; }
+  .mt-picks .mt-ball { width: 26px; height: 26px; }
+  .mt .mt-picks button { gap: 5px; }
+}
 /* A phone on its side. */
 @media (max-height: 480px) {
   .mt-hello { bottom: 14px; row-gap: 0; }
@@ -158,8 +167,14 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-about p { display: none; }
   .mt[data-open="yes"] .mt-matter { display: none; }
   .mt-part { font-size: 13px; line-height: 1.35; }
-  .mt-doors { gap: 6px; margin-top: 8px; }
-  .mt-doors > * { min-height: 40px; padding: 0 14px !important; font-size: 13px; }
+  .mt-part { top: calc(var(--words) + 14px); }
+  .mt-doors { gap: 4px; margin: 8px -10px 0 0; }
+  .mt-doors > * { min-height: 34px; padding: 0 11px !important; font-size: 12px; }
+  .mt-picks .mt-ball { width: 24px; height: 24px; }
+  .mt .mt-back { left: 10px; bottom: 6px; height: 52px; font-size: 0; gap: 0; }
+  .mt-back .mt-ball { width: 40px; height: 40px; }
+  .mt-dots { left: 84px; bottom: 10px; transform: none; }
+  .mt-dots span { display: none; }
 }
 
 /* No WebGL, or no JavaScript: the same words as an ordinary page. */
@@ -179,3 +194,5 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 .mt[data-mode="plain"] .mt-apps :is(img, video) { display: block; width: 100%; margin: 12px 0; border-radius: 12px; }
 .mt[data-mode="plain"] .mt-apps figure { margin: 0; }
 .mt[data-mode="plain"] .mt-apps figcaption { font-size: 14px; color: var(--quiet); }
+.mt[data-mode="plain"] .mt-apps section { margin-top: 28px; }
+.mt[data-mode="plain"] .mt-apps h3 { margin: 0; font-size: 18px; font-weight: 600; }
