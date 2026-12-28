@@ -44,7 +44,7 @@ vec3 drawn(vec3 n,float edge){float l=dot(n,vec3(-.42,.55,.72));vec3 c=MARKER;c=
 
 /**
  * One material giving way to another: from where (xy), how far the wave has got (z) and what is being drawn (w: 1 what comes in, -1 what
- * leaves, 0 nothing changes). `left()` is how far from the wave this point is, on its own side.
+ * leaves, 0 nothing changes; the further from 1, the thinner its light). `left()` is how far from the wave this point is, on its own side.
  */
 const SWAP = `
 uniform vec4 swap;
@@ -95,18 +95,24 @@ void main(){vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.;uv=q*.
 /** The skin of its square: how far in a point is, from its middle. */
 const SQUARE = `uniform float size;
 float square(vec2 p){vec2 q=abs(p)-size*.63;return size*.36-length(max(q,0.))-min(max(q.x,q.y),0.);}`;
+/** What is what in the drawing of its cover (see `Skin`): two pictures, one next to the other. */
+const PARTS = `
+uniform sampler2D parts;
+void cut(vec2 u,out vec4 part,out vec2 more){vec2 h=vec2(clamp(u.x,.002,.998)*.5,u.y);vec3 a=texture(parts,h).rgb,b=texture(parts,h+vec2(.5,0.)).rgb;part=vec4(a,b.r);more=b.gb;}`;
 export const APP = made => `${HEAD}
 ${SCREEN}${SWAP}${STUDIO}${NOTHING}
-in vec2 uv;in mat3 rot;uniform sampler2D color,silver,normals;uniform float warm,show,seed;out vec4 o;${made ? SQUARE + made.glsl : ""}
+in vec2 uv;in mat3 rot;uniform sampler2D color,silver,normals;uniform float warm,show,seed;out vec4 o;${made ? SQUARE + made.glsl + PARTS : ""}
 vec3 facing(vec2 u){return normalize(rot*((texture(normals,u,1.3).xyz*.6+texture(normals,u,3.2).xyz*.4)*2.-1.)+vec3(0.,0.,1e-4));}
 ${made?.furry ? `float inside(vec2 q){return square((uv-.5)*vec2(2.53,-2.53)*size+q);}
-void root(vec2 q,out vec3 n,out float a,out vec4 tint){vec2 u=uv+q/(size*vec2(2.53,-2.53));vec4 S=textureLod(silver,u,1.),C=textureLod(color,u,1.);n=normalize(textureLod(normals,u,2.).xyz*2.-1.);a=dot(S.rgb,vec3(.33))/max(S.a,.02)*.95+.12;tint=vec4(C.rgb/max(C.a,.02),smoothstep(.10,.30,max(warmth(),warm)));}
+void root(vec2 q,out vec3 n,out float a,out vec4 tint){vec2 u=uv+q/(size*vec2(2.53,-2.53));vec4 S=textureLod(silver,u,1.),C=textureLod(color,u,1.);n=normalize(textureLod(normals,u,2.).xyz*2.-1.);a=dot(S.rgb,vec3(.33))/max(S.a,.02)*.95+.12;vec4 part;vec2 more;cut(u,part,more);
+  // the drawing is of short plush of its own colours, sewn on: the wool around it is pressed down
+  float fig=drawing(part),out_=smoothstep(.10,.30,max(warmth(),warm));vec3 wool=WOOL*mix(.42+.58*smoothstep(.0,.55,more.y),1.,fig)*mix(vec3(1.),vec3(.30,.20,.17),part.w);tint=vec4(mix(wool,pow(C.rgb/max(C.a,.02),vec3(.82))*mix(1.,1.06,fig),max(fig,out_)),1.);a=mix(a,.62+.5*a,fig);}
 ${PELT}
 void main(){float k_=left();if(k_<0.)discard;vec2 p=(uv-.5)*vec2(2.53,-2.53)*size;float d=square(p);if(d<-size*.2)discard;vec2 e=vec2(.004,0.);vec2 out_=normalize(vec2(square(p-e.xy)-square(p+e.xy),square(p-e.yx)-square(p+e.yx))+1e-6)*smoothstep(size*.32,0.,d);
-  vec3 n=facing(uv);o=pelt(p,out_+n.xy*.5,size*.115,1.);if(o.a<=0.)discard;o=lit(o*show,k_);}`
+  vec3 n=facing(uv);vec4 part;vec2 more;cut(uv,part,more);o=pelt(p,out_+n.xy*.5,size*.115,1.,mix(1.,.40,max(drawing(part),part.w)));if(o.a<=0.)discard;o=lit(o*show,k_);}`
     : `void main(){float k_=left();if(k_<0.)discard;vec4 S=texture(silver,uv);if(S.a<.004)discard;vec4 C=texture(color,uv);vec3 n=facing(uv);float h=max(warmth(),warm);
-${made ? `  vec2 p=(uv-.5)*vec2(2.53,-2.53)*size;float l=dot(S.rgb,vec3(.33))/S.a;
-  vec3 c=matter(Skin(n,p,clamp(.5+.5*p.y/size,0.,1.),smoothstep(0.,size*.30,square(p)),mix(.42,1.12,smoothstep(.10,.92,l)),seed*2.3,1.,h,smoothstep(.06,.45,1.-n.z)*smoothstep(size*.24,size*.34,square(p)),vec4(C.rgb/max(C.a,.02),smoothstep(.10,.34,h))));
+${made ? `  vec2 p=(uv-.5)*vec2(2.53,-2.53)*size,more;vec4 part;cut(uv,part,more);float l=dot(S.rgb,vec3(.33))/S.a;
+  vec3 c=matter(Skin(n,p,clamp(.5+.5*p.y/size,0.,1.),smoothstep(0.,size*.30,square(p)),mix(.42,1.12,smoothstep(.10,.92,l)),seed*2.3,1.,h,vec4(C.rgb/max(C.a,.02),smoothstep(.10,.34,h)),part,more,vec3(-1.)));
   o=lit(vec4(c*S.a,S.a)*show,k_);}` : `  vec3 e=studio(reflect(vec3(0.,0.,-1.),n),seed);e=mix(vec3(dot(e,vec3(.34))),e,.4);vec3 cold=S.rgb*(.60+.56*e);
   vec3 c=mix(cold,C.rgb,smoothstep(.12,.32,h));float band=smoothstep(.02,.10,h)*(1.-smoothstep(.14,.40,h));
   c=mix(c,hot(h*2.)*(.34+1.05*dot(cold,vec3(.33)))*S.a,band*.86);
@@ -159,18 +165,27 @@ ${PELT}` : ""}
 void main(){float k_=left();if(k_<0.)discard;vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape);if(!his&&length(p)>R*4.6)discard;float d=field(p);if(d>(shade>0.?w*3.2:px*1.5))discard;
   float drop=0.;if(shade>0.){drop=smoothstep(w*1.5,-w*.7,field(p+vec2(0.,w*.8)));drop*=drop*shade*.24*floor_.w;}
 ${made?.furry ? `  float long_=his?w*1.15:R*.42;vec2 e2=vec2(.004,0.);vec2 out_=d<long_?normalize(vec2(field(p+e2.xy)-field(p-e2.xy),field(p+e2.yx)-field(p-e2.yx))+1e-6)*smoothstep(-w,-w*.2,d):vec2(0.);
-  vec4 hair=d<long_*1.2?pelt(p,out_,long_,grainy):vec4(0.);if(his&&wave.z>0.){float k=smoothstep(-.03,.03,front(here()));hair=mix(hair,vec4(drawn(normalize(vec3(out_*clamp(1.+d/w,0.,1.),.7)),smoothstep(px*.6,-px*.6,d+max(w*.16,px*1.3))),1.)*smoothstep(px,-px,d),k);drop*=1.-k;}
+  vec4 hair=d<long_*1.2?pelt(p,out_,long_,grainy,1.):vec4(0.);if(his&&wave.z>0.){float k=smoothstep(-.03,.03,front(here()));hair=mix(hair,vec4(drawn(normalize(vec3(out_*clamp(1.+d/w,0.,1.),.7)),smoothstep(px*.6,-px*.6,d+max(w*.16,px*1.3))),1.)*smoothstep(px,-px,d),k);drop*=1.-k;}
   o=lit(hair+vec4(floor_.rgb*drop,drop)*(1.-hair.a),k_);if(o.a<.003)discard;}` : `  if(d>px*1.5){o=vec4(floor_.rgb*drop,drop);if(drop<.003)discard;return;}
   float e=max(w*.05,px*.75);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);
   float s=clamp(1.+d/w,0.,1.-min(1.7*px/w,.3));vec3 n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.06));vec2 f=p/(w<.07?.24:w);
   n.xy+=(his?.03:.09)*(1.-s)*vec2(sin(f.y*2.1+t*.8+f.x),cos(f.x*2.3-t*.7+f.y*1.3));n=normalize(n);
   // the flags of the studio stand almost flat to a mouth: turned, the lips of the profile stop blinking between black and white
-${made ? `  vec3 c=matter(Skin(n,p,clamp(.5+.5*p.y/max(R,ra),0.,1.),smoothstep(0.,.9,1.-s),1.,.0,grainy,warmth(),0.,vec4(0.)));
+${made ? `  vec3 c=matter(Skin(n,p,clamp(.5+.5*p.y/max(R,ra),0.,1.),smoothstep(0.,.9,1.-s),1.,.0,grainy,warmth(),PLAIN));
 ` : `  vec3 r=reflect(vec3(0.,0.,-1.),n);if(his)r.xy=mat2(.54,.84,-.84,.54)*r.xy;vec3 c=studio(r,.0);c*=.80+.20*smoothstep(1.,.55,s);
   if(mirror>0.)c=mix(c,c*(.25+.85*behind(n.xy*.42)),mirror);
   c=heated(c,warmth());
 `}  if(his&&wave.z>0.){float k=front(here());c=mix(c,drawn(n,smoothstep(px*.6,-px*.6,d+max(w*.16,px*1.3))),smoothstep(-.03,.03,k));drop*=smoothstep(.3,0.,k);}
   float a=smoothstep(px,-px,d);o=lit(vec4(c*a+floor_.rgb*drop*(1.-a),a+drop*(1.-a)),k_);}`}`;
+
+/** The box with a ball of each material: a pane of frosted glass that grows out of the drop. box: its middle and half its size; k: how much of it is there. */
+export const BOX = `${HEAD}
+${SCREEN}
+uniform sampler2D row;uniform vec4 box;uniform float k,corner;out vec4 o;
+float pane(vec2 p,float r){vec2 q=abs(p-box.xy)-box.zw+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+void main(){vec2 p=here();float r=min(corner,min(box.z,box.w)),d=pane(p,r),px=.75/U,a=smoothstep(px,-px,d),s=smoothstep(.11,-.06,pane(p+vec2(0.,.03),r));s*=s*.20*k;if(a<=0.&&s<.003)discard;
+  vec3 c=vec3(0.);for(int i=0;i<12;i++){float f=float(i)*2.4;c+=texture(row,clamp((gl_FragCoord.xy+vec2(cos(f),sin(f))*sqrt(float(i)+.5)*.022*U)/res,.002,.998)).rgb;}
+  c=mix(c/12.,vec3(1.),.82);c*=1.-.09*smoothstep(px*2.5,0.,abs(d+px));o=vec4(c*a,a)*k+vec4(vec3(.03,.04,.08)*s,s)*(1.-a*k);}`;
 
 /** A film made tiny: the light that the screen throws on what is around it. */
 export const LIGHT = `${HEAD}
@@ -205,7 +220,7 @@ void main(){float k_=left();if(k_<0.)discard;vec2 p=here()-at,q=abs(p)-box.xy;if
   vec3 c=vec3(0.);float in_=smoothstep(px*.75,-px*.75,i);
   if(in_<1.){float e=max(px*.8,.0014);vec2 g=vec2(high(p+vec2(e,0.))-high(p-vec2(e,0.)),high(p+vec2(0.,e))-high(p-vec2(0.,e)))/(2.*e),gi=normalize(vec2(eye(p+vec2(e,0.))-eye(p-vec2(e,0.)),eye(p+vec2(0.,e))-eye(p-vec2(0.,e)))+1e-6);
     vec3 n=vec3(-g*1.15,1.);n.xy+=p/box.xy*vec2(.10,.17)+.05*vec2(sin(p.y*6.+t*.7+p.x*2.),cos(p.x*5.-t*.6));n=normalize(n);
-    ${made?.furry ? "c=coat(WOOL,.12,1.,n,p);" : made ? "c=matter(Skin(n,p,clamp(.5+.5*p.y/box.y,0.,1.),smoothstep(0.,rim*.8,min(-d,i)),1.,3.,1.,warmth(),0.,vec4(0.)));" : "c=studio(reflect(vec3(0.,0.,-1.),n),3.);c*=.72+.28*smoothstep(0.,rim*.5,-d);"}float seam=abs(i-rim*.36);c*=mix(1.,.25+.75*smoothstep(px*.5,max(px*2.2,.006),seam),step(i,.9));
+    ${made?.furry ? "c=coat(WOOL,.12,1.,n,p);" : made ? "c=matter(Skin(n,p,clamp(.5+.5*p.y/box.y,0.,1.),smoothstep(0.,rim*.8,min(-d,i)),1.,3.,1.,warmth(),PLAIN));" : "c=studio(reflect(vec3(0.,0.,-1.),n),3.);c*=.72+.28*smoothstep(0.,rim*.5,-d);"}float seam=abs(i-rim*.36);c*=mix(1.,.25+.75*smoothstep(px*.5,max(px*2.2,.006),seam),step(i,.9));
     // the film, seen in the metal around it
     float m=smoothstep(.22,.85,dot(n.xy,-gi))*smoothstep(rim*1.05,rim*.45,i);c=mix(c,c*.42+picture(p-gi*(i*2.6+.008))*.85,m*.85*play);c+=glow*.14*play*smoothstep(rim*2.4,0.,i);
     // a lip with a line of blue light, that tells how much has played, and the holes for the sound
@@ -217,7 +232,7 @@ void main(){float k_=left();if(k_<0.)discard;vec2 p=here()-at,q=abs(p)-box.xy;if
     c=mix(vec3(.02),c,smoothstep(0.,.005,i));${made ? "" : "c=heated(c,warmth());"}}
   if(in_>0.){vec3 f=picture(p);f*=.62+.38*smoothstep(0.,.030,-i);vec2 v=(p-vec2(0.,lift))/full;f+=.035*smoothstep(.0,.9,v.y*.8+v.x*.35-.25)*smoothstep(1.5,.7,v.y*.8+v.x*.35);c=mix(c,f,in_);}
   o=vec4(c*body,body)+under*(1.-body);
-${made?.furry ? `  if(i>-rim*.7){vec2 e=vec2(.004,0.);vec2 out_=-d<i?vec2(skin(p+e.xy)-skin(p-e.xy),skin(p+e.yx)-skin(p-e.yx)):-vec2(eye(p+e.xy)-eye(p-e.xy),eye(p+e.yx)-eye(p-e.yx));vec4 hair=pelt(p,normalize(out_+1e-6)*smoothstep(rim*.6,0.,min(-d,i)),rim*.62,1.);
+${made?.furry ? `  if(i>-rim*.7){vec2 e=vec2(.004,0.);vec2 out_=-d<i?vec2(skin(p+e.xy)-skin(p-e.xy),skin(p+e.yx)-skin(p-e.yx)):-vec2(eye(p+e.xy)-eye(p-e.xy),eye(p+e.yx)-eye(p-e.yx));vec4 hair=pelt(p,normalize(out_+1e-6)*smoothstep(rim*.6,0.,min(-d,i)),rim*.62,1.,1.);
     vec2 v=p+vec2(0.,groove.x);float bare=smoothstep(.034,.024,length(vec2(max(abs(v.x)-groove.y-.09,0.),v.y)))*smoothstep(.72,1.,hole);hair*=1.-bare;hair.rgb+=glow*.22*play*hair.a*smoothstep(rim,0.,i);o=hair+o*(1.-hair.a);}` : ""}
   o=lit(o,k_);}`;
 
@@ -234,10 +249,10 @@ ${PELT}` : ""}
 void main(){float k_=left();if(k_<0.)discard;vec4 T=textureLod(word,uv,0.);float a=smoothstep(.5-.42,.5+.42,T.a+(min(air,1.)-1.)*.9);
   float under=textureLod(word,uv+vec2(0.,-9.)*texel,0.).a*under_*air;
 ${made?.furry ? `  vec2 e=1.5/vec2(textureSize(word,4));vec2 g=vec2(textureLod(word,uv-vec2(e.x,0.),4.).a-textureLod(word,uv+vec2(e.x,0.),4.).a,textureLod(word,uv+vec2(0.,e.y),4.).a-textureLod(word,uv-vec2(0.,e.y),4.).a);
-  if(textureLod(word,uv,4.).a<.004)discard;o=lit(pelt((uv-.5)*vec2(box.z,-box.w)+seed,g*2.4*(1.-.75*smoothstep(.12,.42,T.z*.11))-T.xy*1.6,min(.046,box.w*.05),1.)*min(1.,air*2.),k_);if(o.a<=0.)discard;}`
+  if(textureLod(word,uv,4.).a<.004)discard;o=lit(pelt((uv-.5)*vec2(box.z,-box.w)+seed,g*2.4*(1.-.75*smoothstep(.12,.42,T.z*.11))-T.xy*1.6,min(.046,box.w*.05),1.,1.)*min(1.,air*2.),k_);if(o.a<=0.)discard;}`
     : `  if(a<.004){o=vec4(0.,0.,0.,under);return;}
   vec3 n=normalize(vec3(-T.xy*(5.2*air),1.));
-${made ? `  float up=smoothstep(0.,.42,T.z*.11);vec3 c=matter(Skin(n,(uv-.5)*vec2(box.z,-box.w)+seed,1.-uv.y,up,.55+.5*up,seed,1.,warmth(),0.,vec4(0.)));`
+${made ? `  float up=smoothstep(0.,.42,T.z*.11);vec3 c=matter(Skin(n,(uv-.5)*vec2(box.z,-box.w)+seed,1.-uv.y,up,.55+.5*up,seed,1.,warmth(),PLAIN));`
     : `  vec3 c=studio(reflect(vec3(0.,0.,-1.),n),uv.x*1.6);c*=.46+.50*smoothstep(0.,.42,T.z*.11);
   c=mix(c,c*.35+behind(n.xy*.5)*.75,.38);c=heated(c,warmth());`}
   o=lit(vec4(c*a,a+under*(1.-a)),k_);}`}`;
@@ -267,6 +282,6 @@ ${made?.furry ? `  // from the tips of the hair to the skin
     if(eye||layer<.06){found=true;break;}float s=textureLod(grain,(h.xy-lie*layer)*size*3.4,lod).r;if(s>layer){found=true;break;}h.z-=COAT*.16;}
   if(!found)discard;
 ` : ""}  vec3 n=normalize(e.xyy*map(h+e.xyy)+e.yyx*map(h+e.yyx)+e.yxy*map(h+e.yxy)+e.xxx*map(h+e.xxx));if(n.z<0.)n.z=0.;n=normalize(n+vec3(0.,0.,.02));
-${made?.furry ? "  vec3 c=eye?vec3(.02,.025,.04)+gloss(n)*.5:coat(WOOL,.18+.82*layer,1.05,n,h.xy);" : `${made ? "  vec3 c=matter(Skin(n,h.xy*size+n.xy*.012,clamp(h.y,0.,1.),smoothstep(0.,.8,n.z),.62+.42*smoothstep(0.,.6,n.z),2.,1.9,warmth()*.8,0.,vec4(0.)));" : "  vec3 c=studio(reflect(vec3(0.,0.,-1.),n),2.);c*=.42+.58*smoothstep(0.,.62,n.z);float up=smoothstep(-.1,.35,h.y);c*=.82+.18*up;"}
+${made?.furry ? "  vec3 c=eye?vec3(.02,.025,.04)+gloss(n)*.5:coat(WOOL,.18+.82*layer,1.05,n,h.xy);" : `${made ? "  vec3 c=matter(Skin(n,h.xy*size+n.xy*.012,clamp(h.y,0.,1.),smoothstep(0.,.8,n.z),.62+.42*smoothstep(0.,.6,n.z),2.,1.9,warmth()*.8,PLAIN));" : "  vec3 c=studio(reflect(vec3(0.,0.,-1.),n),2.);c*=.42+.58*smoothstep(0.,.62,n.z);float up=smoothstep(-.1,.35,h.y);c*=.82+.18*up;"}
   vec3 q=h-J[15];if(length(q)<.178&&melt<.3){vec3 N=normalize(q),sd=cross(hu,hf);for(int i=0;i<2;i++){vec3 E=normalize(hf*.93+sd*(i==0?.36:-.36)-hu*.10),D=N-E;float k=length(vec2(dot(D,hu)*.70/max(alive,.08),dot(D,sd)))-.088;c=mix(c,vec3(.02,.025,.04),smoothstep(px*7.,-px*2.,k)*step(0.,dot(N,E)));}}`}
   ${made ? "" : "c=heated(c,warmth()*.8);"}if(gone>0.)c=mix(MARKER,c,smoothstep(.02,.09,off));o=lit(vec4(c*a,a),k_);}`;

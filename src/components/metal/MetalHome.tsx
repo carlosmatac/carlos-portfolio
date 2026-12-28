@@ -10,14 +10,17 @@ import { apps } from "@/content/apps";
 import { site } from "@/content/site";
 import "./metal.css";
 
+type Matter = { id: string; name: string };
 type Stage = {
   go: (place: number) => void;
   next: (by: number) => void;
   open: (app: number | null) => void;
   fall: () => void;
   listen: () => void;
-  turn: (matter?: string) => void;
-  tempt: (near: boolean) => void;
+  matters: Matter[];
+  turn: (matter: string) => void;
+  unbox: (open: boolean) => void;
+  tempt: (near: boolean, ball?: number) => void;
   step: (seconds: number, fps?: number) => void;
   dispose: () => void;
 };
@@ -54,8 +57,10 @@ export default function MetalHome() {
   const [place, setPlace] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
   const [film, setFilm] = useState<Film>("silent");
-  /** What the button in the corner offers to turn everything into. */
-  const [ask, setAsk] = useState("");
+  /** What everything can be made of, what it is made of and if the box to choose is open. */
+  const [matters, setMatters] = useState<Matter[]>([]);
+  const [worn, setWorn] = useState("");
+  const [boxed, setBoxed] = useState(false);
   // Coming back up from the Journey, that is what is seen until the metal is ready.
   const [climbing] = useState(isClimbing);
 
@@ -76,7 +81,7 @@ export default function MetalHome() {
       const [{ mount }] = await Promise.all([import("./stage"), document.fonts.load("800 100px Geist").catch(() => null)]);
       if (over) return;
       const made = mount(canvas.current!, {
-        apps: apps.map(({ id, word, loop, film }) => ({ id, word, loop, film: film && hosted(film) })),
+        apps: apps.map(({ id, word, dyes, loop, film }) => ({ id, word, dyes, loop, film: film && hosted(film) })),
         family: getComputedStyle(host).fontFamily,
         intro, still, start, climb, story: borrowed,
         matter: sessionStorage.getItem(MATTER),
@@ -84,12 +89,12 @@ export default function MetalHome() {
           setPlace(now);
           window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname + window.location.search);
         },
-        onOpen: setOpened,
+        onOpen: (app: number | null) => { setOpened(app); setBoxed(false); },
         onFilm: setFilm,
         onTouch: () => stage.current?.listen(),
         onReady: () => sessionStorage.setItem(SEEN, "1"),
         onFall: () => router.push("/journey"),
-        onMatter: (now: { id: string }, next: { ask: string }) => { sessionStorage.setItem(MATTER, now.id); setAsk(next.ask); },
+        onMatter: (now: { id: string }) => { sessionStorage.setItem(MATTER, now.id); setWorn(now.id); },
         onFrame: (f: Frame) => {
           const style = host.style;
           style.setProperty("--about", f.about.toFixed(3));
@@ -103,6 +108,7 @@ export default function MetalHome() {
       }) as Stage | null;
       if (!made) return setMode("plain");
       stage.current = made;
+      setMatters(made.matters);
       climbed();
       setMode("live");
       router.prefetch("/journey");
@@ -135,12 +141,24 @@ export default function MetalHome() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mode, close]);
 
+  // The box stays open while they are tried. Anything else that is done on the page closes it.
+  useEffect(() => {
+    stage.current?.unbox(boxed);
+    if (!boxed) return;
+    const onAway = (event: Event) => { if (!(event.target as Element).closest?.(".mt-box, .mt-matter")) setBoxed(false); };
+    const onKey = (event: KeyboardEvent) => { if (/^(Escape|Arrow|Page|Home|End)/.test(event.key)) setBoxed(false); };
+    window.addEventListener("pointerdown", onAway);
+    window.addEventListener("wheel", onAway, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("pointerdown", onAway); window.removeEventListener("wheel", onAway); window.removeEventListener("keydown", onKey); };
+  }, [boxed]);
+
   const app = place > 0 && place < ABOUT ? apps[place - 1] : null;
   const live = mode === "live";
   const shown = opened == null ? null : apps[opened];
 
   return (
-    <div className="mt" ref={root} data-mode={mode} data-place={place} data-open={shown ? "yes" : "no"} data-climbing={climbing || undefined}>
+    <div className="mt" ref={root} data-mode={mode} data-place={place} data-open={shown ? "yes" : "no"} data-boxed={boxed ? "yes" : "no"} data-climbing={climbing || undefined}>
       <noscript><style>{PLAIN}</style></noscript>
       <canvas ref={canvas} className="mt-canvas" aria-hidden="true" />
 
@@ -193,9 +211,16 @@ export default function MetalHome() {
       </main>
 
       {live && (
-        <button className="mt-matter" type="button" onClick={() => stage.current?.turn()} onPointerEnter={() => stage.current?.tempt(true)} onPointerLeave={() => stage.current?.tempt(false)}>
-          <span key={ask}>{ask}</span>
-        </button>
+        <>
+          <button className="mt-matter" type="button" aria-expanded={boxed} aria-controls="mt-box" onClick={() => setBoxed(!boxed)} onPointerEnter={() => stage.current?.tempt(true)} onPointerLeave={() => stage.current?.tempt(false)}>
+            <span key={String(boxed)}>{boxed ? "Close" : "Change the texture"}</span>
+          </button>
+          <div className="mt-box" id="mt-box" role="group" aria-label="What the page is made of" data-open={boxed ? "yes" : "no"} inert={!boxed}>
+            {matters.map(({ id, name }, i) => (
+              <button key={id} type="button" aria-pressed={id === worn} onClick={() => stage.current?.turn(id)} onPointerEnter={() => stage.current?.tempt(false, i)} onPointerLeave={() => stage.current?.tempt(false)} onFocus={() => stage.current?.tempt(false, i)}>{name}</button>
+            ))}
+          </div>
+        </>
       )}
 
       {shown && (

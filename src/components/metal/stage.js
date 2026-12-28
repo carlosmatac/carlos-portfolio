@@ -1,18 +1,19 @@
 /*
- * The home page: one drop of liquid metal that does everything.
- * It falls in and says hi. The dot of the i is a little figure that pushes the apps by, and past them the metal opens as his
- * profile around the words about him. Everything is cold silver; colour only comes out where it is touched. At the end he
- * jumps into his own head: there he loses the metal, the colour gets loose and what is inside is the Journey, with its drawings.
+ * The home page: one drop that does everything.
+ * It falls in, says hi and throws a few little balls that wander about. The dot of the i is a little figure that pushes the apps by,
+ * and past them the drop opens as his profile around the words about him. At the end he jumps into his own head: there he
+ * becomes a drawing, the colour gets loose and what is inside is the Journey.
  *
  * Space: the screen is 2 units high, 0,0 in the middle. The row has six places: 0 is the hello, 1 to 5 the apps, and 6 is place 0
  * again, now with the ring. `pos` is the place in the middle of the screen.
  *
  * What it is made of can change (matter.js): `worn` is the material of now and `was` the one it is taking over, while the wave goes by.
+ * It is born of soft plastic, with the covers in their colours. In metal everything is cold silver and the colour only comes out where it is touched.
  */
-import { APP, APP_VERT, BOY, GRAIN, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
+import { APP, APP_VERT, BOX, BOY, GRAIN, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
 import { joints } from "./figure";
 import { toolbox } from "./gl";
-import { MATTERS, matterOf } from "./matter";
+import { DYES, MATTERS, matterOf } from "./matter";
 import { outline } from "./outline";
 import { inflate } from "./word";
 
@@ -26,15 +27,17 @@ const mix = (a, b, k) => a + (b - a) * k;
 const ease = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const near = (now, to, speed, dt) => to + (now - to) * Math.exp(-speed * dt);
 const wrap = (v, n) => ((v % n) + n) % n;
+/** The balls that wander about: their size, how near they are (the row pulls the near ones more) and where they are if they were already here. */
+const BALLS = [[0.056, 0.5, -0.62, 0.62], [0.034, 0.3, 0.55, 0.66], [0.045, 0.42, 0.84, -0.56], [0.025, 0.22, -0.28, 0.72], [0.031, 0.34, -0.88, -0.62]];
 /** Out of a jump with a little spring. */
 const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, climb: boolean, matter: string | null,
+ * @param {{ apps: { id: string, word: string[], dyes: [string, string], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, climb: boolean, matter: string | null,
  *   story: () => { paint: (seconds: number) => { canvas: HTMLCanvasElement, width: number, height: number, x: number, y: number, tall: number } } | null,
  *   onPlace: (place: number) => void, onOpen: (app: number | null) => void,
- *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void, onMatter: (matter: { id: string }, next: { ask: string }) => void,
+ *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void, onMatter: (matter: { id: string }) => void,
  *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number, words: number, ring: number }) => void }} options
  */
 export function mount(canvas, options) {
@@ -43,7 +46,7 @@ export function mount(canvas, options) {
   const { apps, still } = options, kit = toolbox(gl), { bind } = kit;
   const float = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   const P = {
-    heat: kit.program(HEAT), shade: kit.program(SHADE), page: kit.program(PAGE), light: kit.program(LIGHT), grain: kit.program(GRAIN),
+    heat: kit.program(HEAT), shade: kit.program(SHADE), page: kit.program(PAGE), light: kit.program(LIGHT), grain: kit.program(GRAIN), box: kit.program(BOX),
   };
   const heatOf = () => (float ? kit.surface(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT) : kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE));
   let heat = heatOf(), heatNext = heatOf();
@@ -57,6 +60,13 @@ export function mount(canvas, options) {
   const made = MATTERS.map(() => null), grain = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
   const lost = new Set(), after = i => { do i = (i + 1) % MATTERS.length; while (lost.has(i)); return i; };
   const PIECES = { app: [APP, APP_VERT], metal: [METAL], word: [WORD, WORD_VERT], boy: [BOY], window: [WINDOW] };
+  const make = (i, name) => ((made[i] ||= {})[name] ||= kit.later(PIECES[name][0](MATTERS[i].glsl ? MATTERS[i] : null), PIECES[name][1]));
+  /** Only a drop of a material, for the corner and its box. Says if it can be used. */
+  const taste = i => {
+    if (lost.has(i) || !make(i, "metal").ready()) return false;
+    try { made[i].metal.finish(); } catch (error) { console.warn(MATTERS[i].id, error); lost.add(i); }
+    return !lost.has(i);
+  };
   /**
    * The pieces in one material. The computer takes a moment to get them ready, so they are asked for before they are needed and,
    * if there is no hurry, one after another: all together they would slow down what is on the screen. Says if they can be used.
@@ -64,10 +74,9 @@ export function mount(canvas, options) {
   const pour = (i, hurry) => {
     const pieces = (made[i] ||= {});
     let ready = !lost.has(i);
-    for (const [name, [code, vertex]] of Object.entries(PIECES)) {
+    for (const name in PIECES) {
       if (!ready && !hurry) return false;
-      pieces[name] ||= kit.later(code(MATTERS[i].glsl ? MATTERS[i] : null), vertex);
-      ready = ready && pieces[name].ready();
+      ready = make(i, name).ready() && ready;
     }
     if (!ready || pieces.tried) return ready;
     pieces.tried = true;
@@ -75,11 +84,16 @@ export function mount(canvas, options) {
     return !lost.has(i);
   };
   const first = matterOf(options.matter);
-  /** It is changing while `gone` goes from 0 to 1. drop: the one in the corner, on its spring. */
-  const stuff = { worn: first, was: first, gone: 1, wave: 0, asked: -1, drop: 0, v: 0, since: 0, near: false, floor: [...MATTERS[first].floor], air: 0 };
+  /** It is changing while `gone` goes from 0 to 1. from: where the wave leaves from; drop: the one in the corner, on its spring; tasted: how many can be shown. */
+  const stuff = { worn: first, was: first, gone: 1, wave: 0, asked: -1, from: { x: 0, y: 0 }, drop: 0, v: 0, near: false, tasted: 0, floor: [...MATTERS[first].floor], air: 0 };
   /** What has to be drawn: everything once or, while it changes, what leaves on one side of the wave and what comes in on the other. */
   const layers = () => (stuff.gone < 1 ? [[stuff.was, -1], [stuff.worn, 1]] : [[stuff.worn, 0]]);
   let side = 0;
+  /** The drop in the corner is made of one of the others, each time a different one. */
+  const tease = { now: after(first), was: after(first), k: 1, wait: 0 };
+  /** The box that it opens, with a ball of each: `hover` is the one under the hand; s, v: each ball on its spring and h if it is the one under the hand. */
+  const box = { open: false, k: 0, v: 0, hover: -1, balls: MATTERS.map(() => ({ s: 0, v: 0, h: 0 })) };
+  const dyes = apps.map(app => app.dyes.map(DYES.of));
   pour(first, true);
   for (const name in PIECES) made[first][name].finish();
 
@@ -114,7 +128,7 @@ export function mount(canvas, options) {
     if (k && !still) {
       it.vx -= shove * 1.5 * k;
       if (hand) { it.vx += (pointer.x - pointer.px) * 7 * k; it.vy += (pointer.y - pointer.py) * 5 * k; }
-      const met = stuff.gone < 1 && stuff.wave > Math.hypot(x - knob().x, y - knob().y);
+      const met = stuff.gone < 1 && stuff.wave > Math.hypot(x - stuff.from.x, y - stuff.from.y);
       if (met && !it.met) { it.vy -= 2.2 * k; it.vx -= 1.2 * k; }
       it.met = met;
     }
@@ -122,8 +136,15 @@ export function mount(canvas, options) {
     it.x = clamp(it.x + it.vx * dt, -0.3, 0.3); it.y = clamp(it.y + it.vy * dt, -0.25, 0.25);
     if (Math.abs(it.x) + Math.abs(it.y) + Math.abs(it.vx) + Math.abs(it.vy) < 1e-4) it.x = it.y = it.vx = it.vy = 0;
   };
-  /** Where the drop with the next material hangs. metal.css has its button in the same place. */
+  /** Where the drop of the corner hangs. metal.css has its button in the same place. */
   const knob = () => { const u = 2 / canvas.clientHeight, small = asp < 0.8; return { x: asp - (small ? 42 : 58) * u, y: -1 + (small ? 46 : 58) * u, r: (small ? 19 : 24) * u }; };
+
+  /** The box over it, three in a row, and where the ball number `i` goes. metal.css has its buttons in the same places. */
+  const shelf = i => {
+    const u = 2 / canvas.clientHeight, small = asp < 0.8, w = 84 * u, h = 94 * u, rows = Math.ceil(MATTERS.length / 3), a = (3 * w) / 2 + 10 * u, b = (rows * h) / 2 + 10 * u;
+    const x = asp - (small ? 12 : 22) * u - a, y = -1 + (small ? 84 : 102) * u + b;
+    return i == null ? { x, y, a, b } : { x: x + ((i % 3) - 1) * w, y: y + b - 10 * u - 38 * u - Math.floor(i / 3) * h, r: 24 * u };
+  };
 
   // ---- the apps
   /** Handing over a picture takes its time: one in each frame, so that nothing on the way stops. */
@@ -144,8 +165,21 @@ export function mount(canvas, options) {
       return map;
     });
   };
-  const icons = apps.map(() => ({ maps: null, show: 0, warm: 0, tilt: [0, 0], sway: loose() }));
-  Promise.all(apps.map((app, i) => Promise.all(["color", "silver", "normal"].map(part => picture(`/images/apps/${app.id}-${part}.${part === "normal" ? "jpg" : "webp"}`, part !== "normal")))
+  /** A picture of a few colours, for when there is nothing to see. */
+  const flat = (...colours) => {
+    const map = kit.texture(gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, colours.length, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(colours.flatMap(it => [...it, 255])));
+    return map;
+  };
+  // what the balls that wander about let through: the page would be too white to see them
+  const shade_ = flat([164, 180, 212]), whole = flat([0, 0, 0], [0, 0, 255]);
+  const icons = apps.map(() => ({ maps: null, parts: whole, show: 0, warm: 0, tilt: [0, 0], sway: loose() }));
+  /** What is what in each cover. Neither the plastic nor the metal need it, so for them it comes later. */
+  let parts = null;
+  const part = () => (parts ||= { here: false, all: Promise.all(apps.map((app, i) => picture(`/images/apps/${app.id}-parts.webp`, false).then(map => { icons[i].parts = map; }).catch(() => {}))).then(() => { parts.here = true; }) });
+  if (first > 1) part();
+  Promise.all(apps.map((app, i) => Promise.all([...["color", "silver", "normal"].map(part => picture(`/images/apps/${app.id}-${part}.${part === "normal" ? "jpg" : "webp"}`, part !== "normal")), parts?.all])
     .then(maps => { icons[i].maps = maps; }).catch(() => {})));
 
   // ---- the film of the app that is open, first a silent piece of it and, if asked, all of it with its sound
@@ -435,7 +469,27 @@ export function mount(canvas, options) {
     if (at.heat) bind(7, heat.map, at.heat);
     if (at.grain) bind(8, grain.map, at.grain);
     if (at.floor_) gl.uniform4fv(at.floor_, stuff.floor);
-    if (at.swap) { const from = knob(); gl.uniform4f(at.swap, from.x, from.y, stuff.wave, side); }
+    if (at.swap) gl.uniform4f(at.swap, stuff.from.x, stuff.from.y, stuff.wave, side);
+  };
+  /** Only what is around a point gets painted. */
+  const only = (x, y, a, b, draw) => {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(Math.floor(W / 2 + (x - a) * U), Math.floor(H / 2 + (y - b) * U), Math.ceil(2 * a * U) + 1, Math.ceil(2 * b * U) + 1);
+    draw();
+    gl.disable(gl.SCISSOR_TEST);
+  };
+  /** One ball. wob: how much it shakes, besides what is its own; behind: what is seen through it; swap: if it is changing by itself, from where, how far and on which side. */
+  const ball = (matter, x, y, r, { wob = 0, dye = DYES.balls[3], shade = 1.3, behind = row.map, swap } = {}) => {
+    if (r < 0.002 || !taste(matter)) return;
+    const at = made[matter].metal.use();
+    base(at);
+    bind(0, behind, at.row); bind(5, outlineMap, at.outline);
+    gl.uniform1i(at.his, 0); gl.uniform3f(at.wave, 0, 0, 0); gl.uniform4fv(at.floor_, MATTERS[matter].floor); gl.uniform3fv(at.dye, dye);
+    if (swap) gl.uniform4fv(at.swap, swap);
+    gl.uniform2f(at.at, x, y); gl.uniform1f(at.R, r); gl.uniform1f(at.wob, still ? 0 : MATTERS[matter].runny + wob * (0.3 + MATTERS[matter].runny * 14));
+    gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
+    gl.uniform1f(at.mirror, 0.2); gl.uniform1f(at.shade, shade); gl.uniform1f(at.grainy, 2.4);
+    only(x, y - r * 0.8, r * 2.6, r * 3.2, screenful);
   };
   /** The grain is painted the first time that something needs it. */
   const paintGrain = () => {
@@ -454,41 +508,107 @@ export function mount(canvas, options) {
   const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   const poolUnder = (at, x, y, w, h, dark) => { gl.uniform4f(at.pool, x, y, w, h); gl.uniform1f(at.dark, dark); screenful(); };
 
-  /** From one material to another. The next one is made ready beforehand, while nobody is doing anything. */
+  /** From one material to another. All of them are tasted beforehand, while nobody is doing anything; the rest of each one, when the box is open. */
   const turnInto = dt => {
-    const idle = !falling && age > 3.6 && rest > 0.5;
-    stuff.since += dt;
-    const next = after(stuff.worn);
-    let ready = !!made[next]?.tried;
-    if (idle && stuff.gone === 1 && !ready) {
+    const idle = !falling && age > 3.6 && rest > 0.5, many = MATTERS.length;
+    if (idle && stuff.gone === 1 && stuff.tasted < many) {
       paintGrain();
-      ready = pour(next);
+      part();
+      if (taste(stuff.tasted) || lost.has(stuff.tasted)) stuff.tasted++;
       frames = -60; // this is no moment to measure how fast the computer is
     }
     if (lost.has(stuff.asked)) stuff.asked = -1;
     if (stuff.asked >= 0 && stuff.gone === 1) {
       paintGrain();
       frames = -60;
-      if (pour(stuff.asked, true)) {
-        Object.assign(stuff, { was: stuff.worn, worn: stuff.asked, asked: -1, gone: still ? 1 : 0, drop: 0, v: 0, since: 0 });
+      if (pour(stuff.asked, true) && (stuff.asked < 2 || part().here)) {
+        const { x, y } = box.k > 0.3 ? shelf(stuff.asked) : knob();
+        Object.assign(stuff, { was: stuff.worn, worn: stuff.asked, asked: -1, gone: still ? 1 : 0, from: { x, y } });
       }
+    } else if (box.open && stuff.gone === 1) {
+      const missing = i => i >= 0 && !lost.has(i) && !made[i]?.tried, i = missing(box.hover) ? box.hover : MATTERS.findIndex((_, i) => missing(i));
+      if (i >= 0) { pour(i); frames = -60; }
     }
     if (stuff.gone < 1) { stuff.gone = Math.min(1, stuff.gone + dt / (stuff.asked < 0 ? 1.25 : 0.5)); frames = -60; }
-    const at = knob(), k = stuff.gone;
-    stuff.wave = (Math.hypot(at.x + asp, at.y - 1) + 0.25) * k * (0.30 + 0.70 * k);
+    const { from, gone: k } = stuff;
+    stuff.wave = (Math.hypot(Math.abs(from.x) + asp, Math.abs(from.y) + 1) + 0.25) * k * (0.30 + 0.70 * k);
     const { floor, air } = MATTERS[stuff.worn];
     stuff.floor = stuff.floor.map((v, i) => near(v, floor[i], 3.5, dt));
     stuff.air = near(stuff.air, still ? 0 : air, 1.6, dt);
+
     // on a short screen a film needs the corner
-    const room = opened < 0 || (asp > 0.8 && canvas.clientHeight > 760);
-    const out = room && !falling && ready && (still || stuff.since > 0.9) ? (stuff.near ? 1.14 : 1) : 0;
-    if (still) stuff.drop = out;
-    else { stuff.v += ((out - stuff.drop) * 170 - stuff.v * 13) * dt; stuff.drop = Math.max(0, stuff.drop + stuff.v * dt); }
+    const room = !falling && stuff.tasted > Math.min(3, many - 1) && (opened < 0 || (asp > 0.8 && canvas.clientHeight > 760)), out = room ? (stuff.near ? 1.14 : 1) : 0, wide = room && box.open ? 1 : 0;
+    // in short steps, so that a slow computer does not throw them out
+    const pull_ = (it, name, to, force, brake) => {
+      if (still) { it[name] = to; return; }
+      const steps = Math.ceil(dt * 120), d = dt / steps;
+      for (let i = 0; i < steps; i++) { it.v += ((to - it[name]) * force - it.v * brake) * d; it[name] = Math.max(0, it[name] + it.v * d); }
+    };
+    pull_(stuff, "drop", out, 170, 13);
+    pull_(box, "k", wide, 210, 23);
+    box.balls.forEach((it, i) => {
+      // they leave the drop one after another, first the ones that go nearer
+      const turn = (Math.floor((many - 1) / 3) - Math.floor(i / 3)) + (2 - (i % 3)) * 0.6;
+      pull_(it, "s", wide && box.k > 0.35 + turn * 0.11 ? 1 : 0, wide ? 190 : 320, wide ? 15 : 34);
+      it.h = near(it.h, box.hover === i ? 1 : 0, 14, dt);
+    });
+    tease.k = Math.min(1, tease.k + dt / 0.75);
+    if (!wide && tease.k === 1 && ((tease.wait += dt) > 3.4 || tease.now === stuff.worn) && !(still && tease.now !== stuff.worn)) {
+      let to = tease.now;
+      do to = (to + 1) % Math.max(2, Math.min(stuff.tasted, many)); while ((lost.has(to) || to === stuff.worn) && to !== tease.now);
+      Object.assign(tease, { was: tease.now, now: to, k: still ? 1 : 0, wait: 0 });
+    }
+  };
+
+  // ---- the balls that wander about, behind everything else
+  const balls = BALLS.map(([r, near_, x, y], i) => ({ r, near: near_, x, y, vx: 0, vy: 0, s: 0, v: 0, out: false, dye: DYES.balls[i] }));
+  /** moved: how far the row has gone. They go where they like, but not over what has to be read. */
+  const roam = (dt, moved) => {
+    const away = opened >= 0 || falling > 0, tall = asp < 0.8, ring = ringAt();
+    balls.forEach((b, i) => {
+      if (tall && i > 2) return;
+      if (!b.out) {
+        if (options.intro && age < 1.1) return;
+        b.out = true;
+        if (options.intro) { const a = 0.5 + i * 2.51; Object.assign(b, { x: slotX(0), y: middle, vx: Math.cos(a) * 2.9 * Math.min(1, asp), vy: Math.sin(a) * 1.9 }); } else b.x *= asp;
+      }
+      if (still) { b.s = away ? 0 : 1; return; }
+      b.v += ((away ? 0 : 1) - b.s) * 60 * dt - b.v * 9 * dt;
+      b.s = Math.max(0, b.s + b.v * dt);
+      const a = time * (0.16 + i * 0.03) + i * 1.9 + 1.4 * Math.sin(time * 0.23 + i * 2.1);
+      let ax = Math.cos(a) * 0.075, ay = Math.sin(a * 1.21) * 0.06;
+      const push = (x, y, w, h, k = 1.1) => {
+        const dx = b.x - x, dy = b.y - y, px = w + b.r - Math.abs(dx), py = h + b.r - Math.abs(dy);
+        if (px > 0 && py > 0) { if (px < py) ax += Math.sign(dx || 1) * Math.min(px * 8, k); else ay += Math.sign(dy || 1) * Math.min(py * 8, k); }
+      };
+      if (pos < 0.5) push(0, tall ? -0.72 : -0.70, tall ? asp * 0.8 : 0.62, 0.26);
+      else if (pos < 5.3) push(0, tall ? -0.55 : -0.53, 0.34, 0.12);
+      else { const d = Math.hypot(b.x - ring.x, b.y - ring.y) || 1, k = ring.r * 1.12 + b.r - d; if (k > 0) { ax += ((b.x - ring.x) / d) * Math.min(k * 9, 2.4); ay += ((b.y - ring.y) / d) * Math.min(k * 9, 2.4); } }
+      ay -= Math.max(0, b.y - 0.80) * 9 + Math.min(0, b.y + 0.90) * 9;
+      if (pointer.on) {
+        const dx = b.x - pointer.x, dy = b.y - pointer.y, d = Math.hypot(dx, dy) || 1, k = 1 - d / 0.24;
+        if (k > 0) { ax += (dx / d) * k * 2.6 + (pointer.x - pointer.px) * 24 * k; ay += (dy / d) * k * 2.6 + (pointer.y - pointer.py) * 24 * k; }
+      }
+      for (const c of balls) if (c !== b && c.out) { const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy) || 1, k = b.r + c.r + 0.03 - d; if (k > 0) { ax += (dx / d) * k * 30; ay += (dy / d) * k * 30; } }
+      const drag = Math.exp(-dt * (Math.hypot(b.vx, b.vy) > 0.4 ? 2.4 : 0.9));
+      b.vx = b.vx * drag + ax * dt; b.vy = b.vy * drag + ay * dt;
+      b.x += b.vx * dt - moved * D * b.near; b.y += b.vy * dt;
+      // out by one side and in by the other
+      const edge = asp + 0.14;
+      if (Math.abs(b.x) > edge) b.x = wrap(b.x + edge, 2 * edge) - edge;
+    });
+  };
+  const drawBalls = () => {
+    for (const [matter, on] of layers()) {
+      side = on;
+      balls.forEach((b, i) => { if (b.out && b.s > 0.02 && !(asp < 0.8 && i > 2)) ball(matter, b.x, b.y, b.r * b.s, { wob: clamp(Math.hypot(b.vx, b.vy) * 0.10 - 0.01, 0, 0.13), dye: b.dye, shade: 0.5, behind: shade_ }); });
+    }
+    side = 0;
   };
 
   const think = dt => {
     turnInto(dt);
-    const before = pos, speed = vel;
+    const before = pos, speed = vel, flowed = pos + drift;
     time += dt; age += dt;
     // the row follows with a spring, never past the end
     const w = still ? 40 : pointer.down?.axis ? 16 : 6.6;
@@ -529,6 +649,8 @@ export function mount(canvas, options) {
     if (opened < 0 && !win.s && !win.cover) { win.hole = 0; if (!film.paused) film.pause(); }
     play = near(play, opened >= 0 && seen ? 1 : 0, opened >= 0 ? 4.5 : 9, dt);
     word.air = near(word.air, opened >= 0 && win.s > 0.6 ? 1 : 0, opened >= 0 ? 4.6 : 12, dt);
+
+    roam(dt, pos + drift - flowed);
 
     // who is where
     const moving = Math.abs(aim - pos) > 0.03 || !!pointer.down?.axis;
@@ -635,6 +757,7 @@ export function mount(canvas, options) {
       const side = Math.sign(x) || 1;
       return { icon, i, mine, x: x + side * (1 - enter) * 1.1 + (showing >= 0 && showing !== i ? side * open * 1.4 * Math.max(asp, 0.8) : 0), y: middle, size: S };
     });
+    drawBalls();
     const near_ = list.filter(it => it.icon.show > 0.01 && it.mine < 1 && Math.abs(it.x) < asp + it.size * 1.3);
     let at = P.shade.use();
     base(at);
@@ -655,6 +778,7 @@ export function mount(canvas, options) {
       for (const it of near_) {
         const { icon } = it;
         bind(0, icon.maps[0], at.color); bind(1, icon.maps[1], at.silver); bind(2, icon.maps[2], at.normals);
+        if (at.parts) bind(3, icon.parts, at.parts);
         gl.uniform2f(at.at, it.x, it.y);
         gl.uniform2f(at.tilt, icon.tilt[0], icon.tilt[1]);
         gl.uniform2f(at.sway, icon.sway.x, icon.sway.y);
@@ -711,17 +835,25 @@ export function mount(canvas, options) {
     // each piece is drawn once; while the material changes, once on each side of the wave
     for (const [matter, on] of layers()) { side = on; drawPieces(made[matter], { about, hole, deep, turn, waved }); }
     side = 0;
-    const next = after(stuff.worn);
-    if (stuff.drop > 0.02 && made[next]?.tried) {
-      const { x, y, r } = knob();
-      at = made[next].metal.use();
+    if (stuff.drop > 0.02) {
+      const { x, y, r } = knob(), R = r * stuff.drop, wob = clamp(Math.abs(stuff.v) * 0.03, 0, 0.12), k = tease.k * tease.k * (3 - 2 * tease.k), from = [x, y - R * 1.4, R * 3.4 * k];
+      // from one material to the next, a wave of its own size
+      if (k < 1) { ball(tease.was, x, y, R, { wob, swap: [...from, -8] }); ball(tease.now, x, y, R, { wob, swap: [...from, 8] }); }
+      else ball(tease.now, x, y, R, { wob });
+    }
+    if (box.k > 0.01) {
+      const small = knob(), full = shelf(), k = box.k, u = 2 / canvas.clientHeight;
+      const b = { x: mix(small.x, full.x, k), y: mix(small.y, full.y, k), a: mix(small.r, full.a, k), b: mix(small.r, full.b, k) };
+      at = P.box.use();
       base(at);
-      bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
-      gl.uniform1i(at.his, 0); gl.uniform3f(at.wave, 0, 0, 0); gl.uniform4fv(at.floor_, MATTERS[next].floor);
-      gl.uniform2f(at.at, x, y); gl.uniform1f(at.R, r * stuff.drop); gl.uniform1f(at.wob, still ? 0 : 0.045 + clamp(Math.abs(stuff.v) * 0.03, 0, 0.12));
-      gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
-      gl.uniform1f(at.mirror, 0.2); gl.uniform1f(at.shade, 1.3); gl.uniform1f(at.grainy, 2.4);
-      screenful();
+      bind(0, row.map, at.row);
+      gl.uniform4f(at.box, b.x, b.y, b.a, b.b); gl.uniform1f(at.k, clamp(k * 1.5)); gl.uniform1f(at.corner, 26 * u);
+      only(b.x, b.y, b.a + 0.14, b.b + 0.14, screenful);
+      box.balls.forEach((it, i) => {
+        if (it.s < 0.02) return;
+        const to = shelf(i), beat = stuff.asked === i ? 0.09 * Math.sin(time * 11) : 0;
+        ball(i, mix(small.x, to.x, it.s), mix(small.y, to.y, it.s), to.r * Math.min(it.s, 1.2) * (1 + 0.16 * it.h + beat), { wob: 0.04 * it.h + clamp(Math.abs(it.v) * 0.012, 0, 0.12), shade: 0.8 * clamp(it.s) });
+      });
     }
   };
 
@@ -733,7 +865,7 @@ export function mount(canvas, options) {
     let at = P.metal.use();
     base(at);
     bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
-    gl.uniform1i(at.his, 0); waved(at);
+    gl.uniform1i(at.his, 0); waved(at); gl.uniform3fv(at.dye, DYES.hi);
     if (melt < 1) {
       gl.uniform2f(at.at, slotX(0), middle);
       gl.uniform1f(at.R, 0.2 * born * (1 - ease(0.75, 1, melt) * 0.75) * (1 - melt));
@@ -756,7 +888,7 @@ export function mount(canvas, options) {
       at = P.window.use();
       base(at);
       bind(0, row.map, at.row); bind(3, filmMap, at.film); bind(4, light.map, at.light);
-      gl.uniform2f(at.at, b.x, b.y); gl.uniform2f(at.tip, win.x, win.y); gl.uniform2f(at.full, b.a, b.b);
+      gl.uniform3fv(at.dye, dyes[showing][0]); gl.uniform2f(at.at, b.x, b.y); gl.uniform2f(at.tip, win.x, win.y); gl.uniform2f(at.full, b.a, b.b);
       gl.uniform4f(at.box, b.A, b.B, b.A - b.rim, b.B - (b.B - b.b) * clamp(win.s));
       gl.uniform4f(at.groove, b.groove, b.long, film.duration ? film.currentTime / film.duration : 0, waiting ? 1 : 0);
       gl.uniform1f(at.curve, b.curve); gl.uniform1f(at.rim, b.rim); gl.uniform1f(at.hole, win.hole > 0.996 ? 1 : win.hole);
@@ -765,7 +897,7 @@ export function mount(canvas, options) {
       gl.uniform1f(at.filmAsp, film.videoWidth ? film.videoWidth / film.videoHeight : 16 / 9);
       screenful();
     }
-    const letters_ = (map, it, b, air, cast, seed) => {
+    const letters_ = (map, it, b, air, cast, seed, dye) => {
       const k = 0.94 + 0.06 * air;
       at = P.word.use();
       base(at);
@@ -773,18 +905,18 @@ export function mount(canvas, options) {
       gl.uniform4f(at.box, b.x, b.y, b.w * k, b.h * k);
       gl.uniform2f(at.sway, it.sway?.x || 0, it.sway?.y || 0);
       gl.uniform2f(at.texel, 1 / it.w, 1 / it.h);
-      gl.uniform1f(at.air, air); gl.uniform1f(at.under_, cast); gl.uniform1f(at.seed, seed);
+      gl.uniform1f(at.air, air); gl.uniform1f(at.under_, cast); gl.uniform1f(at.seed, seed); gl.uniform3fv(at.dye, dye);
       quad();
     };
-    if (word.ready && word.air > 0.02) letters_(wordMap, word, wordBox(), word.air, 0.1, 1.3 + showing);
-    if (hi.air > 0.02) letters_(hiMap, hi, hiBox(), hi.air, 0, 0);
+    if (word.ready && word.air > 0.02) letters_(wordMap, word, wordBox(), word.air, 0.1, 1.3 + showing, dyes[showing][1]);
+    if (hi.air > 0.02) letters_(hiMap, hi, hiBox(), hi.air, 0, 0, DYES.hi);
     if (boy.size > 0.06 && boy.gone < 1.1) {
       const { J, hf, hu } = joints({ ...boy, time });
       at = P.boy.use();
       base(at);
       bind(0, row.map, at.row);
       gl.uniform3fv(at.J, J); gl.uniform3fv(at.hf, hf); gl.uniform3fv(at.hu, hu);
-      gl.uniform2f(at.at, boy.x, boy.y); gl.uniform1f(at.size, boy.size);
+      gl.uniform2f(at.at, boy.x, boy.y); gl.uniform1f(at.size, boy.size); gl.uniform3fv(at.dye, DYES.boy);
       gl.uniform2f(at.sway, boy.sway.x * 0.5, boy.sway.y * 0.5);
       gl.uniform1f(at.melt, boy.melt); gl.uniform1f(at.alive, boy.blink); gl.uniform1f(at.gone, boy.gone);
       screenful();
@@ -820,23 +952,28 @@ export function mount(canvas, options) {
   document.addEventListener("visibilitychange", onHide);
   measure();
   start();
-  if (first) paintGrain();
-  options.onMatter(MATTERS[first], MATTERS[after(first)]);
+  if (first > 1) paintGrain();
+  options.onMatter(MATTERS[first]);
   options.onReady();
 
   return {
     go: to => { show(null); go(to); pos0 = clamp(to, 0, ABOUT); },
     next: by => { if (opened >= 0) return; if (by > 0 && place === ABOUT) return fall(); go(Math.round(aim) + by); pos0 = aim; },
     open: show, fall,
-    /** Everything turns into another material: the next one, the one of the drop, unless another is asked for. */
+    /** All the materials that there are, for the box. */
+    matters: MATTERS.map(({ id, name }) => ({ id, name })),
+    /** Everything turns into another material. */
     turn: (id, atOnce) => {
-      const to = id ? matterOf(id) : after(stuff.asked < 0 ? stuff.worn : stuff.asked);
-      if (falling || to === stuff.worn) return;
-      if (atOnce) { paintGrain(); pour(to, true); Object.assign(stuff, { worn: to, was: to, gone: 1, floor: [...MATTERS[to].floor] }); } else stuff.asked = to;
-      options.onMatter(MATTERS[to], MATTERS[after(to)]);
+      const to = matterOf(id);
+      if (falling || lost.has(to)) return;
+      if (to === stuff.worn) { stuff.asked = -1; return options.onMatter(MATTERS[to]); }
+      if (atOnce) { paintGrain(); part(); pour(to, true); Object.assign(stuff, { worn: to, was: to, gone: 1, floor: [...MATTERS[to].floor] }); } else stuff.asked = to;
+      options.onMatter(MATTERS[to]);
     },
-    /** The hand is over the drop. */
-    tempt: near => { stuff.near = near; },
+    /** The box of the corner. */
+    unbox: open => { box.open = open; if (!open) box.hover = -1; },
+    /** The hand is over the drop or over one of the balls. */
+    tempt: (near, i = -1) => { stuff.near = near; box.hover = i; },
     /** The whole film with its sound; again, to stop and go on. */
     listen: () => {
       if (opened < 0 || !apps[opened].film) return;

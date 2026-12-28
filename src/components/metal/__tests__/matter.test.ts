@@ -3,16 +3,16 @@ import { MATTERS, matterOf } from "../matter";
 import { APP, BOY, METAL, WINDOW, WORD } from "../shaders";
 
 describe("what the page is made of", () => {
-  it("is born of metal, and goes back to it when it does not know what it is asked for", () => {
-    expect(MATTERS[0].id).toBe("metal");
+  it("is born of soft plastic, and goes back to it when it does not know what it is asked for", () => {
+    expect(MATTERS[0].id).toBe("soft");
     expect(matterOf(null)).toBe(0);
     expect(matterOf("cheese")).toBe(0);
     expect(MATTERS[matterOf("cake")].id).toBe("cake");
   });
 
-  it("has every material different and with something to ask", () => {
+  it("has every material different and with its own name", () => {
     expect(new Set(MATTERS.map(it => it.id)).size).toBe(MATTERS.length);
-    expect(new Set(MATTERS.map(it => it.ask)).size).toBe(MATTERS.length);
+    expect(new Set(MATTERS.map(it => it.name)).size).toBe(MATTERS.length);
   });
 
   it("can pour every piece in every material", () => {
