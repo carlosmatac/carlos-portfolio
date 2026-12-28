@@ -399,6 +399,8 @@ export function mount(canvas, options) {
     here = Math.abs(pos - ABOUT) < 0.05 ? here + dt : 0;
     if (!pointer.down) pull = Math.max(0, pull - dt * 0.9);
     if (soon && here) fall();
+    // the first picture takes its time: better while the words are read than when he jumps
+    if (here > 0.6 && !lent && !still) borrow(0.016);
     const now = Math.round(clamp(pos, 0, ABOUT));
     if (now !== place) { place = now; options.onPlace(place); }
 
@@ -627,7 +629,7 @@ export function mount(canvas, options) {
       gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, hole.r); gl.uniform1f(at.rb, mix(0.07, lineOf(), about) * hole.g ** 0.8 * (1 + 0.5 * pull));
       gl.uniform1i(at.his, 1); gl.uniform1f(at.turn, turn); gl.uniform1f(at.shape, ease(0, 0.12, about));
       gl.uniform1f(at.wob, still ? 0 : 0.006 + 0.012 * (1 - about) + pull * 0.012);
-      gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, 0.6);
+      gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, deep ? 0.6 * (1 - ease(0, 1, deep.wave)) : 0.6);
       screenful();
     }
 

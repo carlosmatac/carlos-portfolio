@@ -48,6 +48,8 @@ export default function Journey({ asleep = false }: { asleep?: boolean }) {
         },
       ));
       if (!scene) setPlain(true);
+      // The first picture is the slow one, and nobody is waiting for it yet.
+      else if (sleeps.current) (scene as Scene).paint(0);
     };
     const linked = sleeps.current ? -1 : stepOf(window.location.hash.slice(1));
     if (linked < 0) window.scrollTo(0, 0);

@@ -106,11 +106,10 @@ export default function MetalHome() {
     return () => { over = true; stage.current?.dispose(); stage.current = null; };
   }, [router]);
 
-  // The Journey gets ready behind, once the first impression is over, so that he can fall into it without a cut.
+  // The Journey gets ready behind, so that he can fall into it without a cut. It takes a moment, so it waits until nothing moves.
   useEffect(() => {
-    if (mode !== "live" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (place > 3) { want(true); return; }
-    const timer = setTimeout(() => want(true), 4500);
+    if (mode !== "live" || !place || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => want(true), 900);
     return () => clearTimeout(timer);
   }, [mode, place]);
   useEffect(() => { if (isClimbing()) want(true); return () => want(false); }, []);
@@ -144,7 +143,7 @@ export default function MetalHome() {
         <nav className="mt-pills" aria-label="Main">
           <button type="button" aria-current={app ? "true" : undefined} onClick={() => stage.current?.go(1)}>Work</button>
           <button type="button" aria-current={place === ABOUT ? "true" : undefined} onClick={() => stage.current?.go(ABOUT)}>About</button>
-          <Link href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); stage.current?.fall(); }}>Journey</Link>
+          <Link href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); want(true); stage.current?.fall(); }}>Journey</Link>
         </nav>
         <a className="mt-mail" href={`mailto:${site.email}`}>Write to me</a>
       </header>

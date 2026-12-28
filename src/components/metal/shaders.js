@@ -83,19 +83,19 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5453);}
 vec3 look(vec2 p){vec2 u=vec2(p.x/asp,p.y)*.5+.5;vec2 s=clamp(u,vec2(.001),vec2(.999));return mix(vec3(1.),texture(row,s).rgb,step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5));}
 void main(){vec2 p=here(),q=p;float r=1e3;
   if(bend>.001){vec2 d=p-hole.xy;r=rim(d,hole.z);float k=hole.z/max(r+hole.z,.04);q=hole.xy+d*(1.-bend*k*k);}
-  float ax=abs(q.x)/asp,E0=.60,e=smoothstep(E0,1.,ax)*glass;vec3 c;
-  if(e>.002){float sg=sign(q.x),x=sg*asp*(E0+(ax-E0)*(1.-.66*e));vec3 sum=vec3(0.),w=vec3(0.);float j=hash(gl_FragCoord.xy);
+  float px=1./U,in_=bend>.001?smoothstep(px,-px,r)*smoothstep(0.,.25,bend):0.;
+  float ax=abs(q.x)/asp,E0=.60,e=smoothstep(E0,1.,ax)*glass;vec3 c=vec3(1.);
+  if(in_>=1.);else if(e>.002){float sg=sign(q.x),x=sg*asp*(E0+(ax-E0)*(1.-.66*e));vec3 sum=vec3(0.),w=vec3(0.);float j=hash(gl_FragCoord.xy);
     for(int i=0;i<14;i++){float f=(float(i)+j)/14.-.5;float rib=min(1.,asp*.7)*(.020*sin(q.y*31.+sin(q.y*9.+t*.35)*2.2)+.010*sin(q.y*83.-t*.5));
       vec2 s=vec2(x+sg*(f*.62*e*e*asp*.55+rib*e*e*3.*(f+.3)),q.y*(1.-.10*e*e)+e*e*rib*(.25+f*.9));vec3 k=mix(vec3(1.),clamp(1.6-abs(f*4.4+vec3(1.35,0.,-1.35)),0.02,1.),.34);sum+=look(s)*k;w+=k;}
     c=sum/w;c+=(1.-c)*.10*e;}
   else c=look(q);
-  float px=1./U;
-  if(bend>.001){float in_=smoothstep(px,-px,r);vec3 inside=vec3(1.)-.11*smoothstep(-hole.z*.38,0.,r);
+  if(in_>0.){vec3 inside=vec3(1.)-.11*smoothstep(-hole.z*.38,0.,r);
     if(wave.z>0.){float k=front(p);vec2 u=(p-lens.xy)/lens.z;u=vec2(u.x/asp*.5+.5,(.5-u.y*.5)*lens.w);// past the sides of the picture there is more crowd, and under it the floor is dark
       float over=max(-u.x,u.x-1.),m=.17-abs(mod(max(over,0.),.34)-.17);vec2 v=vec2(over<0.?u.x:u.x<0.?m:1.-m,min(u.y,1.));
       inside=mix(inside,texture(story,v).rgb*step(u.y,1.)*(1.-smoothstep(.95,1.,u.y)*edge),smoothstep(-px,px,k));
       inside=mix(inside,mix(INK,MARKER,smoothstep(.030+px,.030-px,abs(k+.012))),smoothstep(.040+px,.040-px,abs(k+.012)));}
-    c=mix(c,inside,in_*smoothstep(0.,.25,bend));}
+    c=mix(c,inside,in_);}
   o=vec4(c,1.);}`;
 
 /** The drop, with the droplets that come out of it, or, when `his`, his profile: always the same metal. */
@@ -107,8 +107,8 @@ float join(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)
 float field(vec2 p){float k=1./max(R,ra+rb);vec2 w=p*k;float n=wob*(sin(w.x*3.1+t*1.7)*sin(w.y*2.7-t*1.3)+.5*sin(w.x*5.3-w.y*4.1+t*2.3))/k;
   float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;if(!his){for(int i=0;i<3;i++)if(blobs[i].z>0.)ball=join(ball,length(p-blobs[i].xy)-blobs[i].z,.62*R);return ball+n;}
   return mix(ball,abs(rim(p,ra))-rb,shape)+n;}
-void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape);if(!his&&length(p)>R*4.6)discard;float d=field(p);if(d>w*3.2)discard;
-  float drop=smoothstep(w*1.5,-w*.7,field(p+vec2(0.,w*.8)));drop*=drop*shade*.24;
+void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape);if(!his&&length(p)>R*4.6)discard;float d=field(p);if(d>(shade>0.?w*3.2:px*1.5))discard;
+  float drop=0.;if(shade>0.){drop=smoothstep(w*1.5,-w*.7,field(p+vec2(0.,w*.8)));drop*=drop*shade*.24;}
   if(d>px*1.5){o=vec4(0.,0.,0.,drop);if(drop<.003)discard;return;}
   float e=max(w*.05,px*.75);vec2 g=vec2(field(p+vec2(e,0.))-field(p-vec2(e,0.)),field(p+vec2(0.,e))-field(p-vec2(0.,e)))/(2.*e);
   float s=clamp(1.+d/w,0.,1.-min(1.7*px/w,.3));vec3 n=normalize(vec3(g*s,sqrt(max(1.-s*s,0.))+.06));vec2 f=p/(w<.07?.24:w);
