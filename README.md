@@ -31,6 +31,11 @@ Inside a project, and only there, the page does scroll: the screen stays where
 it is and what is on it changes, part by part, to show how it was made. The
 arrow in the corner goes back to the same place in the row.
 
+What can be heard has a ball of the material that is chosen, and the ball moves
+with the real sound: the low notes swing it and the high ones run over it as
+waves. It is the button of every film and, in Dust, it is in the middle of the
+screen with the dust going round it.
+
 The drop in the corner opens a box with nine materials: soft plastic (the one of
 the beginning, with the covers in their own colours), metal, jelly, lava, water,
 glass, cake, foil and fur. From the one that is chosen a wave turns everything
@@ -51,6 +56,8 @@ him, and one notch up at the beginning of the journey comes back out.
 - `src/components/metal/reel.js`: what can be on the screen (a film, a picture,
   two halves to compare, something to turn round, a long page) and `live.js`,
   the drawings that are done while they are watched.
+- `src/components/metal/voice.js`: everything that sounds goes through here, and
+  it says how much there is of each part of the sound at every moment.
 - `src/components/metal/stage.js`: what happens when: the row, the drop, the
   figure, the project that opens and the fall into the journey (`dive`).
 - `src/components/metal/shaders.js`: the metal, the glass of the edges, the

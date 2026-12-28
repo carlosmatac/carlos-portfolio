@@ -81,6 +81,13 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 .mt-doors > :hover { background: #1f3a9e !important; }
 .mt-doors > :not(:first-child) { background: #eceef2 !important; color: var(--ink) !important; }
 .mt-doors > :not(:first-child):hover { background: #dde1e9 !important; }
+/* The one that makes a sound is a ball of the material, which moves with it. */
+.mt .mt-doors > .mt-voice { --size: 84px; position: relative; flex-basis: 100%; gap: 14px; padding: 0 12px 0 0 !important; background: none !important; color: var(--ink) !important; font-size: 17px; font-weight: 600; }
+.mt-voice .mt-ball { width: var(--size); height: var(--size); margin-left: -4px; }
+.mt-voice svg { position: absolute; left: calc(var(--size) / 2 - 4px); top: 50%; width: calc(var(--size) * .31); translate: -50% -50%; fill: #fff; filter: drop-shadow(0 0 2px #0009) drop-shadow(0 1px 5px #0006); transition: opacity .25s, scale .25s; }
+.mt-voice[data-film="playing"]:not(:hover, :focus-visible) svg { opacity: 0; scale: .6; }
+.mt-doors > .mt-voice + * { background: var(--ink) !important; color: #fff !important; }
+.mt-doors > .mt-voice + :hover { background: #1f3a9e !important; }
 
 /* Where the canvas puts a ball, as big as this. */
 .mt-ball { display: block; flex: none; width: 34px; height: 34px; }
@@ -125,7 +132,8 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-about ul { top: calc(50% + min(35cqh, 43cqw) + 78px); }
   .mt-fall { top: calc(50% + min(35cqh, 43cqw) + 136px); width: max-content; }
   .mt-part { left: 20px; right: 20px; width: auto; font-size: clamp(15px, 3.95cqw, 21px); line-height: 1.4; }
-  .mt-doors { margin-top: 16px; }
+  .mt-doors { margin-top: 12px; }
+  .mt .mt-doors > .mt-voice { --size: 70px; font-size: 16px; }
   .mt-picks { justify-content: flex-start; margin: 10px 0 0 -8px; }
   .mt .mt-picks button { min-width: 42px; padding: 4px 6px; font-size: 12px; }
   .mt-ball { width: 30px; height: 30px; }
@@ -146,15 +154,22 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-picks { margin-top: 1.4cqh; }
   .mt-doors { margin-top: 1.8cqh; gap: 6px; }
   .mt-doors > * { min-height: 38px; padding: 0 14px !important; font-size: 14px; }
+  .mt .mt-doors > .mt-voice { --size: 64px; font-size: 15px; }
 }
 /* A phone with little height, which is most of them with the bars of the browser. */
 @media (max-aspect-ratio: 4/5) and (max-height: 720px) {
   .mt-part { top: calc(var(--words) + 20px); font-size: 14px; line-height: 1.35; }
-  .mt-doors { margin-top: 10px; }
+  .mt-doors { margin-top: 6px; }
   .mt-doors > * { min-height: 40px; padding: 0 16px !important; font-size: 14px; }
+  .mt .mt-doors > .mt-voice { --size: min(56px, 8.6cqh); font-size: 15px; }
+  .mt .mt-doors > .mt-voice:not(:only-child) { display: none; }
   .mt-picks { margin-top: 6px; }
   .mt-picks .mt-ball { width: 26px; height: 26px; }
   .mt .mt-picks button { gap: 5px; }
+}
+@media (max-aspect-ratio: 4/5) and (max-height: 600px) {
+  .mt .mt-back { bottom: 0; height: 48px; }
+  .mt-dots { bottom: 6px; }
 }
 /* A phone on its side. */
 @media (max-height: 480px) {
@@ -170,6 +185,7 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-part { top: calc(var(--words) + 14px); }
   .mt-doors { gap: 4px; margin: 8px -10px 0 0; }
   .mt-doors > * { min-height: 34px; padding: 0 11px !important; font-size: 12px; }
+  .mt .mt-doors > .mt-voice { --size: 48px; gap: 8px; font-size: 13px; }
   .mt-picks .mt-ball { width: 24px; height: 24px; }
   .mt .mt-back { left: 10px; bottom: 6px; height: 52px; font-size: 0; gap: 0; }
   .mt-back .mt-ball { width: 40px; height: 40px; }

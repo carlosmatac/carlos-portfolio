@@ -26,6 +26,8 @@ export type Part = {
   title: string[];
   text: string;
   show: Show | Show[];
+  /** If the whole film can be heard from here too. */
+  sound?: boolean;
   link?: { label: string; href: string };
 };
 
@@ -85,7 +87,7 @@ export const apps: App[] = [
       {
         title: ["Merry", "Christmas"],
         text: "Two long shots and a present with its own drawing on the box. Iván, from Convexity, shared it on Christmas Day.",
-        show: { clip: "/videos/apps/convexity.mp4" },
+        show: { clip: "/videos/apps/convexity.mp4" }, sound: true,
         link: { label: "See his post on X", href: "https://x.com/bivaann/status/2136572528956993950" },
       },
     ],
@@ -114,7 +116,7 @@ export const apps: App[] = [
       {
         title: ["The film"],
         text: "It took five versions. There is no camera behind it: every card, every word and every square is drawn with code.",
-        show: { clip: "/videos/apps/aksum.mp4" },
+        show: { clip: "/videos/apps/aksum.mp4" }, sound: true,
       },
     ],
   },
@@ -142,7 +144,7 @@ export const apps: App[] = [
       {
         title: ["On the beat"],
         text: "The code draws every frame and the cuts land on the beat of the music. It is how we introduced the studio.",
-        show: { clip: "/videos/apps/noticed.mp4" },
+        show: { clip: "/videos/apps/noticed.mp4" }, sound: true,
         link: { label: "See it on LinkedIn", href: "https://www.linkedin.com/feed/update/urn:li:activity:7541167339241734144/" },
       },
     ],
@@ -176,7 +178,7 @@ export const apps: App[] = [
       {
         title: ["In a contest"],
         text: "I made it in December 2026 for the Runtime Contest of Higgsfield. It lasts just over a minute, and it is better with headphones on.",
-        show: { clip: "/videos/apps/dust.mp4" },
+        show: { clip: "/videos/apps/dust.mp4" }, sound: true,
         link: { label: "See my post on X", href: "https://x.com/CarlosMataCar/status/2132075613548916932" },
       },
     ],

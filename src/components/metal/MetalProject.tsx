@@ -48,6 +48,16 @@ export default function MetalProject({ app, at, next, part, film, stage }: { app
   }, [part, to]);
 
   const place = (k: number) => ({ "data-on": part === k ? "yes" : "no", style: { "--k": k } as CSSProperties, onFocus: () => { if (part !== k) to(k); } });
+  /** The film with its sound. Its ball moves with what is heard. */
+  const listen = (k: number) => app.film && (film === "failed"
+    ? <a href={app.film} target="_blank" rel="noreferrer">Watch it on algoreto.com</a>
+    : (
+      <button className="mt-voice" type="button" data-film={film} onClick={() => stage.current?.listen()}>
+        <i className="mt-ball" data-part={k} data-on="yes" data-voice />
+        <svg viewBox="0 0 24 24" aria-hidden="true">{film === "playing" ? <path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z" /> : <path d="M8.5 5v14l11-7z" />}</svg>
+        {film === "playing" ? "Pause" : film === "paused" ? "Play" : "Watch it with sound"}
+      </button>
+    ));
   const out = (link: { label: string; href: string }) => <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>;
 
   return (
@@ -58,9 +68,7 @@ export default function MetalProject({ app, at, next, part, film, stage }: { app
             <p className="mt-kind">{app.kind}</p>
             <p>{app.line}</p>
             <div className="mt-doors">
-              {app.film && (film === "failed"
-                ? <a href={app.film} target="_blank" rel="noreferrer">Watch it on algoreto.com</a>
-                : <button type="button" onClick={() => stage.current?.listen()}>{film === "playing" ? "Pause" : film === "paused" ? "Play" : "Watch it with sound"}</button>)}
+              {listen(0)}
               {app.link && out(app.link)}
             </div>
           </article>
@@ -82,6 +90,7 @@ export default function MetalProject({ app, at, next, part, film, stage }: { app
                 )}
                 {(it.link || k === last) && (
                   <div className="mt-doors">
+                    {it.sound && listen(k)}
                     {it.link && out(it.link)}
                     {k === last && <button type="button" onClick={() => stage.current?.hop(at + 1)}>Next: {next}</button>}
                   </div>

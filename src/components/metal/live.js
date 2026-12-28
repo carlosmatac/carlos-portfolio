@@ -138,41 +138,29 @@ const blur = ({ still }) => {
   };
 };
 
-/** The dust of the film, moved by its own sounds. */
-const sound = () => {
-  let audio = null, out = null, buffer = null, playing = null, loud = 0, level = null, show = null, kick = 0;
-  const dust = Array.from({ length: 900 }, (_, i) => ({ a: dice(i, 1) * 6.283, r: 0.16 + 0.17 * Math.sqrt(dice(i, 2)), s: 0.6 + dice(i, 3) * 2.2, x: 0, y: 0, vx: 0, vy: 0, n: dice(i, 4) }));
+/** The dust of the film going round the ball that stands for its sounds, which the stage draws in the middle (`voice`). */
+const sound = ({ ears }) => {
+  let show = null, kick = 0;
+  const dust = Array.from({ length: 900 }, (_, i) => ({ a: dice(i, 1) * 6.283, r: 0.27 + 0.15 * dice(i, 2) ** 1.6, s: 0.6 + dice(i, 3) * 2.2, x: 0, y: 0, vx: 0, vy: 0, n: dice(i, 4) }));
   const file = fetch("/sounds/dust.mp3").then(it => it.arrayBuffer());
-  const hush = () => { try { playing?.stop(); } catch {} playing = null; };
+  const play = () => { const it = show; kick = 1; ears.play(file, it.from, it.to, () => show === it).catch(() => {}); };
   return {
+    voice: true,
     pick(it, asked) {
       show = it;
-      // a page may only make noise when it has been touched
-      if (!asked) return;
-      audio ||= new AudioContext();
-      audio.resume();
-      file.then(data => (buffer ||= audio.decodeAudioData(data.slice(0)))).then(ready => {
-        if (show !== it) return;
-        hush();
-        if (!out) { out = audio.createAnalyser(); out.fftSize = 512; level = new Uint8Array(out.fftSize); out.connect(audio.destination); }
-        playing = Object.assign(audio.createBufferSource(), { buffer: ready });
-        playing.connect(out);
-        playing.start(0, it.from, it.to - it.from - 0.05);
-        kick = 1;
-      }).catch(() => {});
+      if (asked) play();
     },
     draw(g, w, h, t, dt, hand) {
-      let now = 0;
-      if (playing && level) { out.getByteTimeDomainData(level); for (const v of level) now += ((v - 128) / 128) ** 2; now = Math.min(1, Math.sqrt(now / level.length) * 3.4); }
-      loud += (now - loud) * Math.min(1, dt * (now > loud ? 26 : 5));
+      const { loud, bands } = ears.voice;
+      if (hand.hit) play();
       kick = Math.max(0, kick - dt * 2);
       g.globalAlpha = 1; g.fillStyle = "#07090b"; g.fillRect(0, 0, w, h);
       const glow = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, h * 0.75);
       glow.addColorStop(0, `rgba(255,150,70,${0.10 + loud * 0.32})`); glow.addColorStop(1, "rgba(255,150,70,0)");
       g.fillStyle = glow; g.fillRect(0, 0, w, h);
-      const beat = 1 + loud * 0.5 + kick * 0.1;
+      const beat = 1 + loud * 0.16 + bands[0] * 0.10 + kick * 0.06;
       for (const p of dust) {
-        const a = p.a + t * 0.10 * (0.5 + p.n), tx = Math.cos(a) * p.r * beat, ty = Math.sin(a) * p.r * beat;
+        const a = p.a + t * 0.16 * (0.5 + p.n), tx = Math.cos(a) * p.r * beat, ty = Math.sin(a) * p.r * beat;
         p.vx += ((tx - p.x) * 34 - p.vx * 5) * dt + Math.cos(p.n * 40 + t * 7) * loud * 5 * dt * (0.4 + p.n);
         p.vy += ((ty - p.y) * 34 - p.vy * 5) * dt + Math.sin(p.n * 57 + t * 8) * loud * 5 * dt * (0.4 + p.n);
         if (hand.on) { const dx = p.x - hand.x * (w / h) * 0.5, dy = p.y + hand.y * 0.5, d = Math.hypot(dx, dy) || 1; if (d < 0.14) { p.vx += (dx / d) * 9 * dt * (1 - d / 0.14) * 4; p.vy += (dy / d) * 9 * dt * (1 - d / 0.14) * 4; } }
@@ -183,7 +171,7 @@ const sound = () => {
         g.fillRect(x, y, s * (1 + 5 * Math.min(0.6, Math.abs(p.vx) * 0.25)), s * (1 + 5 * Math.min(0.6, Math.abs(p.vy) * 0.25)));
       }
     },
-    stop() { hush(); audio?.close().catch(() => {}); audio = null; },
+    stop() { show = null; ears.hush(); },
   };
 };
 

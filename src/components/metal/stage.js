@@ -19,6 +19,7 @@ import { toolbox } from "./gl";
 import { DYES, MATTERS, matterOf } from "./matter";
 import { outline } from "./outline";
 import { reel, warm } from "./reel";
+import { ears } from "./voice";
 import { inflate } from "./word";
 
 const SLOTS = 6, ABOUT = 6;
@@ -195,12 +196,13 @@ export function mount(canvas, options) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([4, 5, 7, 255]));
   Object.assign(film, { playsInline: true, preload: "none", crossOrigin: "anonymous" });
   let filmAt = -1, seen = false, loud = false;
-  const put = (src, sound) => {
-    loud = sound;
+  const sound = ears();
+  const put = (src, aloud) => {
+    loud = aloud;
     if (film.dataset.of !== src) { film.dataset.of = src; film.src = src; }
-    Object.assign(film, { muted: !sound, loop: !sound, currentTime: 0 });
+    Object.assign(film, { muted: !aloud, loop: !aloud, currentTime: 0 });
     filmAt = -1;
-    options.onFilm(sound ? "playing" : "silent");
+    options.onFilm(aloud ? "playing" : "silent");
     film.play().catch(() => { if (loud && film.paused) options.onFilm("paused"); });
   };
   film.addEventListener("ended", () => { if (opened >= 0 && loud) put(apps[opened].loop, false); });
@@ -220,7 +222,7 @@ export function mount(canvas, options) {
   const swap = show => {
     const from = inside.reel;
     from?.stop();
-    inside.reel = reel(show, { still, family: options.family, from });
+    inside.reel = reel(show, { still, family: options.family, from, ears: sound });
     seen = false; play = 0; inside.asked = 0;
     if (inside.reel.film) put(inside.reel.film, false);
     else { film.pause(); film.muted = true; if (loud) { loud = false; options.onFilm("silent"); } }
@@ -578,17 +580,19 @@ export function mount(canvas, options) {
     draw();
     gl.disable(gl.SCISSOR_TEST);
   };
-  /** One ball. wob: how much it shakes, besides what is its own; behind: what is seen through it; swap: if it is changing by itself, from where, how far and on which side. */
-  const ball = (matter, x, y, r, { wob = 0, dye = DYES.balls[3], shade = 1.3, behind = row.map, swap } = {}) => {
+  /** One ball. wob: how much it shakes, besides what is its own; behind: what is seen through it; swap: if it is changing by itself, from where, how far and on which side; voice: the sound that moves it (voice.js). */
+  const ball = (matter, x, y, r, { wob = 0, dye = DYES.balls[3], shade = 1.3, behind = row.map, swap, voice } = {}) => {
     if (r < 0.002 || !taste(matter)) return;
     const at = made[matter].metal.use();
     base(at);
     bind(0, behind, at.row); bind(5, outlineMap, at.outline);
     gl.uniform1i(at.his, 0); gl.uniform3f(at.wave, 0, 0, 0); gl.uniform4fv(at.floor_, MATTERS[matter].floor); gl.uniform3fv(at.dye, dye);
     if (swap) gl.uniform4fv(at.swap, swap);
+    for (const [name, i] of [["low", 0], ["high", 4]]) gl.uniform4f(at[name], ...[0, 1, 2, 3].map(k => (voice ? voice.bands[i + k] * (still ? 0.3 : 1) : 0)));
     gl.uniform2f(at.at, x, y); gl.uniform1f(at.R, r); gl.uniform1f(at.wob, still ? 0 : MATTERS[matter].runny + wob * (0.3 + MATTERS[matter].runny * 14));
     gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
     gl.uniform1f(at.mirror, 0.2); gl.uniform1f(at.shade, shade); gl.uniform1f(at.grainy, 2.4);
+    if (voice) r *= 1.5;
     only(x, y - r * 0.8, r * 2.6, r * 3.2, screenful);
   };
   /** The grain is painted the first time that something needs it. */
@@ -974,20 +978,27 @@ export function mount(canvas, options) {
     marbles = Array.from(spots, el => {
       let it = springs.get(el);
       if (!it) springs.set(el, (it = { s: 0, v: 0, h: 0 }));
-      const at = el.getBoundingClientRect(), { part, on, arrow } = el.dataset, button = el.closest("button");
+      const at = el.getBoundingClientRect(), { part, on, arrow, voice } = el.dataset, button = el.closest("button");
       const there = part == null ? 1 : 1 - ease(0.18, 0.44, Math.abs(inside.deep - part)), to = open > 0.55 ? there * (on === "yes" || arrow != null ? 1 : part == null ? 0.56 : 0.72) : 0, n = Math.ceil(dt * 120);
       if (still) it.s = to;
       else for (let i = 0; i < n; i++) { it.v += ((to - it.s) * 190 - it.v * 15) * (dt / n); it.s = Math.max(0, it.s + it.v * (dt / n)); }
       it.h = near(it.h, button?.matches(":hover, :focus-visible") ? 1 : 0, 14, dt);
-      return Object.assign(it, { x: ((at.left + at.width / 2 - box.left) * 2 / box.width - 1) * asp, y: 1 - (at.top + at.height / 2 - box.top) * u, r: (at.width / 2) * u, on: on === "yes", arrow: arrow != null });
+      return Object.assign(it, { x: ((at.left + at.width / 2 - box.left) * 2 / box.width - 1) * asp, y: 1 - (at.top + at.height / 2 - box.top) * u, r: (at.width / 2) * u, on: on === "yes", arrow: arrow != null, voice: voice != null });
     });
   };
   const drawMarbles = matter => {
     if (showing < 0) return;
     const dye = dyes[showing][1];
-    for (const it of marbles) if (!it.arrow) ball(matter, it.x, it.y, it.r * it.s * (1 + 0.14 * it.h), { wob: 0.05 * it.h + clamp(Math.abs(it.v) * 0.012, 0, 0.12), dye: it.on ? dye : QUIET, shade: 0.7 * clamp(it.s) });
+    const { voice } = sound, talk = loud && !film.paused ? 1 : 0;
+    for (const it of marbles) {
+      // the arrow is drawn apart, and on a small phone some are not there
+      if (it.arrow || !it.r) continue;
+      if (it.voice) ball(matter, it.x, it.y, it.r * it.s * (0.86 + 0.06 * it.h + 0.10 * talk), { voice, dye, shade: 0.9 * clamp(it.s), wob: 0.02 + 0.05 * it.h });
+      else ball(matter, it.x, it.y, it.r * it.s * (1 + 0.14 * it.h), { wob: 0.05 * it.h + clamp(Math.abs(it.v) * 0.012, 0, 0.12), dye: it.on ? dye : QUIET, shade: 0.7 * clamp(it.s) });
+    }
     // what moves the cut between two halves
     const it = inside.reel, b = screenAt(), r = 0.036 + 0.010 * (it?.grip || 0);
+    if (it?.voice && win.hole > 0.6) ball(matter, b.x, b.y + b.lift, b.b * 0.36 * clamp(play), { voice, dye, shade: 0, wob: 0.02 });
     if (it?.pair && play > 0.3 && win.hole > 0.6) ball(matter, b.x + it.cut * b.a, b.y + b.lift, r * clamp(play), { dye, shade: 1.6, wob: 0.03 });
   };
 
@@ -1065,6 +1076,7 @@ export function mount(canvas, options) {
     think(dt);
     options.onFrame({ place, pos, open, falling, about: ease(5.7, 6, pos) * (1 - ease(0, 0.1, falling)), dark: pull * 0.5, hello: 1 - ease(0.05, 0.4, pos), ready: options.intro ? ease(1.7, 2.4, age) : 1, words: 50 - wordBox().base * 50, ring: ringAt().r, deep: inside.deep });
     findMarbles(dt);
+    sound.listen(dt);
     warmUp.moved = ((pos + drift - p0) * D) / (2 * asp);
     warmUp(dt);
     drawFilm(dt);
@@ -1116,12 +1128,13 @@ export function mount(canvas, options) {
     /** The whole film with its sound; again, to stop and go on. */
     listen: () => {
       if (opened < 0 || !apps[opened].film) return;
+      sound.follow(film, apps[opened].film);
       if (!loud) put(apps[opened].film, true);
       else if (film.paused) { film.play().catch(() => {}); options.onFilm("playing"); }
       else { film.pause(); options.onFilm("paused"); }
     },
     /** For the tests: time by hand, and what is going on inside a project. */
-    peek: () => ({ inside, seen, win, play, hand }),
+    peek: () => ({ inside, seen, win, play, hand, voice: sound.voice }),
     step: (seconds, fps = 60) => { cancelAnimationFrame(raf); for (let i = 0; i < seconds * fps - 0.001; i++) frame(1 / fps); },
     dispose: () => {
       over = true;
@@ -1130,6 +1143,7 @@ export function mount(canvas, options) {
       document.removeEventListener("visibilitychange", onHide);
       for (const [name, act] of Object.entries(heard)) page.removeEventListener(name, act);
       inside.reel?.stop();
+      sound.close();
       film.pause();
       film.removeAttribute("src");
       film.load();
