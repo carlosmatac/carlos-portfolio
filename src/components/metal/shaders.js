@@ -157,8 +157,8 @@ ${SCREEN}${SWAP}${STUDIO}${THROUGH}
 ${RIM}${WAVE}
 uniform bool his;uniform vec2 at;uniform float R,ra,rb,shape,wob,mirror,shade,grainy;uniform vec4 floor_,low,high;out vec4 o;${made ? made.glsl : ""}
 /** What a sound does to the ball: the low notes make it bigger and swing; the high ones are waves that run over it from the middle (in main). */
-float speak(vec2 p){if(low==vec4(0.)&&high==vec4(0.))return 0.;float l=length(p)/R,a=atan(p.y,p.x+1e-5)+(1.-l)*1.1*sin(t*.7);
-  return R*(.18*low.x+smoothstep(.1,1.1,l)*(low.y*.12*cos(2.*a+t*1.1)+low.z*.10*cos(3.*a-t*1.6)+low.w*.075*cos(4.*a+t*2.1)+high.x*.05*cos(5.*a-t*2.7)+high.y*.032*cos(7.*a+t*3.3)));}
+float speak(vec2 p){if(low==vec4(0.)&&high==vec4(0.))return 0.;float l=length(p)/R,a=atan(p.y,p.x+1e-5)+max(0.,1.-l)*1.1*sin(t*.7);
+  return R*(.18*low.x+smoothstep(.1,1.1,l)*.86*(low.y*.12*cos(2.*a+t*1.1)+low.z*.10*cos(3.*a-t*1.6)+low.w*.075*cos(4.*a+t*2.1)+high.x*.05*cos(5.*a-t*2.7)+high.y*.032*cos(7.*a+t*3.3)));}
 float field(vec2 p){float k=1./max(R,ra+rb);vec2 w=p*k;float n=wob*(sin(w.x*3.1+t*1.7)*sin(w.y*2.7-t*1.3)+.5*sin(w.x*5.3-w.y*4.1+t*2.3))/k;
   float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;if(!his)return ball+n-speak(p);
   return mix(ball,abs(rim(p,ra))-rb,shape)+n;}
