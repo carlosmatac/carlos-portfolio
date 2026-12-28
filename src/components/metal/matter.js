@@ -177,5 +177,5 @@ export const lightOf = (matter, dye) => {
   if (MATTERS[matter].light) return MATTERS[matter].light;
   const [r, g, b] = dye, hue = (Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * 180 / Math.PI + 360) % 360;
   const way = hue > 60 && hue < 240 ? -1 : 1, own = dye.map(v => v * Math.max(1, 0.95 / Math.max(...dye)));
-  return [near(own, way * -0.07, 0.66), own, near(own, way * 0.065, 1.12), own.map(v => 0.88 + v * 0.12)];
+  return [near(own, way * -0.07, 0.66), own, near(own, way * 0.05, 1.12), own.map(v => 0.88 + v * 0.12)];
 };
