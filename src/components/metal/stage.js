@@ -964,7 +964,7 @@ export function mount(canvas, options) {
       let it = springs.get(el);
       if (!it) springs.set(el, (it = { s: 0, v: 0, h: 0 }));
       const at = el.getBoundingClientRect(), { part, on, arrow } = el.dataset, button = el.closest("button");
-      const there = part == null ? 1 : 1 - ease(0.18, 0.44, Math.abs(inside.deep - part)), to = open > 0.55 ? there * (on === "yes" ? 1 : arrow ? 1 : 0.72) : 0, n = Math.ceil(dt * 120);
+      const there = part == null ? 1 : 1 - ease(0.18, 0.44, Math.abs(inside.deep - part)), to = open > 0.55 ? there * (on === "yes" || arrow != null ? 1 : part == null ? 0.56 : 0.72) : 0, n = Math.ceil(dt * 120);
       if (still) it.s = to;
       else for (let i = 0; i < n; i++) { it.v += ((to - it.s) * 190 - it.v * 15) * (dt / n); it.s = Math.max(0, it.s + it.v * (dt / n)); }
       it.h = near(it.h, button?.matches(":hover, :focus-visible") ? 1 : 0, 14, dt);
