@@ -48,7 +48,7 @@ vec3 matter(Skin k){vec2 w=slope(),q=k.p*k.f;
 
 const CRYSTAL = `
 vec3 sky(vec3 r,float s){float a=r.y*.9+r.x*.5+s;return mix(vec3(.17,.21,.30),vec3(1.10),smoothstep(-.35,.35,sin(a*5.6)))*(.84+.16*sin(r.x*7.+s*3.));}
-vec3 matter(Skin k){vec2 q=k.p*k.f*(k.f>1.2?.62:.40)+k.s*.37;float id=stone(q),near_=texture(grain,q).b,wide=fwidth(k.p.x)*k.f*1.6,face=smoothstep(wide,wide*2.6,near_);
+vec3 matter(Skin k){vec2 q=k.p*k.f*(k.f>1.6?.62:.40)+k.s*.37;float id=stone(q),near_=texture(grain,q).b,wide=fwidth(k.p.x)*k.f*1.6,face=smoothstep(wide,wide*2.6,near_);
   // cut: every face has its own tilt and looks one way only
   vec2 lean=vec2(fract(id*.6180),fract(id*.4142))*2.-1.;vec3 n=normalize(vec3(k.n.xy*.80+lean*.30-slope()*2.5,max(k.n.z,.30)));
   // the light comes in, breaks against the faces of the back and every colour leaves by its own side
@@ -101,7 +101,7 @@ vec3 matter(Skin k){vec2 q=k.p*k.f;float y=k.v-drip(q.x,k.s,k.h),on=smoothstep(-
  */
 const FUR = `
 vec3 coat(vec3 own,float z,float a,vec3 n,vec2 p){float l=.72+.40*dot(n,normalize(vec3(-.35,.75,.55)));vec3 c=own*mix(vec3(.60,.40,.30),vec3(1.12),smoothstep(.0,.55,z))*l*(.66+.50*a);return c+(own*.4+.3)*smoothstep(.45,1.,z)*.40;}
-vec2 combed(vec2 p,vec2 out_,float f){float a=texture(grain,p*.42*f).g,b=texture(grain,p*.42*f+vec2(.37,.61)).g;float k=1.-.8*min(length(out_),1.);return out_*1.15+vec2(.06,-.42)*(.3+.7*k)+(vec2(a,b)-.5)*(.5+2.1*k)-clamp(slope()*22.,-1.6,1.6);}
+vec2 combed(vec2 p,vec2 out_,float f){float a=texture(grain,p*.42*f).g,b=texture(grain,p*.42*f+vec2(.37,.61)).g;out_/=max(1.,length(out_));float k=1.-.8*length(out_);return out_*1.15+vec2(.06,-.42)*(.3+.7*k)+(vec2(a,b)-.5)*(.5+2.1*k)-clamp(slope()*22.,-1.6,1.6);}
 const vec3 WOOL=vec3(1.,.80,.27);`;
 
 /** The hair of a flat piece. It wants inside(q), root(q,n,a,tint) and gives the colour with its hole. */

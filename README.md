@@ -27,6 +27,10 @@ metal around the words about him. An app that opens turns into a metal screen wh
 silent or with its sound. Everything is cold silver, and colour only comes out
 where it is touched.
 
+The drop in the corner is already made of the next material. Pressed, a wave
+leaves it and turns everything into that: jelly, lava, water, glass, cake, foil,
+fur and back to metal. `?made-of=lava` opens the page in one of them.
+
 One notch more and the figure jumps into the head. There he loses the metal,
 the colour gets loose and what is inside is the journey: the page goes in after
 him, and one notch up at the beginning of the journey comes back out.
@@ -39,6 +43,8 @@ him, and one notch up at the beginning of the journey comes back out.
 - `src/components/metal/shaders.js`: the metal, the glass of the edges, the
   heat and the hole. `figure.js` poses the figure, `word.js` blows up names and
   `outline.js` is the line of his profile, traced from a photo.
+- `src/components/metal/matter.js`: the materials. Each one is a function that
+  paints a point of any piece; to add or remove one, change `MATTERS`.
 - `public/images/apps/`: every icon rendered three times in Blender (colour,
   silver and the direction of its surface, so that the metal reacts to light).
 

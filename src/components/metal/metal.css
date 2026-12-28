@@ -87,6 +87,8 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-project { left: 20px; right: 20px; width: auto; font-size: clamp(15px, 4.1cqw, 21px); }
   .mt-doors { margin-top: 18px; }
 }
+/* A film takes the corner of the drop. */
+@media (max-height: 760px) { .mt[data-open="yes"] .mt-matter { display: none; } }
 /* A phone on its side. */
 @media (max-height: 480px) {
   .mt-hello { bottom: 14px; row-gap: 0; }

@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apps } from "@/content/apps";
 import MetalHome from "../MetalHome";
 
 const mount = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }) }));
+const router = { push: vi.fn(), prefetch: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("../stage", () => ({ mount: (...args: unknown[]) => mount(...args) }));
 
 describe("MetalHome", () => {
@@ -32,5 +33,16 @@ describe("MetalHome", () => {
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Watch it with sound" })).toBeInTheDocument();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(open).toHaveBeenLastCalledWith(null);
+  });
+
+  it("offers to turn everything into the next material and remembers which one it is made of", async () => {
+    const turn = vi.fn();
+    mount.mockReturnValue({ turn, tempt: vi.fn(), go: vi.fn(), next: vi.fn(), open: vi.fn(), fall: vi.fn(), step: vi.fn(), dispose: vi.fn() });
+    const { container } = render(<MetalHome />);
+    await waitFor(() => expect(container.querySelector(".mt")).toHaveAttribute("data-mode", "live"));
+    act(() => mount.mock.calls[0][1].onMatter({ id: "jelly" }, { ask: "Make it lava" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make it lava" }));
+    expect(turn).toHaveBeenCalledWith();
+    expect(sessionStorage.getItem("metal-made-of")).toBe("jelly");
   });
 });

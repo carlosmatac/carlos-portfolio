@@ -448,7 +448,7 @@ export function mount(canvas, options) {
 
   /** From one material to another. The next one is made ready beforehand, while nobody is doing anything. */
   const turnInto = dt => {
-    const idle = !falling && opened < 0 && age > 3.6 && rest > 0.5;
+    const idle = !falling && age > 3.6 && rest > 0.5;
     stuff.since += dt;
     if (idle && stuff.gone === 1) { paintGrain(); pour(after(stuff.worn)); }
     if (lost.has(stuff.asked)) stuff.asked = -1;
@@ -464,7 +464,9 @@ export function mount(canvas, options) {
     const { floor, air } = MATTERS[stuff.worn];
     stuff.floor = stuff.floor.map((v, i) => near(v, floor[i], 3.5, dt));
     stuff.air = near(stuff.air, still ? 0 : air, 1.6, dt);
-    const out = !falling && !!made[after(stuff.worn)] && poured(after(stuff.worn)) && (still || stuff.since > 0.9) ? (stuff.near ? 1.14 : 1) : 0;
+    // on a short screen a film needs the corner
+    const room = opened < 0 || (asp > 0.8 && canvas.clientHeight > 760);
+    const out = room && !falling && !!made[after(stuff.worn)] && poured(after(stuff.worn)) && (still || stuff.since > 0.9) ? (stuff.near ? 1.14 : 1) : 0;
     if (still) stuff.drop = out;
     else { stuff.v += ((out - stuff.drop) * 170 - stuff.v * 13) * dt; stuff.drop = Math.max(0, stuff.drop + stuff.v * dt); }
   };
