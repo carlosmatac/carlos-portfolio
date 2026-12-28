@@ -525,7 +525,7 @@ export function mount(canvas, options) {
         const { x, y } = box.k > 0.3 ? shelf(stuff.asked) : knob();
         Object.assign(stuff, { was: stuff.worn, worn: stuff.asked, asked: -1, gone: still ? 1 : 0, from: { x, y } });
       }
-    } else if (box.open && stuff.gone === 1) {
+    } else if (box.open && box.balls[0].s > 0.97 && stuff.gone === 1) { // once the box has finished opening
       const missing = i => i >= 0 && !lost.has(i) && !made[i]?.tried, i = missing(box.hover) ? box.hover : MATTERS.findIndex((_, i) => missing(i));
       if (i >= 0) { pour(i); frames = -60; }
     }
