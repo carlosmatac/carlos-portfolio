@@ -75,16 +75,37 @@ html[data-fell] .site-header { animation: jr-late .7s .25s both; }
 /* What follows the figures: his question, the way to write to him and the day of whoever is under the pointer */
 .jr-ask, .jr-write, .jr-tip { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .jr-ask { z-index: 3; padding: 0; border: 0; background: none; overflow: visible; cursor: pointer; }
-.jr-ask .hand {
-  position: absolute; left: 0; bottom: 0; transform: translateX(-50%); width: calc(var(--w) * var(--u, 1) * clamp(.44px, .036vw, .62px)); max-width: none;
+.jr-ask > .hand {
+  --at: translateX(-50%);
+  position: absolute; left: 0; bottom: 0; transform: var(--at); width: calc(var(--w) * var(--u, 1) * clamp(.44px, .036vw, .62px)); max-width: none;
   transition: transform .25s cubic-bezier(.3, 1.6, .5, 1);
 }
-.jr-ask.on .hand { pointer-events: auto; }
-.jr-ask.on:hover .hand { transform: translateX(-50%) rotate(-2deg) scale(1.06); }
-.jr-ask.side .hand { bottom: auto; top: 0; transform: translateY(-54%); }
-.jr-ask.side.on:hover .hand { transform: translateY(-54%) rotate(-2deg) scale(1.05); }
+.jr-ask.on > * { pointer-events: auto; }
+.jr-ask.on:hover > .hand { transform: var(--at) rotate(-2deg) scale(1.06); }
+.jr-ask.side { display: flex; align-items: center; }
+.jr-ask.side > .hand { --at: translateY(-4%); position: static; flex: none; }
+/* How to go on. It comes once the question has been read. */
+.jr-hint {
+  --size: .2px; --arrow: 1.5;
+  position: absolute; left: calc(var(--feet, 0px) * .24 + 10px); top: calc(var(--feet, 0px) * .55); transform: translateY(-50%); display: flex; align-items: center; gap: 6px;
+  opacity: 0; transition: opacity .12s;
+}
+.jr .jr-hint .hand { flex: none; width: calc(var(--w) * var(--size)); stroke: var(--ink); stroke-width: 13; }
+.jr .jr-hint .hand:last-child { width: calc(var(--w) * var(--size) * var(--arrow)); stroke: var(--marker); }
+.jr .jr-hint .edge { stroke-width: 56; }
+.jr-ask.side .jr-hint { --size: clamp(.2px, .0165vw, .29px); position: static; flex: none; transform: none; margin-left: clamp(18px, 1.8vw, 34px); gap: .7em; }
+/* The first time it is said in full, and bigger. */
+.jr-ask.first .jr-hint { --size: .225px; --arrow: 1; left: 0; top: calc(var(--feet, 0px) + 4px); transform: translateX(-50%); }
+.jr-ask.side.first .jr-hint { --size: clamp(.24px, .0205vw, .36px); --arrow: 1.5; transform: none; margin-left: clamp(22px, 2.4vw, 44px); }
+.jr-ask.on .jr-hint { opacity: 1; transition: opacity .5s 1.1s; }
+@media (prefers-reduced-motion: no-preference) {
+  .jr-ask.first.on:not(:hover) > .hand { animation: jr-ask-me 4.4s 2.6s infinite; }
+  .jr-hint .hand:last-child { animation: jr-down 1.5s cubic-bezier(.5, 0, .4, 1) infinite; }
+}
+@keyframes jr-ask-me { 0%, 24%, 100% { transform: var(--at); } 6%, 18% { transform: var(--at) rotate(-3deg) scale(1.07); } 12% { transform: var(--at) rotate(2deg) scale(1.07); } }
+@keyframes jr-down { 0%, 100% { transform: translateY(-9%); } 50% { transform: translateY(11%); } }
 .jr-ask:focus-visible { outline: 0; }
-.jr-ask.on:focus-visible .hand { outline: 2px solid #fff; outline-offset: 6px; border-radius: 6px; }
+.jr-ask.on:focus-visible > :first-child { outline: 2px solid #fff; outline-offset: 6px; border-radius: 6px; }
 .jr-write { z-index: 4; opacity: 0; transition: opacity .3s; }
 .jr-write.on { opacity: 1; pointer-events: auto; }
 .jr-write span {
