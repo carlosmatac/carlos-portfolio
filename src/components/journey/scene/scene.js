@@ -96,11 +96,12 @@ const CAMERAS = [
  * Puts the show on the page and returns what is needed to move it and to take it away.
  * `ui`: the elements of the words. `start`: the step to begin with, or null to follow the scroll.
  * `onStep` is told every new step, and `onReshape` that the screen went from tall to wide or the other way round.
+ * `asleep`: it only draws when it is asked to, without its words. That is how the home page shows it before it is entered.
  * Null when the browser cannot draw it.
  * @param {Record<"root" | "track" | "visible" | "top" | "ask" | "not" | "count" | "write" | "tip", HTMLElement>} ui
- * @param {{ start?: number | null, onStep: (step: number) => void, onReshape: (step: number) => void }} options
+ * @param {{ start?: number | null, asleep?: boolean, onStep: (step: number) => void, onReshape: (step: number) => void }} options
  */
-export function mount(ui, { start = null, onStep, onReshape }) {
+export function mount(ui, { start = null, asleep = false, onStep, onReshape }) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches,
     gone = new AbortController(),
     timers = new Set();
@@ -706,7 +707,8 @@ export function mount(ui, { start = null, onStep, onReshape }) {
       c.al[GHOSTI] = 0;
     }
     hide(GHOSTI);
-    if (first) c.jump(KIDI, phone ? 0.3 : 1.3, 0, KZ + 0.1);
+    // he walks in, unless he has just fallen here from the home page
+    if (first) c.jump(KIDI, asleep ? kid.x : phone ? 0.3 : 1.3, 0, asleep ? kid.z : KZ + 0.1);
     c.send(KIDI, kid.x, 0, kid.z, 0.1, first ? 0.4 : 0.15, first ? 1.8 : 1.5);
     c.look[KIDI] = HIM(BAG);
     c.tal[KIDI] = 1;
@@ -1031,6 +1033,7 @@ export function mount(ui, { start = null, onStep, onReshape }) {
       mouse,
       c,
     );
+    if (asleep) return;
     say(s);
     count.textContent = `Day ${num(Math.round(shown))}`;
     const S = STEPS[s],
@@ -1142,6 +1145,13 @@ export function mount(ui, { start = null, onStep, onReshape }) {
       size();
     }
   };
+  let built = 1;
+  const next = () => {
+    if (built < THINGS.length) {
+      stage.build(built++);
+      later(next, 120);
+    }
+  };
   const loop = now => {
     frame = requestAnimationFrame(loop);
     settle(now);
@@ -1156,18 +1166,37 @@ export function mount(ui, { start = null, onStep, onReshape }) {
     at(p, dt, t);
     watch(now);
   };
-  frame = requestAnimationFrame(loop);
-  // the rest of the things are built while the first one is being looked at
-  let built = 1;
-  const next = () => {
-    if (built < THINGS.length) {
-      stage.build(built++);
-      later(next, 120);
-    }
+  const wake = () => {
+    asleep = false;
+    delete ui.root.dataset.asleep;
+    last = rest = performance.now();
+    seen = scrollY;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(loop);
+    // the rest of the things are built while the first one is being looked at
+    later(next, 900);
   };
-  later(next, 900);
+  const sleep = () => {
+    asleep = true;
+    ui.root.dataset.asleep = "";
+    cancelAnimationFrame(frame);
+    words = -1;
+    for (const el of [top, ask, not, write, tip]) el.classList.remove("on");
+  };
+  if (asleep) sleep();
+  else wake();
 
   return {
+    wake,
+    sleep,
+    /** While it is asleep: draws the next picture and tells where he stands in it and how tall he is, in pixels of the page. */
+    paint(dt) {
+      t += dt;
+      at((p = 0), dt, t);
+      const [x, y, unit] = stage.screen(c.x[KIDI], c.y[KIDI], c.z[KIDI]),
+        { width, height } = whole();
+      return { canvas, width, height, x, y, tall: H * BIG * unit };
+    },
     /** Straight to a step, in the dark: the things in between are not shown. */
     jump(i) {
       ui.root.dataset.cut = "";

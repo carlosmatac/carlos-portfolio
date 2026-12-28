@@ -4,9 +4,9 @@ const mix = (a, b, k) => a + (b - a) * k;
 /**
  * Where every joint is, one of height 1 standing on 0,0.
  * yaw: where he looks (0 at you, + to the right). walk: how much he is walking, phase: which step.
- * push, sit, air: how much of each pose. Joints: hip, knee, foot and toe twice; shoulder, elbow and hand twice; neck and head.
+ * push, sit, air, wave: how much of each pose. Joints: hip, knee, foot and toe twice; shoulder, elbow and hand twice; neck and head.
  */
-export function joints({ yaw, look = yaw, phase, walk, push, sit, air, time, nod = 0 }) {
+export function joints({ yaw, look = yaw, phase, walk, push, sit, air, time, nod = 0, wave = 0 }) {
   const J = new Float32Array(48), c = Math.cos(yaw), s = Math.sin(yaw);
   const stand = Math.max(0, 1 - sit - air), lean = push * 0.13 + walk * 0.02 - air * 0.03, breath = Math.sin(time * 1.9) * 0.004;
   const bob = -walk * 0.012 * Math.cos(2 * phase) - sit * 0.215 + breath;
@@ -37,9 +37,11 @@ export function joints({ yaw, look = yaw, phase, walk, push, sit, air, time, nod
       free * (el[0] - 0.1 * Math.cos(a + 0.35)) + push * (sh[0] - 0.02) + sit * (sh[0] - 0.185) + air * (sh[0] + 0.145),
       free * (sh[1] + 0.108 * Math.sin(a) + 0.1 * Math.sin(a + 0.35)) + push * (sh[1] + 0.215) + sit * (sh[1] + 0.045) + air * (sh[1] + 0.02),
     ];
+    // one hand says hello
+    const w = i ? 0 : wave, swing_ = Math.sin(time * 9.5);
     put(8 + i * 3, g * 0.104, sh[0], sh[1]);
-    put(9 + i * 3, g * (0.104 + 0.03 + sit * 0.02 + air * 0.05), el[0], el[1]);
-    put(10 + i * 3, g * (0.104 + 0.035 * (1 - push) - push * 0.02 + air * 0.09), ha[0], ha[1]);
+    put(9 + i * 3, g * mix(0.104 + 0.03 + sit * 0.02 + air * 0.05, 0.222, w), mix(el[0], sh[0] + 0.012, w), mix(el[1], sh[1] + 0.03, w));
+    put(10 + i * 3, g * mix(0.104 + 0.035 * (1 - push) - push * 0.02 + air * 0.09, 0.256 + 0.042 * swing_, w), mix(ha[0], sh[0] + 0.128 - 0.012 * swing_ * swing_, w), mix(ha[1], sh[1] + 0.055, w));
   }
   put(14, 0, 0.6 + bob, lean);
   put(15, 0, 0.752 + bob, lean + 0.012 + push * 0.02);
