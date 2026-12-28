@@ -38,6 +38,12 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 .mt-label[data-on="yes"] { animation: mt-label .5s .08s both cubic-bezier(.2, .8, .2, 1); }
 @keyframes mt-label { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
 
+/* The drop in the corner, made of the next material. The canvas draws it, in the same place (knob, in stage.js). */
+.mt .mt-matter { position: absolute; z-index: 3; right: 22px; bottom: 22px; display: flex; align-items: center; min-width: 72px; height: 72px; padding-right: 74px; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; opacity: var(--ready); transition: opacity .4s; }
+.mt-matter span { animation: mt-ask .5s .7s both cubic-bezier(.2, .8, .2, 1); }
+@keyframes mt-ask { from { opacity: 0; transform: translateX(10px); } }
+.mt[data-falling="yes"] .mt-matter { opacity: 0; pointer-events: none; }
+
 .mt-about { position: absolute; z-index: 2; left: 50%; top: 47.5cqh; width: calc(var(--ring) * 1.36); transform: translate(-50%, -50%) scale(calc(.94 + .06 * var(--about))); text-align: center; opacity: calc(var(--about) * (1 - var(--dark))); visibility: hidden; }
 .mt[data-place="6"] .mt-about { visibility: visible; }
 .mt-about h2 { margin: 0 auto .5em; max-width: 13em; font-size: clamp(22px, 4cqh, 44px); line-height: 1.06; font-weight: 600; letter-spacing: -.045em; text-wrap: balance; }
@@ -68,6 +74,9 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 @media (max-aspect-ratio: 4/5) {
   .mt-hello { bottom: max(7cqh, env(safe-area-inset-bottom) + 20px); column-gap: 14px; grid-template-columns: auto 1fr; }
   .mt-face { width: 60px; height: 60px; }
+  .mt .mt-matter { right: 12px; bottom: 16px; min-width: 60px; height: 60px; padding-right: 0; }
+  .mt-matter span { position: absolute; right: 4px; bottom: 100%; font-size: 12px; color: var(--quiet); }
+  .mt[data-open="yes"] .mt-matter { display: none; }
   .mt-label { top: calc(46cqh + min(22cqh, 30cqw) + 26px); }
   .mt-about { top: 47cqh; }
   .mt-about h2 { font-size: clamp(20px, 5.9cqw, 34px); }

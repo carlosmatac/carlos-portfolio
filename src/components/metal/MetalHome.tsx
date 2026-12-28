@@ -16,6 +16,8 @@ type Stage = {
   open: (app: number | null) => void;
   fall: () => void;
   listen: () => void;
+  turn: (matter?: string) => void;
+  tempt: (near: boolean) => void;
   step: (seconds: number, fps?: number) => void;
   dispose: () => void;
 };
@@ -24,6 +26,7 @@ type Film = "silent" | "playing" | "paused" | "failed";
 
 const ABOUT = 6;
 const SEEN = "metal-seen";
+const MATTER = "metal-made-of";
 const SOCIAL = [
   { href: site.links.github, label: "GitHub", Icon: GitHubIcon },
   { href: site.links.linkedin, label: "LinkedIn", Icon: LinkedInIcon },
@@ -51,6 +54,8 @@ export default function MetalHome() {
   const [place, setPlace] = useState(0);
   const [opened, setOpened] = useState<number | null>(null);
   const [film, setFilm] = useState<Film>("silent");
+  /** What the button in the corner offers to turn everything into. */
+  const [ask, setAsk] = useState("");
   // Coming back up from the Journey, that is what is seen until the metal is ready.
   const [climbing] = useState(isClimbing);
 
@@ -67,6 +72,7 @@ export default function MetalHome() {
         apps: apps.map(({ id, word, loop, film }) => ({ id, word, loop, film: film && hosted(film) })),
         family: getComputedStyle(host).fontFamily,
         intro, still, start, climb, story: borrowed,
+        matter: new URLSearchParams(window.location.search).get("made-of") ?? sessionStorage.getItem(MATTER),
         onPlace: (now: number) => {
           setPlace(now);
           window.history.replaceState(window.history.state, "", now === ABOUT ? "#about" : now ? `#${apps[now - 1].id}` : window.location.pathname + window.location.search);
@@ -76,6 +82,7 @@ export default function MetalHome() {
         onTouch: () => stage.current?.listen(),
         onReady: () => sessionStorage.setItem(SEEN, "1"),
         onFall: () => router.push("/journey"),
+        onMatter: (now: { id: string }, next: { ask: string }) => { sessionStorage.setItem(MATTER, now.id); setAsk(next.ask); },
         onFrame: (f: Frame) => {
           const style = host.style;
           style.setProperty("--about", f.about.toFixed(3));
@@ -177,6 +184,12 @@ export default function MetalHome() {
           <Link className="mt-fall" href="/journey" onClick={event => { if (!live || event.metaKey || event.ctrlKey) return; event.preventDefault(); stage.current?.fall(); }}>How I got here</Link>
         </section>
       </main>
+
+      {live && (
+        <button className="mt-matter" type="button" onClick={() => stage.current?.turn()} onPointerEnter={() => stage.current?.tempt(true)} onPointerLeave={() => stage.current?.tempt(false)}>
+          <span key={ask}>{ask}</span>
+        </button>
+      )}
 
       {shown && (
         <section className="mt-project" role="dialog" aria-label={shown.name}>

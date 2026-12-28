@@ -6,10 +6,13 @@
  *
  * Space: the screen is 2 units high, 0,0 in the middle. The row has six places: 0 is the hello, 1 to 5 the apps, and 6 is place 0
  * again, now with the ring. `pos` is the place in the middle of the screen.
+ *
+ * What it is made of can change (matter.js): `worn` is the material of now and `was` the one it is taking over, while the wave goes by.
  */
-import { APP, APP_VERT, BOY, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
+import { APP, APP_VERT, BOY, GRAIN, HEAT, LIGHT, METAL, PAGE, SHADE, WINDOW, WORD, WORD_VERT } from "./shaders";
 import { joints } from "./figure";
 import { toolbox } from "./gl";
+import { MATTERS, matterOf } from "./matter";
 import { outline } from "./outline";
 import { inflate } from "./word";
 
@@ -28,10 +31,10 @@ const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, climb: boolean,
+ * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, climb: boolean, matter: string | null,
  *   story: () => { paint: (seconds: number) => { canvas: HTMLCanvasElement, width: number, height: number, x: number, y: number, tall: number } } | null,
  *   onPlace: (place: number) => void, onOpen: (app: number | null) => void,
- *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void,
+ *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void, onMatter: (matter: { id: string }, next: { ask: string }) => void,
  *   onFrame: (frame: { place: number, pos: number, open: number, falling: number, about: number, dark: number, hello: number, ready: number, words: number, ring: number }) => void }} options
  */
 export function mount(canvas, options) {
@@ -40,11 +43,9 @@ export function mount(canvas, options) {
   const { apps, still } = options, kit = toolbox(gl), { bind } = kit;
   const float = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   const P = {
-    heat: kit.program(HEAT), app: kit.program(APP, APP_VERT), shade: kit.program(SHADE), page: kit.program(PAGE),
-    metal: kit.program(METAL), word: kit.program(WORD, WORD_VERT), boy: kit.program(BOY),
-    light: kit.program(LIGHT), window: kit.program(WINDOW),
+    heat: kit.program(HEAT), shade: kit.program(SHADE), page: kit.program(PAGE), light: kit.program(LIGHT), grain: kit.program(GRAIN),
   };
-  const heatOf = () => (float ? kit.surface(gl.R16F, gl.RED, gl.HALF_FLOAT) : kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE));
+  const heatOf = () => (float ? kit.surface(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT) : kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE));
   let heat = heatOf(), heatNext = heatOf();
   const row = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE), light = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
   light.fit(32, 18);
@@ -52,8 +53,34 @@ export function mount(canvas, options) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+  // ---- what everything is made of
+  const made = MATTERS.map(() => null), grain = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+  /** The pieces in one material. The computer takes a moment to get them ready, so they are asked for before they are needed. */
+  const pour = i => (made[i] ||= (() => {
+    const it = MATTERS[i].glsl ? MATTERS[i] : null, { later } = kit;
+    return { app: later(APP(it), APP_VERT), metal: later(METAL(it)), word: later(WORD(it), WORD_VERT), boy: later(BOY(it)), window: later(WINDOW(it)) };
+  })());
+  const lost = new Set(), after = i => { do i = (i + 1) % MATTERS.length; while (lost.has(i)); return i; };
+  const poured = i => {
+    const all = Object.values(pour(i));
+    if (lost.has(i) || !all.every(it => it.ready())) return false;
+    try { all.forEach(it => it.finish()); } catch (error) { console.warn(MATTERS[i].id, error); lost.add(i); }
+    return !lost.has(i);
+  };
+  const first = matterOf(options.matter);
+  /** It is changing while `gone` goes from 0 to 1. drop: the one in the corner, on its spring. */
+  const stuff = { worn: first, was: first, gone: 1, wave: 0, asked: -1, drop: 0, v: 0, since: 0, near: false, floor: [...MATTERS[first].floor], air: 0 };
+  /** What has to be drawn: everything once or, while it changes, what leaves on one side of the wave and what comes in on the other. */
+  const layers = () => (stuff.gone < 1 ? [[stuff.was, -1], [stuff.worn, 1]] : [[stuff.worn, 0]]);
+  let side = 0;
+  Object.values(pour(stuff.worn)).forEach(it => it.finish());
+
   // The words lie on top of the canvas, so the page itself is what listens: the wheel and the finger work over them too.
   const page = canvas.parentElement;
+  gl.bindTexture(gl.TEXTURE_2D, grain.map);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   let over = false, raf = 0, W = 0, H = 0, U = 1, asp = 1, scale = 1, S = 0.46, D = 1.12, middle = 0.05;
   let time = 0, last = 0, pos = options.start, aim = options.start, vel = 0, drift = 0, rest = 0, age = options.intro ? 0 : 99;
   let open = 0, opened = -1, showing = -1, play = 0, pull = 0, place = -1;
@@ -70,6 +97,25 @@ export function mount(canvas, options) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, profile.n, profile.n, 0, gl.RED, gl.FLOAT, profile.data);
   /** Where the figure sits on it, from its middle and in its own size: the forehead. */
   const SEAT = { x: 0.80, y: 0.58 };
+
+  // ---- how a piece shakes, if what it is made of is not hard: to the side (x) and up (y), with their speeds
+  const loose = () => ({ x: 0, y: 0, vx: 0, vy: 0, met: false });
+  /** shove: how much its place has just changed of speed; the hand also moves it, and so does the wave that turns it into something else. */
+  const shake = (it, x, y, r, shove, dt) => {
+    const { loose: k } = MATTERS[stuff.worn], hand = pointer.fresh && Math.hypot(pointer.x - x, pointer.y - y) < r;
+    if (k && !still) {
+      it.vx -= shove * 1.5 * k;
+      if (hand) { it.vx += (pointer.x - pointer.px) * 7 * k; it.vy += (pointer.y - pointer.py) * 5 * k; }
+      const met = stuff.gone < 1 && stuff.wave > Math.hypot(x - knob().x, y - knob().y);
+      if (met && !it.met) { it.vy -= 2.2 * k; it.vx -= 1.2 * k; }
+      it.met = met;
+    }
+    it.vx += (-it.x * 210 - it.vx * 6.5) * dt; it.vy += (-it.y * 260 - it.vy * 7.5) * dt;
+    it.x = clamp(it.x + it.vx * dt, -0.3, 0.3); it.y = clamp(it.y + it.vy * dt, -0.25, 0.25);
+    if (Math.abs(it.x) + Math.abs(it.y) + Math.abs(it.vx) + Math.abs(it.vy) < 1e-4) it.x = it.y = it.vx = it.vy = 0;
+  };
+  /** Where the drop with the next material hangs. metal.css has its button in the same place. */
+  const knob = () => { const u = 2 / canvas.clientHeight, small = asp < 0.8; return { x: asp - (small ? 42 : 58) * u, y: -1 + (small ? 46 : 58) * u, r: (small ? 19 : 24) * u }; };
 
   // ---- the apps
   /** Handing over a picture takes its time: one in each frame, so that nothing on the way stops. */
@@ -90,7 +136,7 @@ export function mount(canvas, options) {
       return map;
     });
   };
-  const icons = apps.map(() => ({ maps: null, show: 0, warm: 0, tilt: [0, 0] }));
+  const icons = apps.map(() => ({ maps: null, show: 0, warm: 0, tilt: [0, 0], sway: loose() }));
   Promise.all(apps.map((app, i) => Promise.all(["color", "silver", "normal"].map(part => picture(`/images/apps/${app.id}-${part}.${part === "normal" ? "jpg" : "webp"}`, part !== "normal")))
     .then(maps => { icons[i].maps = maps; }).catch(() => {})));
 
@@ -113,7 +159,7 @@ export function mount(canvas, options) {
   const win = { s: 0, v: 0, hole: 0, cover: 0, x: 0, y: 0 };
 
   // ---- its name, blown up
-  const wordMap = kit.texture(), word = { w: 1, h: 1, pad: 0, size: 1, air: 0, age: 0, ready: false };
+  const wordMap = kit.texture(float ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR), word = { w: 1, h: 1, pad: 0, size: 1, air: 0, age: 0, ready: false };
   /** Slow enough to be noticed (some 50 ms), so it is done while nothing moves, before anyone opens the app. */
   const letters = i => {
     const lines = asp < 0.8 ? apps[i].word : [apps[i].word.join(" ")], many = lines.join(" ").length > 12 && asp >= 0.8 ? apps[i].word : lines;
@@ -125,12 +171,13 @@ export function mount(canvas, options) {
     gl.bindTexture(gl.TEXTURE_2D, wordMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, it.w, it.h, 0, gl.RGBA, gl.FLOAT, it.data);
+    if (float) gl.generateMipmap(gl.TEXTURE_2D);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     Object.assign(word, it, { air: 0, age: 0, ready: true });
   };
 
   // ---- what says hello at the first place: the word, blown up, with the figure as the dot of its i
-  const hiMap = kit.texture(), hi = { air: options.intro ? 0 : 1, v: 0, w: 1, h: 1, pad: 0, size: 1, stem: 0, top: 0 };
+  const hiMap = kit.texture(float ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR), hi = { air: options.intro ? 0 : 1, v: 0, w: 1, h: 1, pad: 0, size: 1, stem: 0, top: 0, sway: loose() };
   {
     const it = inflate(["h\u0131"], options.family, 900, 420, 0.035), ink = (x, y) => it.data[(y * it.w + x) * 4 + 3] > 0.5;
     const column = x => { for (let y = 0; y < it.h; y++) if (ink(x, y)) return y; return -1; };
@@ -142,6 +189,7 @@ export function mount(canvas, options) {
     gl.bindTexture(gl.TEXTURE_2D, hiMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, it.w, it.h, 0, gl.RGBA, gl.FLOAT, it.data);
+    if (float) gl.generateMipmap(gl.TEXTURE_2D);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   }
   /** Where the word is, how big a dot of its picture is and where the stem of the i ends. */
@@ -154,7 +202,7 @@ export function mount(canvas, options) {
   const HOME = { kind: "hi", k: 0, dir: 1 };
 
   // ---- the little figure
-  const boy = { spot: options.start ? { kind: "ground", k: 0, dir: 1 } : HOME, from: null, hop: 1, high: 0.3, x: 0, y: 0, yaw: 0, look: 0, phase: 0, walk: 0, push: 0, sit: 0, air: 0, size: 0, melt: 1, blink: 1, gone: 0, wave: 0, home: 0 };
+  const boy = { spot: options.start ? { kind: "ground", k: 0, dir: 1 } : HOME, from: null, hop: 1, high: 0.3, x: 0, y: 0, yaw: 0, look: 0, phase: 0, walk: 0, push: 0, sit: 0, air: 0, size: 0, melt: 1, blink: 1, gone: 0, wave: 0, home: 0, sway: loose() };
   const slotX = k => {
     // The nearest of the endless copies of a place. Place 0 only takes room while the hello or the ring are in it.
     const round = SLOTS - ease(0.15, 1, pos) * (1 - ease(5, 5.85, pos));
@@ -373,13 +421,57 @@ export function mount(canvas, options) {
     const hh = 150, hw = Math.max(40, Math.round(hh * asp));
     heat.fit(hw, hh); heatNext.fit(hw, hh);
   };
-  const base = at => { gl.uniform2f(at.res, W, H); gl.uniform1f(at.U, U); if (at.t) gl.uniform1f(at.t, time); if (at.heat) bind(7, heat.map, at.heat); };
+  const base = at => {
+    gl.uniform2f(at.res, W, H); gl.uniform1f(at.U, U);
+    if (at.t) gl.uniform1f(at.t, time);
+    if (at.heat) bind(7, heat.map, at.heat);
+    if (at.grain) bind(8, grain.map, at.grain);
+    if (at.floor_) gl.uniform4fv(at.floor_, stuff.floor);
+    if (at.swap) { const from = knob(); gl.uniform4f(at.swap, from.x, from.y, stuff.wave, side); }
+  };
+  /** The grain is painted the first time that something needs it. */
+  const paintGrain = () => {
+    if (grain.w) return;
+    grain.fit(512, 512);
+    const at = P.grain.use();
+    gl.disable(gl.BLEND);
+    gl.viewport(0, 0, 512, 512);
+    gl.uniform1f(at.side, 512);
+    screenful();
+    gl.enable(gl.BLEND);
+    gl.bindTexture(gl.TEXTURE_2D, grain.map);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  };
   const screenful = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
   const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   const poolUnder = (at, x, y, w, h, dark) => { gl.uniform4f(at.pool, x, y, w, h); gl.uniform1f(at.dark, dark); screenful(); };
 
+  /** From one material to another. The next one is made ready beforehand, while nobody is doing anything. */
+  const turnInto = dt => {
+    const idle = !falling && opened < 0 && age > 3.6 && rest > 0.5;
+    stuff.since += dt;
+    if (idle && stuff.gone === 1) { paintGrain(); pour(after(stuff.worn)); }
+    if (lost.has(stuff.asked)) stuff.asked = -1;
+    if (stuff.asked >= 0 && stuff.gone === 1) {
+      paintGrain();
+      if (poured(stuff.asked)) {
+        Object.assign(stuff, { was: stuff.worn, worn: stuff.asked, asked: -1, gone: still ? 1 : 0, drop: 0, v: 0, since: 0 });
+      }
+    }
+    if (stuff.gone < 1) { stuff.gone = Math.min(1, stuff.gone + dt / (stuff.asked < 0 ? 1.25 : 0.5)); frames = Math.min(frames, 0); }
+    const at = knob(), k = stuff.gone;
+    stuff.wave = (Math.hypot(at.x + asp, at.y - 1) + 0.25) * k * (0.30 + 0.70 * k);
+    const { floor, air } = MATTERS[stuff.worn];
+    stuff.floor = stuff.floor.map((v, i) => near(v, floor[i], 3.5, dt));
+    stuff.air = near(stuff.air, still ? 0 : air, 1.6, dt);
+    const out = !falling && !!made[after(stuff.worn)] && poured(after(stuff.worn)) && (still || stuff.since > 0.9) ? (stuff.near ? 1.14 : 1) : 0;
+    if (still) stuff.drop = out;
+    else { stuff.v += ((out - stuff.drop) * 170 - stuff.v * 13) * dt; stuff.drop = Math.max(0, stuff.drop + stuff.v * dt); }
+  };
+
   const think = dt => {
-    const before = pos;
+    turnInto(dt);
+    const before = pos, speed = vel;
     time += dt; age += dt;
     // the row follows with a spring, never past the end
     const w = still ? 40 : pointer.down?.axis ? 16 : 6.6;
@@ -436,6 +528,11 @@ export function mount(canvas, options) {
       else if (place > 0 && rest > 0.55) send({ kind: "app", k: place, dir: 1 }, 0.26);
       else if (place === 0) send(HOME, 0.4);
     }
+    // what is soft lags behind
+    const shove = (vel - speed) * D;
+    icons.forEach((icon, i) => shake(icon.sway, slotX(i + 1), middle, S, shove, dt));
+    shake(hi.sway, slotX(0), middle, S, shove, dt);
+    shake(boy.sway, boy.x, boy.y + boy.size * 0.5, boy.size * 0.4, shove, dt);
     const to = where(boy.spot), was = { x: boy.x, y: boy.y };
     if (boy.hop < 1) {
       boy.hop = Math.min(1, boy.hop + dt / 0.46);
@@ -499,6 +596,7 @@ export function mount(canvas, options) {
     gl.uniform4fv(at.stroke, strokes);
     gl.uniform2fv(at.brush, brushes);
     gl.uniform1f(at.shift, warmUp.moved);
+    gl.uniform4fv(at.wet, float ? MATTERS[stuff.worn].wet : [0, 0, 0, 0]);
     bind(0, heat.map, at.old);
     gl.bindFramebuffer(gl.FRAMEBUFFER, heatNext.frame);
     screenful();
@@ -526,22 +624,29 @@ export function mount(canvas, options) {
     for (const it of near_) poolUnder(at, it.x, it.y - it.size * 1.05, it.size * 1.15, it.size * 0.16, 0.30 * it.icon.show * (1 - it.mine));
     if (boy.size > 0.1 && boy.spot.kind === "ground") poolUnder(at, boy.x, middle - S - 0.005, boy.size * 0.26, boy.size * 0.05, 0.38 * (1 - boy.air) * (1 - boy.melt));
     if (hi.air > 0.02) { const b = hiBox(); poolUnder(at, b.x, b.foot - 0.05, b.w * 0.5, 0.075, 0.26 * Math.min(1, hi.air)); }
-    at = P.app.use();
-    base(at);
     for (const it of near_) {
       const { icon } = it, over_ = pointer.on && Math.abs(pointer.x - it.x) < S * 1.2 && Math.abs(pointer.y - middle) < S * 1.2;
       const tx = clamp(over_ ? (pointer.x - it.x) * 0.55 : 0, -0.3, 0.3) - clamp(vel * 0.16, -0.42, 0.42) + 0.05 * Math.sin(time * 0.6 + it.i * 2), ty = over_ ? clamp((pointer.y - middle) * 0.5, -0.28, 0.28) : 0.035 * Math.cos(time * 0.5 + it.i);
       icon.tilt[0] = near(icon.tilt[0], tx * (1 - it.mine), 9, dt);
       icon.tilt[1] = near(icon.tilt[1], ty * (1 - it.mine), 9, dt);
       icon.warm = near(icon.warm, opened === it.i ? 1 : 0, opened === it.i ? 6 : 1.6, dt);
-      bind(0, icon.maps[0], at.color); bind(1, icon.maps[1], at.silver); bind(2, icon.maps[2], at.normals);
-      gl.uniform2f(at.at, it.x, it.y);
-      gl.uniform2f(at.tilt, icon.tilt[0], icon.tilt[1]);
-      gl.uniform1f(at.size, it.size);
-      gl.uniform1f(at.warm, Math.max(icon.warm, colour ? ease(0, 0.3, colour.wave - Math.hypot(it.x - colour.land.x, it.y - colour.land.y)) : 0));
-      gl.uniform1f(at.show, icon.show);
-      gl.uniform1f(at.seed, it.i * 1.7);
-      quad();
+    }
+    for (const [matter, on] of layers()) {
+      side = on;
+      at = pour(matter).app.use();
+      base(at);
+      for (const it of near_) {
+        const { icon } = it;
+        bind(0, icon.maps[0], at.color); bind(1, icon.maps[1], at.silver); bind(2, icon.maps[2], at.normals);
+        gl.uniform2f(at.at, it.x, it.y);
+        gl.uniform2f(at.tilt, icon.tilt[0], icon.tilt[1]);
+        gl.uniform2f(at.sway, icon.sway.x, icon.sway.y);
+        gl.uniform1f(at.size, it.size);
+        gl.uniform1f(at.warm, Math.max(icon.warm, colour ? ease(0, 0.3, colour.wave - Math.hypot(it.x - colour.land.x, it.y - colour.land.y)) : 0));
+        gl.uniform1f(at.show, icon.show);
+        gl.uniform1f(at.seed, it.i * 1.7);
+        quad();
+      }
     }
   };
 
@@ -576,6 +681,7 @@ export function mount(canvas, options) {
     gl.uniform1f(at.asp, asp);
     gl.uniform1f(at.glass, 1 - ease(0, 0.6, open));
     gl.uniform1f(at.bend, about * (1 - open));
+    gl.uniform1f(at.air, stuff.air);
     bind(6, storyMap, at.story);
     if (deep) { gl.uniform4f(at.lens, deep.lens.x, deep.lens.y, deep.lens.size, deep.seen); gl.uniform2f(at.edge, 0.95 - 0.10 * ease(0, 0.3, deep.k), 1 - ease(0.8, 1, deep.k)); }
     waved(at);
@@ -585,10 +691,29 @@ export function mount(canvas, options) {
     screenful();
     gl.enable(gl.BLEND);
 
+    // each piece is drawn once; while the material changes, once on each side of the wave
+    for (const [matter, on] of layers()) { side = on; drawPieces(pour(matter), { about, hole, deep, turn, waved }); }
+    side = 0;
+    const next = after(stuff.worn);
+    if (stuff.drop > 0.02 && made[next]) {
+      const { x, y, r } = knob();
+      at = made[next].metal.use();
+      base(at);
+      bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
+      gl.uniform1i(at.his, 0); gl.uniform3f(at.wave, 0, 0, 0); gl.uniform4fv(at.floor_, MATTERS[next].floor);
+      gl.uniform2f(at.at, x, y); gl.uniform1f(at.R, r * stuff.drop); gl.uniform1f(at.wob, still ? 0 : 0.045 + clamp(Math.abs(stuff.v) * 0.03, 0, 0.12));
+      gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
+      gl.uniform1f(at.mirror, 0.2); gl.uniform1f(at.shade, 1.3); gl.uniform1f(at.grainy, 2.4);
+      screenful();
+    }
+  };
+
+  /** What stands on the page, in one material. */
+  const drawPieces = (P, { about, hole, deep, turn, waved }) => {
     // the drop: how the word begins
     const intro = options.intro ? clamp(age / 1.05) : 1, born = still ? 1 : spring(intro);
     const c = options.intro ? ease(1.05, 1.75, age) : 1, melt = ease(0.95, 1.3, age);
-    at = P.metal.use();
+    let at = P.metal.use();
     base(at);
     bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
     gl.uniform1i(at.his, 0); waved(at);
@@ -597,7 +722,7 @@ export function mount(canvas, options) {
       gl.uniform1f(at.R, 0.2 * born * (1 - ease(0.75, 1, melt) * 0.75) * (1 - melt));
       gl.uniform1f(at.wob, still ? 0 : (0.05 + 0.10 * (1 - intro)) * (1 - c) + 0.05 * Math.sin(Math.PI * melt));
       gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
-      gl.uniform1f(at.mirror, 0.25 * c); gl.uniform1f(at.shade, 1);
+      gl.uniform1f(at.mirror, 0.25 * c); gl.uniform1f(at.shade, 1); gl.uniform1f(at.grainy, 1.4);
       screenful();
     }
     if (about > 0.01 && !(deep?.k > 0.95)) {
@@ -605,7 +730,7 @@ export function mount(canvas, options) {
       gl.uniform1f(at.R, 0.1); gl.uniform1f(at.ra, hole.r); gl.uniform1f(at.rb, mix(0.07, lineOf(), about) * hole.g ** 0.8 * (1 + 0.5 * pull));
       gl.uniform1i(at.his, 1); gl.uniform1f(at.turn, turn); gl.uniform1f(at.shape, ease(0, 0.12, about));
       gl.uniform1f(at.wob, still ? 0 : 0.006 + 0.012 * (1 - about) + pull * 0.012);
-      gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, deep ? 0.6 * (1 - ease(0, 1, deep.wave)) : 0.6);
+      gl.uniform1f(at.mirror, 0.8); gl.uniform1f(at.shade, deep ? 0.6 * (1 - ease(0, 1, deep.wave)) : 0.6); gl.uniform1f(at.grainy, 1.3);
       screenful();
     }
 
@@ -613,7 +738,7 @@ export function mount(canvas, options) {
       const b = windowBox(), waiting = loud && film.readyState < 3;
       at = P.window.use();
       base(at);
-      bind(3, filmMap, at.film); bind(4, light.map, at.light);
+      bind(0, row.map, at.row); bind(3, filmMap, at.film); bind(4, light.map, at.light);
       gl.uniform2f(at.at, b.x, b.y); gl.uniform2f(at.tip, win.x, win.y); gl.uniform2f(at.full, b.a, b.b);
       gl.uniform4f(at.box, b.A, b.B, b.A - b.rim, b.B - (b.B - b.b) * clamp(win.s));
       gl.uniform4f(at.groove, b.groove, b.long, film.duration ? film.currentTime / film.duration : 0, waiting ? 1 : 0);
@@ -623,24 +748,27 @@ export function mount(canvas, options) {
       gl.uniform1f(at.filmAsp, film.videoWidth ? film.videoWidth / film.videoHeight : 16 / 9);
       screenful();
     }
-    const letters_ = (map, it, b, air, cast) => {
+    const letters_ = (map, it, b, air, cast, seed) => {
       const k = 0.94 + 0.06 * air;
       at = P.word.use();
       base(at);
-      bind(0, map, at.word); bind(1, row.map, at.row);
+      bind(0, row.map, at.row); bind(1, map, at.word);
       gl.uniform4f(at.box, b.x, b.y, b.w * k, b.h * k);
+      gl.uniform2f(at.sway, it.sway?.x || 0, it.sway?.y || 0);
       gl.uniform2f(at.texel, 1 / it.w, 1 / it.h);
-      gl.uniform1f(at.air, air); gl.uniform1f(at.under_, cast);
+      gl.uniform1f(at.air, air); gl.uniform1f(at.under_, cast); gl.uniform1f(at.seed, seed);
       quad();
     };
-    if (word.ready && word.air > 0.02) letters_(wordMap, word, wordBox(), word.air, 0.1);
-    if (hi.air > 0.02) letters_(hiMap, hi, hiBox(), hi.air, 0);
+    if (word.ready && word.air > 0.02) letters_(wordMap, word, wordBox(), word.air, 0.1, 1.3 + showing);
+    if (hi.air > 0.02) letters_(hiMap, hi, hiBox(), hi.air, 0, 0);
     if (boy.size > 0.06 && boy.gone < 1.1) {
       const { J, hf, hu } = joints({ ...boy, time });
       at = P.boy.use();
       base(at);
+      bind(0, row.map, at.row);
       gl.uniform3fv(at.J, J); gl.uniform3fv(at.hf, hf); gl.uniform3fv(at.hu, hu);
       gl.uniform2f(at.at, boy.x, boy.y); gl.uniform1f(at.size, boy.size);
+      gl.uniform2f(at.sway, boy.sway.x * 0.5, boy.sway.y * 0.5);
       gl.uniform1f(at.melt, boy.melt); gl.uniform1f(at.alive, boy.blink); gl.uniform1f(at.gone, boy.gone);
       screenful();
     }
@@ -674,12 +802,23 @@ export function mount(canvas, options) {
   document.addEventListener("visibilitychange", onHide);
   measure();
   start();
+  if (first) paintGrain();
+  options.onMatter(MATTERS[first], MATTERS[after(first)]);
   options.onReady();
 
   return {
     go: to => { show(null); go(to); pos0 = clamp(to, 0, ABOUT); },
     next: by => { if (opened >= 0) return; if (by > 0 && place === ABOUT) return fall(); go(Math.round(aim) + by); pos0 = aim; },
     open: show, fall,
+    /** Everything turns into another material: the next one, the one of the drop, unless another is asked for. */
+    turn: (id, atOnce) => {
+      const to = id ? matterOf(id) : after(stuff.asked < 0 ? stuff.worn : stuff.asked);
+      if (falling || to === stuff.worn) return;
+      if (atOnce) { paintGrain(); Object.assign(stuff, { worn: to, was: to, gone: 1, floor: [...MATTERS[to].floor] }); } else stuff.asked = to;
+      options.onMatter(MATTERS[to], MATTERS[after(to)]);
+    },
+    /** The hand is over the drop. */
+    tempt: near => { stuff.near = near; },
     /** The whole film with its sound; again, to stop and go on. */
     listen: () => {
       if (opened < 0 || !apps[opened].film) return;

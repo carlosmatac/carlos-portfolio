@@ -9,21 +9,28 @@ export function toolbox(gl) {
     gl.compileShader(s);
     return s;
   };
-  /** A program with its uniforms by name. */
-  const program = (fragment, vertex = FULL) => {
-    const p = gl.createProgram(), at = {};
+  const quietly = gl.getExtension("KHR_parallel_shader_compile");
+  /** A program that is made while the page goes on: `ready` says if it can be used without waiting for it. */
+  const later = (fragment, vertex = FULL) => {
+    const p = gl.createProgram(), at = {}, f = compile(gl.FRAGMENT_SHADER, fragment);
+    let done = false;
     gl.attachShader(p, compile(gl.VERTEX_SHADER, vertex));
-    const f = compile(gl.FRAGMENT_SHADER, fragment);
     gl.attachShader(p, f);
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p) || "shader");
-    for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
-      const name = gl.getActiveUniform(p, i).name.replace("[0]", "");
-      at[name] = gl.getUniformLocation(p, name);
-    }
     made.push(() => gl.deleteProgram(p));
-    return { use: () => (gl.useProgram(p), at), at };
+    const finish = () => {
+      if (done) return;
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p) || "shader");
+      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
+        const name = gl.getActiveUniform(p, i).name.replace("[0]", "");
+        at[name] = gl.getUniformLocation(p, name);
+      }
+      done = true;
+    };
+    return { at, finish, ready: () => done || !quietly || gl.getProgramParameter(p, quietly.COMPLETION_STATUS_KHR), use: () => (finish(), gl.useProgram(p), at) };
   };
+  /** A program with its uniforms by name. */
+  const program = (fragment, vertex) => { const it = later(fragment, vertex); it.finish(); return it; };
   const texture = (filter = gl.LINEAR) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -55,5 +62,5 @@ export function toolbox(gl) {
     gl.bindTexture(gl.TEXTURE_2D, map);
     gl.uniform1i(where, unit);
   };
-  return { program, texture, surface, bind, dispose: () => made.forEach(f => f()) };
+  return { program, later, texture, surface, bind, dispose: () => made.forEach(f => f()) };
 }
