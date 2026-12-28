@@ -1,7 +1,7 @@
 # Carlos Mata: portfolio
 
-A home page that happens on one screen, made of a single drop of liquid metal,
-and `/journey`: his story told
+A home page that happens on one screen, made of a single drop of soft plastic
+(or metal, or jelly, or whatever is chosen), and `/journey`: his story told
 backwards on a black page. "I'm a data engineer at Booking.com." "Why?" Every
 answer brings another why, down to the day he left home at fifteen, through
 
@@ -23,11 +23,17 @@ Open http://localhost:3000. This does not publish the site.
 
 It never scrolls: the wheel, a drag, the arrows or the menu move a row with a
 "hi" (the dot of the i is him), five projects as apps and his own profile in
-metal around the words about him. An app that opens turns into a metal screen where its film plays,
-silent or with its sound. Everything is cold silver, and colour only comes out
-where it is touched.
+plastic around the words about him. An app that opens turns into a screen where its film plays,
+silent or with its sound. A few little balls wander about, behind everything
+and away from the words.
 
-One notch more and the figure jumps into the head. There he loses the metal,
+The drop in the corner opens a box with nine materials: soft plastic (the one of
+the beginning, with the covers in their own colours), metal, jelly, lava, water,
+glass, cake, foil and fur. From the one that is chosen a wave turns everything
+into it. In all of them the drawing of a cover is told apart from what it is
+drawn on. `?made-of=lava` opens the page in one of them.
+
+One notch more and the figure jumps into the head. There he becomes a drawing,
 the colour gets loose and what is inside is the journey: the page goes in after
 him, and one notch up at the beginning of the journey comes back out.
 
@@ -39,8 +45,13 @@ him, and one notch up at the beginning of the journey comes back out.
 - `src/components/metal/shaders.js`: the metal, the glass of the edges, the
   heat and the hole. `figure.js` poses the figure, `word.js` blows up names and
   `outline.js` is the line of his profile, traced from a photo.
+- `src/components/metal/matter.js`: the materials. Each one is a function that
+  paints a point of any piece; to add or remove one, change `MATTERS`.
 - `public/images/apps/`: every icon rendered three times in Blender (colour,
-  silver and the direction of its surface, so that the metal reacts to light).
+  silver and the direction of its surface, so that the metal reacts to light),
+  and a map of its parts (`*-parts.webp`: on the left the drawing that matters,
+  what is around it and its dark details; on the right the hole, the lights and
+  how far the nearest contour is).
 
 In development `window.metal.step(seconds)` moves the time by hand.
 
