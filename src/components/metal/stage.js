@@ -58,7 +58,7 @@ export function mount(canvas, options) {
   let time = 0, last = 0, pos = options.start, aim = options.start, vel = 0, drift = 0, rest = 0, age = options.intro ? 0 : 99;
   let open = 0, opened = -1, showing = -1, play = 0, pull = 0, place = -1;
   // the fall: how far (0 to 1), which way, how much faster it is asked to go and if it has been told
-  let falling = options.climb ? 1 : 0, way = options.climb ? -1 : 1, hurry = 0, fell = false, soon = false, waited = 0;
+  let falling = options.climb ? 1 : 0, way = options.climb ? -1 : 1, hurry = 0, fell = false, soon = false, waited = 0, calm = 0;
   // how long he has been at the ring, and if the hand that brought him there has stopped
   let here = 0, quiet = false, wheeled = 0;
   let slow = 0, frames = 0, tries = 2;
@@ -405,7 +405,10 @@ export function mount(canvas, options) {
     if (now !== place) { place = now; options.onPlace(place); }
 
     if (falling) {
-      falling = clamp(falling + (way * dt * (way > 0 ? 1 + hurry : 1.35)) / END);
+      // on the way out everything has just been made: he waits for it, under a second, so that the climb goes without jerks
+      calm = dt < 0.03 && icons.every(it => it.maps) ? calm + 1 : 0;
+      const ready = way > 0 || falling < 1 || calm > 3 || age > 0.9;
+      if (ready) falling = clamp(falling + (way * dt * (way > 0 ? 1 + hurry : 1.35)) / END);
       if (falling * END > LAND - 0.12 && !borrow(dt) && way > 0 && (waited += dt) < 4) falling = Math.min(falling, (LAND - 0.04) / END); // he hangs in the air until it is there
       if (falling >= 1 && way > 0 && !fell) { fell = true; options.onFall(); }
     }
