@@ -9,7 +9,7 @@ const EDGES = [40, 90, 180, 350, 700, 1400, 2800, 5600, 12000];
 /** loud: how much there is of everything; bands: how much of each part, low notes first. From 0 to 1, already soft for the eye. hue: the colours of its light (orb.js). */
 export function ears() {
   let audio = null, out = null, bins = null, most = 0.3, clip = null;
-  const heard = new WeakSet(), voice = { loud: 0, bands: new Float32Array(8), hue: [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]] };
+  const heard = new WeakSet(), usual = new Float32Array(8), voice = { loud: 0, bands: new Float32Array(8), hue: [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]] };
   /** A page may only make a noise when it has been touched, so this is called from a touch. */
   const open = () => {
     if (!audio) {
@@ -57,7 +57,9 @@ export function ears() {
           level = Math.max(0, level / (b - a) / 255 - 0.12) * (0.9 + i * 0.09);
           sum += level;
           most = Math.max(most * Math.exp(-dt * 0.12 / 8), level, 0.3);
-          const to = Math.min(1, level / most);
+          // in music everything sounds all the time: what is new counts for more than what was already there
+          const now = level / most, to = Math.min(1, Math.max(0, now - usual[i] * 0.5) * 1.35);
+          usual[i] += (now - usual[i]) * (1 - Math.exp(-dt * 0.9));
           voice.bands[i] += (to - voice.bands[i]) * (1 - Math.exp(-dt * (to > voice.bands[i] ? 24 : 8)));
         }
         const to = Math.min(1, sum / 8 / most * 1.6);
