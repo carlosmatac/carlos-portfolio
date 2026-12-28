@@ -1,8 +1,8 @@
 /*
  * The home page: one drop of liquid metal that does everything.
- * It falls in, says hello, becomes a little figure that pushes the apps by and opens as his profile around the words
- * about him. Everything is cold silver; colour only comes out where it is touched. At the end he jumps into his own head: there he
- * loses the metal, the colour gets loose and what is inside is the Journey, with its drawings.
+ * It falls in and says hi. The dot of the i is a little figure that pushes the apps by, and past them the metal opens as his
+ * profile around the words about him. Everything is cold silver; colour only comes out where it is touched. At the end he
+ * jumps into his own head: there he loses the metal, the colour gets loose and what is inside is the Journey, with its drawings.
  *
  * Space: the screen is 2 units high, 0,0 in the middle. The row has six places: 0 is the hello, 1 to 5 the apps, and 6 is place 0
  * again, now with the ring. `pos` is the place in the middle of the screen.
@@ -28,7 +28,7 @@ const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, hello: "hi" | "boy" | "drop", intro: boolean, start: number, still: boolean, climb: boolean,
+ * @param {{ apps: { id: string, word: string[], loop: string, film?: string }[], family: string, intro: boolean, start: number, still: boolean, climb: boolean,
  *   story: () => { paint: (seconds: number) => { canvas: HTMLCanvasElement, width: number, height: number, x: number, y: number, tall: number } } | null,
  *   onPlace: (place: number) => void, onOpen: (app: number | null) => void,
  *   onFilm: (state: "silent" | "playing" | "paused" | "failed") => void, onTouch: () => void, onReady: () => void, onFall: () => void,
@@ -37,7 +37,7 @@ const spring = k => 1 - Math.exp(-6 * k) * Math.cos(9 * k);
 export function mount(canvas, options) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  const { apps, still, hello } = options, kit = toolbox(gl), { bind } = kit;
+  const { apps, still } = options, kit = toolbox(gl), { bind } = kit;
   const float = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
   const P = {
     heat: kit.program(HEAT), app: kit.program(APP, APP_VERT), shade: kit.program(SHADE), page: kit.program(PAGE),
@@ -129,9 +129,9 @@ export function mount(canvas, options) {
     Object.assign(word, it, { air: 0, age: 0, ready: true });
   };
 
-  // ---- what says hello at the first place: the word, blown up, with the figure as the dot of its i; the figure himself; or the drop
+  // ---- what says hello at the first place: the word, blown up, with the figure as the dot of its i
   const hiMap = kit.texture(), hi = { air: options.intro ? 0 : 1, v: 0, w: 1, h: 1, pad: 0, size: 1, stem: 0, top: 0 };
-  if (hello === "hi") {
+  {
     const it = inflate(["h\u0131"], options.family, 900, 420, 0.035), ink = (x, y) => it.data[(y * it.w + x) * 4 + 3] > 0.5;
     const column = x => { for (let y = 0; y < it.h; y++) if (ink(x, y)) return y; return -1; };
     let right = it.w - 1;
@@ -151,9 +151,7 @@ export function mount(canvas, options) {
     const y = base + (hi.pad + hi.size * 0.76) * unit - h / 2;
     return { x, y, w, h, foot: base, stem: x - w / 2 + hi.stem * unit, top: y + h / 2 - hi.top * unit };
   };
-  const HOME = { kind: hello === "hi" ? "hi" : hello === "boy" ? "big" : "ground", k: 0, dir: 1 };
-  /** The droplets that come out of the drop: one goes after the pointer and the others go round. */
-  const blobs = new Float32Array(9), chase = { x: 0, y: 0 };
+  const HOME = { kind: "hi", k: 0, dir: 1 };
 
   // ---- the little figure
   const boy = { spot: options.start ? { kind: "ground", k: 0, dir: 1 } : HOME, from: null, hop: 1, high: 0.3, x: 0, y: 0, yaw: 0, look: 0, phase: 0, walk: 0, push: 0, sit: 0, air: 0, size: 0, melt: 1, blink: 1, gone: 0, wave: 0, home: 0 };
@@ -173,7 +171,6 @@ export function mount(canvas, options) {
       return { x: b.x + mix(S * 0.30, b.A * 0.52, clamp(win.s)), y: b.y + b.B, yaw: -0.15 };
     }
     if (spot.kind === "hi") { const b = hiBox(); return { x: b.stem, y: b.top - 0.012, yaw: -0.12 }; }
-    if (spot.kind === "big") return { x: slotX(0), y: floor + 0.07, yaw: 0 };
     if (spot.kind === "ring") { const r = ringAt(); return { x: r.x + SEAT.x * r.r, y: r.y + SEAT.y * r.r + lineOf(), yaw: -0.5 }; }
     return { x: slotX(spot.k) + spot.dir * (S + big * 0.24), y: floor + 0.004, yaw: -spot.dir * 1.25 };
   };
@@ -382,8 +379,6 @@ export function mount(canvas, options) {
   const poolUnder = (at, x, y, w, h, dark) => { gl.uniform4f(at.pool, x, y, w, h); gl.uniform1f(at.dark, dark); screenful(); };
 
   const think = dt => {
-    const goal = pointer.on ? { x: pointer.x, y: pointer.y } : { x: 0.5 * Math.sin(time * 0.5), y: middle + 0.12 + 0.3 * Math.sin(time * 0.8) }, off = { x: goal.x, y: goal.y - middle - 0.12 }, reach = Math.min(1, Math.min(0.62, asp * 0.62) / Math.max(0.01, Math.hypot(off.x, off.y)));
-    chase.x = near(chase.x, off.x * reach, 5, dt); chase.y = near(chase.y, middle + 0.12 + off.y * reach, 5, dt);
     const before = pos;
     time += dt; age += dt;
     // the row follows with a spring, never past the end
@@ -448,7 +443,7 @@ export function mount(canvas, options) {
       const h = boy.hop, fx = boy.from.x - (pos + drift - boy.from.pos) * D * (boy.spot.kind === "ring" || opened >= 0 ? 0 : 1);
       boy.x = mix(fx, to.x, h); boy.y = mix(boy.from.y, to.y, h * h * (3 - 2 * h)) + 4 * boy.high * h * (1 - h);
     } else { boy.x = to.x; boy.y = to.y; }
-    const flying = boy.hop < 1, seated = !flying && boy.spot.kind !== "ground" && boy.spot.kind !== "big", pushing = !flying && boy.spot.kind === "ground" && moving && boy.spot.k !== 0;
+    const flying = boy.hop < 1, seated = !flying && boy.spot.kind !== "ground", pushing = !flying && boy.spot.kind === "ground" && moving && boy.spot.k !== 0;
     const pace = Math.min(1, Math.abs(vel) * 1.4);
     boy.sit = near(boy.sit, seated ? 1 : 0, 14, dt);
     boy.air = near(boy.air, flying ? 1 : 0, 16, dt);
@@ -459,25 +454,15 @@ export function mount(canvas, options) {
     boy.yaw = near(boy.yaw, flying ? clamp((to.x - was.x) * 3, -1.1, 1.1) : pushing || boy.walk > 0.2 ? to.yaw : to.yaw * (seated ? 1 : 0.4), 10, dt);
     boy.look = near(boy.look, pushing || flying ? boy.yaw : boy.yaw * 0.3 + gaze, 8, dt);
     boy.nod = near(boy.nod || 0, pointer.on && !pushing ? clamp((boy.y + 0.25 - pointer.y) * 0.5, -0.35, 0.4) : 0, 7, dt);
-    if (hello === "drop") {
-      const born = ease(0.32, 0.78, pos) * (age > 2 ? 1 : 0);
-      boy.melt = 1 - ease(0.45, 0.85, pos);
-      boy.size = S * 0.8 * (0.35 + 0.65 * born) * (born > 0 ? 1 : 0);
-    } else if (hello === "hi") {
-      // first he is only the dot of the i, a ball that comes out of it
-      boy.melt = options.intro ? 1 - ease(2.15, 2.65, age) : 0;
-      boy.size = S * 0.8 * (options.intro ? spring(clamp((age - 1.6) / 0.8)) : 1) * mix(1, 0.42, boy.melt);
-      boy.y += 0.045 * boy.melt;
-    } else {
-      boy.melt = options.intro ? 1 - ease(1.05, 1.75, age) : 0;
-      boy.size = mix(Math.min(1.06, asp * 1.6), S * 0.8, ease(0.04, 0.6, pos)) * (options.intro ? spring(clamp(age / 1.05)) : 1) * mix(1, 0.62, boy.melt);
-      boy.y += 0.2 * boy.melt;
-    }
+    // first he is only the dot of the i, a ball that comes out of it
+    boy.melt = options.intro ? 1 - ease(2.15, 2.65, age) : 0;
+    boy.size = S * 0.8 * (options.intro ? spring(clamp((age - 1.6) / 0.8)) : 1) * mix(1, 0.42, boy.melt);
+    boy.y += 0.045 * boy.melt;
     boy.home = boy.spot === HOME && boy.hop >= 1 && boy.melt < 0.1 && !moving ? boy.home + dt : 0;
-    const greets = boy.home > 0.15 && hello !== "drop", over_ = pointer.on && Math.hypot(pointer.x - boy.x, pointer.y - boy.y - boy.size * 0.5) < boy.size * 0.5;
+    const greets = boy.home > 0.15, over_ = pointer.on && Math.hypot(pointer.x - boy.x, pointer.y - boy.y - boy.size * 0.5) < boy.size * 0.5;
     boy.wave = near(boy.wave, greets && !still && (over_ || boy.home % 8 < 2.6) ? 1 : 0, 9, dt);
     // the word is a balloon: it shakes when he lands on it and loses its air when he goes
-    const full = hello === "hi" ? (options.intro ? ease(1.0, 1.05, age) : 1) * (1 - ease(0.1, 0.62, pos)) : 0;
+    const full = (options.intro ? ease(1.0, 1.05, age) : 1) * (1 - ease(0.1, 0.62, pos));
     if (still) hi.air = full;
     else { hi.v += ((full - hi.air) * 150 - hi.v * 11) * dt; hi.air += hi.v * dt; }
     boy.blink = Math.sin(time * 0.83) > 0.992 ? 0.1 : 1;
@@ -541,7 +526,6 @@ export function mount(canvas, options) {
     for (const it of near_) poolUnder(at, it.x, it.y - it.size * 1.05, it.size * 1.15, it.size * 0.16, 0.30 * it.icon.show * (1 - it.mine));
     if (boy.size > 0.1 && boy.spot.kind === "ground") poolUnder(at, boy.x, middle - S - 0.005, boy.size * 0.26, boy.size * 0.05, 0.38 * (1 - boy.air) * (1 - boy.melt));
     if (hi.air > 0.02) { const b = hiBox(); poolUnder(at, b.x, b.foot - 0.05, b.w * 0.5, 0.075, 0.26 * Math.min(1, hi.air)); }
-    if (boy.spot.kind === "big" && boy.size > 0.1) poolUnder(at, boy.x, boy.y - 0.035, boy.size * 0.24, boy.size * 0.05, 0.3 * (1 - boy.melt));
     at = P.app.use();
     base(at);
     for (const it of near_) {
@@ -601,26 +585,17 @@ export function mount(canvas, options) {
     screenful();
     gl.enable(gl.BLEND);
 
-    // the drop: it says hello itself, or it is only how the word begins
+    // the drop: how the word begins
     const intro = options.intro ? clamp(age / 1.05) : 1, born = still ? 1 : spring(intro);
-    const c = options.intro ? ease(1.05, 1.75, age) : 1, melt = hello === "drop" ? ease(0.08, 0.72, pos) : hello === "hi" ? ease(0.95, 1.3, age) : 1;
+    const c = options.intro ? ease(1.05, 1.75, age) : 1, melt = ease(0.95, 1.3, age);
     at = P.metal.use();
     base(at);
     bind(0, row.map, at.row); bind(5, outlineMap, at.outline);
     gl.uniform1i(at.his, 0); waved(at);
     if (melt < 1) {
-      // On the way out it runs down to where the figure comes up.
-      const big = hello === "drop" ? mix(0.2, Math.min(0.31, asp * 0.52), c) : 0.2, g = where({ kind: "ground", k: 0, dir: 1 }), k = hello === "drop" ? ease(0.35, 1, melt) : 0, x = slotX(0), y = middle + (hello === "drop" ? (asp < 0.8 ? 0.16 : 0.12) * c : 0);
-      const R = mix(big * born, S * 0.22, hello === "drop" ? melt : 0) * (1 - ease(0.75, 1, melt) * 0.75) * (hello === "hi" ? 1 - melt : 1);
-      gl.uniform2f(at.at, mix(x, g.x, k), mix(y, g.y + S * 0.3, k * k));
-      gl.uniform1f(at.R, R);
-      const loose = hello === "drop" && !still ? c * (1 - ease(0.02, 0.5, melt)) : 0;
-      for (let i = 0; i < 3; i++) {
-        const a = time * (0.55 + i * 0.23) + i * 2.4, far = R * (1.02 + 0.34 * Math.sin(time * 0.7 + i * 1.9));
-        blobs.set(i ? [Math.cos(a) * far * loose, Math.sin(a) * far * 0.8 * loose, R * (0.36 - i * 0.07) * loose] : [(chase.x - x) * loose, (chase.y - y) * loose, R * 0.46 * loose], i * 3);
-      }
-      gl.uniform3fv(at.blobs, blobs);
-      gl.uniform1f(at.wob, still ? 0 : (0.05 + 0.10 * (1 - intro)) * (1 - c) + 0.05 * Math.sin(Math.PI * clamp(melt)) + 0.022 * loose);
+      gl.uniform2f(at.at, slotX(0), middle);
+      gl.uniform1f(at.R, 0.2 * born * (1 - ease(0.75, 1, melt) * 0.75) * (1 - melt));
+      gl.uniform1f(at.wob, still ? 0 : (0.05 + 0.10 * (1 - intro)) * (1 - c) + 0.05 * Math.sin(Math.PI * melt));
       gl.uniform1f(at.ra, 0); gl.uniform1f(at.rb, 0); gl.uniform1f(at.shape, 0);
       gl.uniform1f(at.mirror, 0.25 * c); gl.uniform1f(at.shade, 1);
       screenful();

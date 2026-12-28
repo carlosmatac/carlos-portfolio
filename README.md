@@ -22,8 +22,8 @@ Open http://localhost:3000. This does not publish the site.
 ## The home page
 
 It never scrolls: the wheel, a drag, the arrows or the menu move a row with a
-hello, five projects as apps and his own profile in metal around the words
-about him. An app that opens turns into a metal screen where its film plays,
+"hi" (the dot of the i is him), five projects as apps and his own profile in
+metal around the words about him. An app that opens turns into a metal screen where its film plays,
 silent or with its sound. Everything is cold silver, and colour only comes out
 where it is touched.
 

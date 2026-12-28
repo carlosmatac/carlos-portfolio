@@ -98,14 +98,13 @@ void main(){vec2 p=here(),q=p;float r=1e3;
     c=mix(c,inside,in_);}
   o=vec4(c,1.);}`;
 
-/** The drop, with the droplets that come out of it, or, when `his`, his profile: always the same metal. */
+/** The drop or, when `his`, his profile: always the same metal. */
 export const METAL = `${HEAD}
 ${SCREEN}${STUDIO}
 ${RIM}${WAVE}
-uniform bool his;uniform vec2 at;uniform float R,ra,rb,shape,wob,mirror,shade;uniform vec3 blobs[3];uniform sampler2D row;out vec4 o;
-float join(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+uniform bool his;uniform vec2 at;uniform float R,ra,rb,shape,wob,mirror,shade;uniform sampler2D row;out vec4 o;
 float field(vec2 p){float k=1./max(R,ra+rb);vec2 w=p*k;float n=wob*(sin(w.x*3.1+t*1.7)*sin(w.y*2.7-t*1.3)+.5*sin(w.x*5.3-w.y*4.1+t*2.3))/k;
-  float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;if(!his){for(int i=0;i<3;i++)if(blobs[i].z>0.)ball=join(ball,length(p-blobs[i].xy)-blobs[i].z,.62*R);return ball+n;}
+  float ball=length(p*vec2(1.+wob*.7*sin(t*1.9),1.-wob*.7*sin(t*1.9)))-R;if(!his)return ball+n;
   return mix(ball,abs(rim(p,ra))-rb,shape)+n;}
 void main(){vec2 p=here()-at;float px=1./U,big=max(R,ra+rb)*1.3;float w=mix(R,rb,shape);if(!his&&length(p)>R*4.6)discard;float d=field(p);if(d>(shade>0.?w*3.2:px*1.5))discard;
   float drop=0.;if(shade>0.){drop=smoothstep(w*1.5,-w*.7,field(p+vec2(0.,w*.8)));drop*=drop*shade*.24;}
