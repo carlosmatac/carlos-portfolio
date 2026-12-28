@@ -6,17 +6,17 @@ type Any = Parameters<typeof reel>[0];
 
 describe("reel", () => {
   beforeEach(() => {
-    vi.stubGlobal("Image", class { src = ""; naturalWidth = 1280; naturalHeight = 1440; decode() { return Promise.resolve(); } });
+    vi.stubGlobal("fetch", () => Promise.resolve({ blob: () => Promise.resolve({}) }));
+    vi.stubGlobal("createImageBitmap", () => Promise.resolve({ width: 1280, height: 1440 }));
   });
 
   it("puts two halves one next to the other and lets the hand move the cut", async () => {
     const it_ = reel({ pair: "/a.webp" } as Any, { still: false, family: "x", from: null });
-    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-    expect(it_.asp).toBeCloseTo(16 / 9, 2);
+    await vi.waitFor(() => expect(it_.next()).toBeTruthy());
+    expect(it_.asp).toBeCloseTo(16 / 9, 5);
     for (let i = 0; i < 60; i++) it_.think(1 / 60, { ...away, on: true, x: -0.5 });
     expect(it_.cut).toBeCloseTo(-0.5, 2);
-    expect(it_.next(0, away)).toBeTruthy();
-    expect(it_.next(0, away)).toBeNull();
+    expect(it_.next()).toBeNull();
   });
 
   it("goes round and starts again, and the next one goes on from the same side", () => {

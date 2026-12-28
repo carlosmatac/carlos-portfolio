@@ -51,6 +51,8 @@ describe("MetalHome", () => {
     expect(inside.getByRole("button", { name: "Final one" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(inside.getByRole("button", { name: `Next: ${apps[1].name}` }));
     expect(hop).toHaveBeenCalledWith(1);
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(hop).toHaveBeenLastCalledWith(-1);
     fireEvent.click(inside.getByRole("button", { name: "All projects" }));
     expect(open).toHaveBeenLastCalledWith(null);
   });

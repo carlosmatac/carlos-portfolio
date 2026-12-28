@@ -373,7 +373,7 @@ export function mount(canvas, options) {
     options.onPart(0);
   };
   /** Another project, without going back to the row in between: this one closes, the row moves and the other one opens. */
-  const hop = i => { show(null); inside.hop = i; };
+  const hop = i => { show(null); inside.hop = (i + apps.length) % apps.length; };
   /** What is asked for with the balls of a part. */
   const choose = (part, i) => {
     if (opened < 0) return;

@@ -228,7 +228,7 @@ export default function MetalHome() {
       )}
 
       {shown && opened != null && (
-        <MetalProject key={shown.id} app={shown} next={{ at: (opened + 1) % apps.length, name: apps[(opened + 1) % apps.length].name }} part={part} film={film} stage={stage} />
+        <MetalProject key={shown.id} app={shown} at={opened} next={apps[(opened + 1) % apps.length].name} part={part} film={film} stage={stage} />
       )}
     </div>
   );

@@ -16,7 +16,7 @@ export const showsOf = (show: Show | Show[]) => (Array.isArray(show) ? show : [s
  * A project that is open: the words that scroll by, next to the screen that the canvas draws. The words
  * stay in the same place and change with each part. The canvas draws a ball of the chosen material in each `.mt-ball`, and the big titles.
  */
-export default function MetalProject({ app, next, part, film, stage }: { app: App; next: { at: number; name: string }; part: number; film: Film; stage: RefObject<ProjectStage | null> }) {
+export default function MetalProject({ app, at, next, part, film, stage }: { app: App; at: number; next: string; part: number; film: Film; stage: RefObject<ProjectStage | null> }) {
   const roll = useRef<HTMLDivElement>(null);
   /** The one that has been chosen in each part, if it has several. */
   const [picks, setPicks] = useState<Record<number, number>>({});
@@ -28,7 +28,9 @@ export default function MetalProject({ app, next, part, film, stage }: { app: Ap
   useEffect(() => { roll.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || (event.key === " " && (event.target as Element).closest?.("button, a"))) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") return stage.current?.hop(at + (event.key === "ArrowRight" ? 1 : -1));
+      if (event.key === " " && (event.target as Element).closest?.("button, a")) return;
       const by = ({ ArrowDown: 1, PageDown: 1, " ": 1, ArrowUp: -1, PageUp: -1, Home: -last, End: last } as Record<string, number>)[event.key];
       if (!by) return;
       event.preventDefault();
@@ -37,7 +39,7 @@ export default function MetalProject({ app, next, part, film, stage }: { app: Ap
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [last, to]);
+  }, [at, last, stage, to]);
 
   useEffect(() => {
     const onResize = () => to(part);
@@ -81,7 +83,7 @@ export default function MetalProject({ app, next, part, film, stage }: { app: Ap
                 {(it.link || k === last) && (
                   <div className="mt-doors">
                     {it.link && out(it.link)}
-                    {k === last && <button type="button" onClick={() => stage.current?.hop(next.at)}>Next: {next.name}</button>}
+                    {k === last && <button type="button" onClick={() => stage.current?.hop(at + 1)}>Next: {next}</button>}
                   </div>
                 )}
               </article>

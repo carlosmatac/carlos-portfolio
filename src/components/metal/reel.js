@@ -9,8 +9,9 @@ const near = (now, to, speed, dt) => to + (now - to) * Math.exp(-speed * dt);
 const WIDE = 16 / 9;
 
 const pictures = new Map();
+/** Ready for the screen: as a bitmap it is decoded somewhere else and nothing stops when it is handed over. */
 const load = src => {
-  if (!pictures.has(src)) { const image = new Image(); image.src = src; pictures.set(src, image.decode().then(() => image, () => { pictures.delete(src); return null; })); }
+  if (!pictures.has(src)) pictures.set(src, fetch(src).then(it => it.blob()).then(it => createImageBitmap(it)).catch(() => { pictures.delete(src); return null; }));
   return pictures.get(src);
 };
 const fileOf = show => show.clip || show.still || show.pair || show.turn || show.roll;
@@ -35,7 +36,7 @@ export function reel(show, { still, family, from }) {
   let image = null, fresh = false, idle = 0, age = 0, w = 1, h = 1;
   /** The stage tells it the size of the film as soon as it knows. */
   it.size = (a, b) => { w = a; h = b; it.asp = show.pair ? (2 * w) / h : show.turn ? (w / show.grid[0]) / (h / show.grid[1]) : show.roll ? shape : w / h; };
-  if (file && !it.film) load(file).then(got => { if (got) { image = got; it.size(got.naturalWidth, got.naturalHeight); fresh = true; } });
+  if (file && !it.film) load(file).then(got => { if (got) { image = got; it.size(got.width, got.height); fresh = true; } });
 
   if (show.live) {
     const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
