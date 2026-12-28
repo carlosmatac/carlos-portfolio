@@ -14,8 +14,16 @@ function wear(a, w, h, r) {
   for (let i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(0, (a[i] - 0.5) * r * 1.2 + 0.5));
 }
 
-/** Text blown up like a balloon (a sheet of rubber held at the edge of the letters). For every point: its slope to the right and up, its height and the letter itself. */
+const done = new Map();
+/** Text blown up like a balloon. It is slow, so each one is kept: whoever comes back to the page finds it done. */
 export function inflate(lines, family, width = 900, most = 210, worn = 0) {
+  const key = [...lines, family, width, most, worn].join("|");
+  if (!done.has(key)) done.set(key, blow(lines, family, width, most, worn));
+  return done.get(key);
+}
+
+/** A sheet of rubber held at the edge of the letters. For every point: its slope to the right and up, its height and the letter itself. */
+function blow(lines, family, width, most, worn) {
   const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
   const font = px => `800 ${px}px ${family}`;
   g.font = font(100);

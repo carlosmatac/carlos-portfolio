@@ -72,11 +72,14 @@ export function mount(canvas, options) {
   const SEAT = { x: 0.80, y: 0.58 };
 
   // ---- the apps
+  /** Handing over a picture takes its time: one in each frame, so that nothing on the way stops. */
+  let turn = Promise.resolve();
+  const inTurn = () => (turn = turn.then(() => new Promise(done => requestAnimationFrame(done))));
   const picture = (src, premultiply) => {
     const map = kit.texture(gl.LINEAR_MIPMAP_LINEAR), image = new Image();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     image.src = src;
-    return image.decode().then(() => {
+    return image.decode().then(inTurn).then(() => {
       if (over) return map;
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
       gl.activeTexture(gl.TEXTURE0);
@@ -111,15 +114,10 @@ export function mount(canvas, options) {
 
   // ---- its name, blown up
   const wordMap = kit.texture(), word = { w: 1, h: 1, pad: 0, size: 1, air: 0, age: 0, ready: false };
-  const blown = new Map();
   /** Slow enough to be noticed (some 50 ms), so it is done while nothing moves, before anyone opens the app. */
   const letters = i => {
-    const key = `${i} ${asp < 0.8}`;
-    if (blown.has(key)) return blown.get(key);
     const lines = asp < 0.8 ? apps[i].word : [apps[i].word.join(" ")], many = lines.join(" ").length > 12 && asp >= 0.8 ? apps[i].word : lines;
-    const it = inflate(many, options.family, asp < 0.8 ? 760 : 1100);
-    blown.set(key, it);
-    return it;
+    return inflate(many, options.family, asp < 0.8 ? 760 : 1100);
   };
   const blow = i => {
     const it = letters(i);
