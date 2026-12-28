@@ -405,7 +405,7 @@ export function mount(canvas, options) {
     if (now !== place) { place = now; options.onPlace(place); }
 
     if (falling) {
-      falling = clamp(falling + (way * dt * (1 + hurry)) / END);
+      falling = clamp(falling + (way * dt * (way > 0 ? 1 + hurry : 1.35)) / END);
       if (falling * END > LAND - 0.12 && !borrow(dt) && way > 0 && (waited += dt) < 4) falling = Math.min(falling, (LAND - 0.04) / END); // he hangs in the air until it is there
       if (falling >= 1 && way > 0 && !fell) { fell = true; options.onFall(); }
     }
@@ -592,7 +592,7 @@ export function mount(canvas, options) {
     gl.uniform1f(at.glass, 1 - ease(0, 0.6, open));
     gl.uniform1f(at.bend, about * (1 - open));
     bind(6, storyMap, at.story);
-    if (deep) { gl.uniform4f(at.lens, deep.lens.x, deep.lens.y, deep.lens.size, deep.seen); gl.uniform1f(at.edge, 1 - deep.k); }
+    if (deep) { gl.uniform4f(at.lens, deep.lens.x, deep.lens.y, deep.lens.size, deep.seen); gl.uniform2f(at.edge, 0.95 - 0.10 * ease(0, 0.3, deep.k), 1 - ease(0.8, 1, deep.k)); }
     waved(at);
     const turn = ease(0.12, 0.8, about);
     bind(5, outlineMap, at.outline); gl.uniform1f(at.turn, turn);

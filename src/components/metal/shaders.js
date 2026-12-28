@@ -78,7 +78,7 @@ void main(){vec2 d=(here()-pool.xy)/pool.zw;float r=dot(d,d);if(r>1.)discard;flo
 export const PAGE = `${HEAD}
 ${SCREEN}
 ${RIM}${WAVE}
-uniform sampler2D row,story;uniform float asp,glass,bend,edge;uniform vec3 hole;uniform vec4 lens;out vec4 o;
+uniform sampler2D row,story;uniform float asp,glass,bend;uniform vec2 edge;uniform vec3 hole;uniform vec4 lens;out vec4 o;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5453);}
 vec3 look(vec2 p){vec2 u=vec2(p.x/asp,p.y)*.5+.5;vec2 s=clamp(u,vec2(.001),vec2(.999));return mix(vec3(1.),texture(row,s).rgb,step(abs(u.x-.5),.5)*step(abs(u.y-.5),.5));}
 void main(){vec2 p=here(),q=p;float r=1e3;
@@ -93,7 +93,7 @@ void main(){vec2 p=here(),q=p;float r=1e3;
   if(in_>0.){vec3 inside=vec3(1.)-.11*smoothstep(-hole.z*.38,0.,r);
     if(wave.z>0.){float k=front(p);vec2 u=(p-lens.xy)/lens.z;u=vec2(u.x/asp*.5+.5,(.5-u.y*.5)*lens.w);// past the sides of the picture there is more crowd, and under it the floor is dark
       float over=max(-u.x,u.x-1.),m=.17-abs(mod(max(over,0.),.34)-.17);vec2 v=vec2(over<0.?u.x:u.x<0.?m:1.-m,min(u.y,1.));
-      inside=mix(inside,texture(story,v).rgb*step(u.y,1.)*(1.-smoothstep(.95,1.,u.y)*edge),smoothstep(-px,px,k));
+      inside=mix(inside,texture(story,v).rgb*step(u.y,1.)*(1.-smoothstep(edge.x,1.,u.y)*edge.y),smoothstep(-px,px,k));
       inside=mix(inside,mix(INK,MARKER,smoothstep(.030+px,.030-px,abs(k+.012))),smoothstep(.040+px,.040-px,abs(k+.012)));}
     c=mix(c,inside,in_);}
   o=vec4(c,1.);}`;
