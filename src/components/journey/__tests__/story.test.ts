@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STATIONS } from "@/content/stations";
-import { FIRST_DAY, LAST, POSITIONS, STEPS, TODAY, changes, stepAt, stepOf, told } from "../story";
+import { hand } from "../scene/hand.js";
+import { FIRST_DAY, LAST, POSITIONS, STEPS, TODAY, changes, hintFor, stepAt, stepOf, told } from "../story";
 
 describe("The journey's story", () => {
   it("gives every station of the header, and the ending, a step to start at, in the same order", () => {
@@ -31,5 +32,11 @@ describe("The journey's story", () => {
     expect(told(STEPS[0])).toBe("I'm a data engineer at Booking.com. Why?");
     expect(told(STEPS[1])).toBe("Because I work at Nfq, a consulting firm that takes me inside other companies. But why data?");
     for (const step of STEPS) expect(told(step)).not.toMatch(/[*~{}|]/);
+  });
+
+  it("knows how to write by hand every question, the answer and what to do with the first one", () => {
+    const written = [...STEPS.flatMap(step => [step.ask, step.answer]), hintFor(false), hintFor(true), "↓"];
+    for (const words of written) if (words) expect(hand(words)).toContain("<path");
+    expect(hintFor(true)).toMatch(/^Tap /);
   });
 });

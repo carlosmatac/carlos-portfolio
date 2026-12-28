@@ -10,7 +10,7 @@ import { board } from "./board.js";
 import { Crowd, dress, give, C, KID, GHOST, CASE, BAG, SUITCASE, LAPTOP, BEANIE, CAP, HOOD, PHONES } from "./people.js";
 import { hand } from "./hand.js";
 import { LOGOS } from "./logos.js";
-import { FIRST_DAY, LAST, LEFT_HOME, POSITIONS, STEPS, TODAY, changes, stepAt } from "../story";
+import { FIRST_DAY, LAST, LEFT_HOME, POSITIONS, STEPS, TODAY, changes, hintFor, stepAt } from "../story";
 
 /* The show itself. Every figure is a day since he left home. They live in the things of each year, and when somebody asks again they take them to pieces and build the ones before. */
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
@@ -898,7 +898,12 @@ export function mount(ui, { start = null, asleep = false, onStep, onReshape }) {
   const { top, ask, not, count, write, tip } = ui;
   not.innerHTML = hand(STEPS.find(s => s.answer).answer);
   ask.classList.toggle("side", !phone);
-  let asks = "";
+  /** What to do with the first question, for whoever has just arrived. */
+  const hint = () => {
+    const words = hintFor(matchMedia("(pointer: coarse)").matches);
+    return `<span class="jr-hint">${hand(phone ? words.replace("|", " ") : words)}${hand("↓")}</span>`;
+  };
+  let asks = -1;
   let words = -1;
   const say = s => {
     if (s === words) return;
@@ -1038,19 +1043,21 @@ export function mount(ui, { start = null, asleep = false, onStep, onReshape }) {
     count.textContent = `Day ${num(Math.round(shown))}`;
     const S = STEPS[s],
       on = !!S.ask && asked && (s !== 4 || (beat > 2 && clock > told + 3));
-    if (S.ask && S.ask !== asks) {
-      asks = S.ask;
-      ask.innerHTML = hand(phone ? asks : asks.replace("|", " "));
-      ask.setAttribute("aria-label", asks.replace("|", " "));
-      ask.style.setProperty("--u", asks.length < 9 ? 1.3 : 1);
+    if (S.ask && s !== asks) {
+      asks = s;
+      ask.innerHTML = hand(phone ? S.ask : S.ask.replace("|", " ")) + (s ? "" : hint());
+      ask.setAttribute("aria-label", S.ask.replace("|", " "));
+      ask.style.setProperty("--u", S.ask.length < 9 ? 1.3 : 1);
       void ask.offsetWidth;
     }
     if (!on && document.activeElement === ask) ask.blur();
     ask.classList.toggle("on", on);
     ask.tabIndex = on ? 0 : -1;
-    if (phone)
-      stick(ask, c.x[KIDI], H * BIG * 1.1, c.z[KIDI], 0, ask.firstElementChild ? ask.firstElementChild.clientWidth / 2 : 0);
-    else stick(ask, c.x[KIDI], H * BIG * 0.6, c.z[KIDI], H * 0.42);
+    if (phone) {
+      const over = H * BIG * 1.1,
+        p = stick(ask, c.x[KIDI], over, c.z[KIDI], 0, ask.firstElementChild ? ask.firstElementChild.clientWidth / 2 : 0);
+      if (p) ask.style.setProperty("--feet", `${(over * p[2]).toFixed(1)}px`);
+    } else stick(ask, c.x[KIDI], H * BIG * 0.6, c.z[KIDI], H * 0.42);
     not.classList.toggle("on", !!S.answer);
     const wr = s === N - 1 && c.al[GHOSTI] > 0.5;
     write.classList.toggle("on", wr);
