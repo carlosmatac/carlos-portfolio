@@ -7,11 +7,14 @@ export type Film = "silent" | "playing" | "paused" | "failed";
 /** What a project asks of the stage. */
 export type ProjectStage = { open: (app: number | null) => void; hop: (app: number) => void; listen: () => void; deep: (parts: number) => void; choose: (part: number, show: number) => void };
 
+/** How much there is to scroll from one part to the next. */
+const long = (roll: HTMLElement) => roll.querySelector<HTMLElement>(".mt-stop")!.offsetHeight || 1;
+
 export const showsOf = (show: Show | Show[]) => (Array.isArray(show) ? show : [show]);
 
 /**
- * A project that is open: the words that scroll by, next to the screen that the canvas draws. Each part is a screen high, and the
- * words stay in the same place and change. The canvas draws a ball of the chosen material in each `.mt-ball`, and the big titles.
+ * A project that is open: the words that scroll by, next to the screen that the canvas draws. The words
+ * stay in the same place and change with each part. The canvas draws a ball of the chosen material in each `.mt-ball`, and the big titles.
  */
 export default function MetalProject({ app, next, part, film, stage }: { app: App; next: { at: number; name: string }; part: number; film: Film; stage: RefObject<ProjectStage | null> }) {
   const roll = useRef<HTMLDivElement>(null);
@@ -19,7 +22,7 @@ export default function MetalProject({ app, next, part, film, stage }: { app: Ap
   const [picks, setPicks] = useState<Record<number, number>>({});
   const last = app.parts.length;
   const to = useCallback((k: number) => {
-    roll.current?.scrollTo({ top: Math.min(last, Math.max(0, k)) * roll.current.clientHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (roll.current) roll.current.scrollTop = Math.min(last, Math.max(0, k)) * long(roll.current); // the stage makes the way there soft
   }, [last]);
 
   useEffect(() => { roll.current?.focus({ preventScroll: true }); }, []);
@@ -30,18 +33,24 @@ export default function MetalProject({ app, next, part, film, stage }: { app: Ap
       if (!by) return;
       event.preventDefault();
       const box = roll.current!;
-      to(Math.round(box.scrollTop / box.clientHeight) + by);
+      to(Math.round(box.scrollTop / long(box)) + by);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [last, to]);
+
+  useEffect(() => {
+    const onResize = () => to(part);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [part, to]);
 
   const place = (k: number) => ({ "data-on": part === k ? "yes" : "no", style: { "--k": k } as CSSProperties, onFocus: () => { if (part !== k) to(k); } });
   const out = (link: { label: string; href: string }) => <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>;
 
   return (
     <section className="mt-project" role="dialog" aria-label={app.name}>
-      <div className="mt-roll" ref={roll} tabIndex={-1} data-bare onScroll={event => stage.current?.deep(event.currentTarget.scrollTop / event.currentTarget.clientHeight)}>
+      <div className="mt-roll" ref={roll} tabIndex={-1} data-bare onScroll={event => stage.current?.deep(event.currentTarget.scrollTop / long(event.currentTarget))}>
         <div className="mt-stay" data-bare>
           <article className="mt-part" {...place(0)}>
             <p className="mt-kind">{app.kind}</p>

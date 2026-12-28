@@ -65,10 +65,11 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 /* A project that is open: what scrolls is this layer, on top of the canvas. Its words stay in one place and take turns; --words is where the big title stands
    and --deep how many parts have gone by. The distance they move is LIFT, in stage.js. */
 .mt-project { position: absolute; z-index: 2; inset: 0; }
-.mt-roll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scrollbar-width: none; touch-action: pan-y; }
+.mt-roll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; touch-action: pan-y; }
 .mt-roll:focus { outline: none; }
 .mt-stay { position: sticky; top: 0; height: 100cqh; margin-bottom: -100cqh; animation: mt-in .6s .55s both cubic-bezier(.2, .8, .2, 1); }
-.mt-stop { height: 100cqh; scroll-snap-align: start; }
+.mt-stop { height: 60cqh; scroll-snap-align: start; scroll-snap-stop: always; }
+.mt-stop:last-child { height: 100cqh; }
 .mt-part { --d: calc(var(--k) - var(--deep)); --far: max(var(--d), -1 * var(--d)); position: absolute; left: 4cqw; top: calc(var(--words) + 4.2cqh); width: 27cqw; font-size: clamp(15px, 1.05cqw, 20px); line-height: 1.45; opacity: calc((.44 - var(--far)) / .26); transform: translateY(calc(var(--d) * 22cqh)); pointer-events: none; }
 .mt-part[data-on="yes"] :is(button, a) { pointer-events: auto; }
 .mt-part p { margin: 0; color: #40444d; text-wrap: pretty; }

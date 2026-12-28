@@ -459,22 +459,32 @@ export function mount(canvas, options) {
   };
   const toUnits = e => { const b = canvas.getBoundingClientRect(); return [((e.clientX - b.left) / b.width * 2 - 1) * asp, 1 - ((e.clientY - b.top) / b.height) * 2]; };
 
-  const settle = () => {
-    const from = pos0, d = aim - from;
-    aim = clamp(Math.abs(d) < 0.1 ? Math.round(from) : d > 0 ? Math.ceil(aim - 0.1) : Math.floor(aim + 0.1), 0, ABOUT);
-    pos0 = aim;
-  };
+  /** Where something that has been pushed from `from` to `now` stops: on the next one, even if the push was a short one. */
+  const stopAt = (now, from) => (Math.abs(now - from) < 0.1 ? Math.round(from) : now > from ? Math.ceil(now - 0.1) : Math.floor(now + 0.1));
+  const settle = () => { pos0 = aim = clamp(stopAt(aim, pos0), 0, ABOUT); };
   let pos0 = pos, wheelTimer = 0;
+  /** Inside a project one push is one part, however long it is. Fingers move the page by themselves (metal.css). */
+  const push = { from: 0, since: 0 };
+  const leaf = (d, now, pause) => {
+    const roll = page.querySelector(".mt-roll"), last = apps[opened].parts.length, long = roll?.querySelector(".mt-stop").offsetHeight;
+    if (!roll) return;
+    const to = at => { inside.aim = clamp(at, 0, last); roll.scrollTop = inside.aim * long; };
+    if (pause || (now - push.since > 700 && Math.abs(d) > 40)) Object.assign(push, { from: Math.round(inside.aim), since: now });
+    roll.style.scrollSnapType = "none";
+    to(clamp(inside.aim + clamp(d, -260, 260) / 520, push.from - 1, push.from + 1));
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { if (opened >= 0) to(stopAt(inside.aim, push.from)); }, 130);
+  };
   /** The page itself, or the part of a project where there is nothing to press. */
   const bare = e => e.target === canvas || "bare" in e.target.dataset;
   const onWheel = e => {
     if (e.ctrlKey) return;
-    if (opened >= 0 && !falling) { const roll = page.querySelector(".mt-roll"); if (roll && !roll.contains(e.target)) roll.scrollBy({ top: e.deltaY }); return; }
     e.preventDefault();
     const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1);
     const now = performance.now(), pause = now - wheeled > 160;
     wheeled = now;
     if (falling) { if (way > 0) hurry = Math.min(1, hurry + Math.abs(d) / 500); return; }
+    if (opened >= 0) return leaf(d, now, pause);
     inside.hop = -1;
     if (age < 2.2) age = 2.2;
     // At the ring one more notch goes on to the Journey, but not with what is left of the push that brought him here.
