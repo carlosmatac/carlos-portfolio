@@ -585,6 +585,7 @@ export function mount(canvas, options) {
       else if (pos < 5.3) push(0, tall ? -0.55 : -0.53, 0.34, 0.12);
       else { const d = Math.hypot(b.x - ring.x, b.y - ring.y) || 1, k = ring.r * 1.12 + b.r - d; if (k > 0) { ax += ((b.x - ring.x) / d) * Math.min(k * 9, 2.4); ay += ((b.y - ring.y) / d) * Math.min(k * 9, 2.4); } }
       ay -= Math.max(0, b.y - 0.80) * 9 + Math.min(0, b.y + 0.90) * 9;
+      ax -= Math.sign(b.x) * Math.max(0, Math.abs(b.x) - asp * 0.84) * 1.2; // they stay in sight, unless the row takes them out
       if (pointer.on) {
         const dx = b.x - pointer.x, dy = b.y - pointer.y, d = Math.hypot(dx, dy) || 1, k = 1 - d / 0.24;
         if (k > 0) { ax += (dx / d) * k * 2.6 + (pointer.x - pointer.px) * 24 * k; ay += (dy / d) * k * 2.6 + (pointer.y - pointer.py) * 24 * k; }

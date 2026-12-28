@@ -1,8 +1,7 @@
 # Carlos Mata: portfolio
 
 A home page that happens on one screen, made of a single drop of soft plastic
-(or metal, or jelly, or whatever is chosen),
-and `/journey`: his story told
+(or metal, or jelly, or whatever is chosen), and `/journey`: his story told
 backwards on a black page. "I'm a data engineer at Booking.com." "Why?" Every
 answer brings another why, down to the day he left home at fifteen, through
 

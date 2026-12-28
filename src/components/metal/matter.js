@@ -163,4 +163,4 @@ export const matterOf = id => Math.max(0, MATTERS.findIndex(it => it.id === id))
 
 /** The colours of the plastic, for everything that has no cover. The boy is of the blue that he is drawn with in the Journey. */
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-export const DYES = { hi: rgb("#ffc01f"), boy: rgb("#4578ff"), balls: ["#4578ff", "#ff6a3d", "#ffc01f", "#b4ec28", "#f3efe4"].map(rgb), of: rgb };
+export const DYES = { hi: rgb("#ffc01f"), boy: rgb("#4578ff"), balls: ["#4578ff", "#ff6a3d", "#ffc01f", "#b4ec28", "#ff8fb8"].map(rgb), of: rgb };
