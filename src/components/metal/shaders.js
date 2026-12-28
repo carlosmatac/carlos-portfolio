@@ -92,7 +92,7 @@ void main(){vec2 p=here(),q=p;float r=1e3;
   else c=look(q);
   if(in_>0.){vec3 inside=vec3(1.)-.11*smoothstep(-hole.z*.38,0.,r);
     if(wave.z>0.){float k=front(p);vec2 u=(p-lens.xy)/lens.z;u=vec2(u.x/asp*.5+.5,(.5-u.y*.5)*lens.w);// past the sides of the picture there is more crowd, and under it the floor is dark
-      float over=max(-u.x,u.x-1.),m=.17-abs(mod(max(over,0.),.34)-.17);vec2 v=vec2(over<0.?u.x:u.x<0.?m:1.-m,min(u.y,1.));
+      float over=max(-u.x,u.x-1.),m=.145-abs(mod(max(over,0.),.29)-.145);vec2 v=vec2(over<0.?u.x:u.x<0.?m:1.-m,min(u.y,1.));
       inside=mix(inside,texture(story,v).rgb*step(u.y,1.)*(1.-smoothstep(edge.x,1.,u.y)*edge.y),smoothstep(-px,px,k));
       inside=mix(inside,mix(INK,MARKER,smoothstep(.030+px,.030-px,abs(k+.012))),smoothstep(.040+px,.040-px,abs(k+.012)));}
     c=mix(c,inside,in_);}
