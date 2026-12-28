@@ -48,12 +48,13 @@ vec3 matter(Skin k){vec2 w=slope(),q=k.p*k.f;
 
 const CRYSTAL = `
 vec3 sky(vec3 r,float s){float a=r.y*.9+r.x*.5+s;return mix(vec3(.17,.21,.30),vec3(1.10),smoothstep(-.35,.35,sin(a*5.6)))*(.84+.16*sin(r.x*7.+s*3.));}
-vec3 matter(Skin k){vec2 q=k.p*k.f*(k.f>1.6?.62:.40)+k.s*.37;float id=stone(q),near_=texture(grain,q).b,wide=fwidth(k.p.x)*k.f*1.6,face=smoothstep(wide,wide*2.6,near_);
+vec3 matter(Skin k){vec2 q=k.p*k.f*(k.f>1.6?.62:.40)+k.s*.37;float id=stone(q),near_=texture(grain,q).b,wide=fwidth(k.p.x)*k.f*4.2,face=smoothstep(wide,wide*2.8,near_);
   // cut: every face has its own tilt and looks one way only
   vec2 lean=vec2(fract(id*.6180),fract(id*.4142))*2.-1.;vec3 n=normalize(vec3(k.n.xy*.80+lean*.30-slope()*2.5,max(k.n.z,.30)));
   // the light comes in, breaks against the faces of the back and every colour leaves by its own side
-  vec3 c=vec3(0.);float far=stone(q*1.45+refract(vec3(0.,0.,-1.),n,.62).xy*.42+.31);vec2 l=vec2(fract(far*.7549),fract(far*.5698))*2.-1.;
+  vec3 c=vec3(0.);vec2 back=q*1.45+refract(vec3(0.,0.,-1.),n,.62).xy*.42+.31;float far=stone(back),seam=smoothstep(.015,.075,texture(grain,back).b);vec2 l=vec2(fract(far*.7549),fract(far*.5698))*2.-1.;
   for(int i=0;i<3;i++){vec3 r=refract(vec3(0.,0.,-1.),n,.62+(float(i)-1.)*(.040+.05*k.h));vec3 o_=reflect(r,normalize(vec3(l*.55,1.)));c[i]=mix(sky(o_,k.s+id*.7)[i],behind(r.xy*.6+l*.03)[i],.46);}
+  c=mix(vec3(.86,.92,.98),c,.25+.75*seam);
   c=mix(vec3(dot(c,vec3(.33))),c,1.25);c=mix(c,c*c*1.12,.45);c*=mix(vec3(.95,1.,1.05),k.tint.rgb*1.35,k.tint.a*.9);c*=.42+.64*k.a;c*=mix(vec3(1.),vec3(.42,.52,.66),edgeOn(k.n));
   // glints: each face has its moment
   float turn=t*.22+k.p.x*1.5+k.p.y,hit=pow(max(0.,cos(turn*2.4+id*2.4)),30.);c+=mix(vec3(1.),hue(id*.37+turn*.4+k.p.x*5.),.75)*hit*.85;

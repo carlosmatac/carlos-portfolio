@@ -55,16 +55,23 @@ export function mount(canvas, options) {
 
   // ---- what everything is made of
   const made = MATTERS.map(() => null), grain = kit.surface(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
-  /** The pieces in one material. The computer takes a moment to get them ready, so they are asked for before they are needed. */
-  const pour = i => (made[i] ||= (() => {
-    const it = MATTERS[i].glsl ? MATTERS[i] : null, { later } = kit;
-    return { app: later(APP(it), APP_VERT), metal: later(METAL(it)), word: later(WORD(it), WORD_VERT), boy: later(BOY(it)), window: later(WINDOW(it)) };
-  })());
   const lost = new Set(), after = i => { do i = (i + 1) % MATTERS.length; while (lost.has(i)); return i; };
-  const poured = i => {
-    const all = Object.values(pour(i));
-    if (lost.has(i) || !all.every(it => it.ready())) return false;
-    try { all.forEach(it => it.finish()); } catch (error) { console.warn(MATTERS[i].id, error); lost.add(i); }
+  const PIECES = { app: [APP, APP_VERT], metal: [METAL], word: [WORD, WORD_VERT], boy: [BOY], window: [WINDOW] };
+  /**
+   * The pieces in one material. The computer takes a moment to get them ready, so they are asked for before they are needed and,
+   * if there is no hurry, one after another: all together they would slow down what is on the screen. Says if they can be used.
+   */
+  const pour = (i, hurry) => {
+    const pieces = (made[i] ||= {});
+    let ready = !lost.has(i);
+    for (const [name, [code, vertex]] of Object.entries(PIECES)) {
+      if (!ready && !hurry) return false;
+      pieces[name] ||= kit.later(code(MATTERS[i].glsl ? MATTERS[i] : null), vertex);
+      ready = ready && pieces[name].ready();
+    }
+    if (!ready || pieces.tried) return ready;
+    pieces.tried = true;
+    try { for (const name in PIECES) pieces[name].finish(); } catch (error) { console.warn(MATTERS[i].id, error); lost.add(i); }
     return !lost.has(i);
   };
   const first = matterOf(options.matter);
@@ -73,7 +80,8 @@ export function mount(canvas, options) {
   /** What has to be drawn: everything once or, while it changes, what leaves on one side of the wave and what comes in on the other. */
   const layers = () => (stuff.gone < 1 ? [[stuff.was, -1], [stuff.worn, 1]] : [[stuff.worn, 0]]);
   let side = 0;
-  Object.values(pour(stuff.worn)).forEach(it => it.finish());
+  pour(first, true);
+  for (const name in PIECES) made[first][name].finish();
 
   // The words lie on top of the canvas, so the page itself is what listens: the wheel and the finger work over them too.
   const page = canvas.parentElement;
@@ -450,15 +458,22 @@ export function mount(canvas, options) {
   const turnInto = dt => {
     const idle = !falling && age > 3.6 && rest > 0.5;
     stuff.since += dt;
-    if (idle && stuff.gone === 1) { paintGrain(); pour(after(stuff.worn)); }
+    const next = after(stuff.worn);
+    let ready = !!made[next]?.tried;
+    if (idle && stuff.gone === 1 && !ready) {
+      paintGrain();
+      ready = pour(next);
+      frames = -60; // this is no moment to measure how fast the computer is
+    }
     if (lost.has(stuff.asked)) stuff.asked = -1;
     if (stuff.asked >= 0 && stuff.gone === 1) {
       paintGrain();
-      if (poured(stuff.asked)) {
+      frames = -60;
+      if (pour(stuff.asked, true)) {
         Object.assign(stuff, { was: stuff.worn, worn: stuff.asked, asked: -1, gone: still ? 1 : 0, drop: 0, v: 0, since: 0 });
       }
     }
-    if (stuff.gone < 1) { stuff.gone = Math.min(1, stuff.gone + dt / (stuff.asked < 0 ? 1.25 : 0.5)); frames = Math.min(frames, 0); }
+    if (stuff.gone < 1) { stuff.gone = Math.min(1, stuff.gone + dt / (stuff.asked < 0 ? 1.25 : 0.5)); frames = -60; }
     const at = knob(), k = stuff.gone;
     stuff.wave = (Math.hypot(at.x + asp, at.y - 1) + 0.25) * k * (0.30 + 0.70 * k);
     const { floor, air } = MATTERS[stuff.worn];
@@ -466,7 +481,7 @@ export function mount(canvas, options) {
     stuff.air = near(stuff.air, still ? 0 : air, 1.6, dt);
     // on a short screen a film needs the corner
     const room = opened < 0 || (asp > 0.8 && canvas.clientHeight > 760);
-    const out = room && !falling && !!made[after(stuff.worn)] && poured(after(stuff.worn)) && (still || stuff.since > 0.9) ? (stuff.near ? 1.14 : 1) : 0;
+    const out = room && !falling && ready && (still || stuff.since > 0.9) ? (stuff.near ? 1.14 : 1) : 0;
     if (still) stuff.drop = out;
     else { stuff.v += ((out - stuff.drop) * 170 - stuff.v * 13) * dt; stuff.drop = Math.max(0, stuff.drop + stuff.v * dt); }
   };
@@ -635,7 +650,7 @@ export function mount(canvas, options) {
     }
     for (const [matter, on] of layers()) {
       side = on;
-      at = pour(matter).app.use();
+      at = made[matter].app.use();
       base(at);
       for (const it of near_) {
         const { icon } = it;
@@ -694,10 +709,10 @@ export function mount(canvas, options) {
     gl.enable(gl.BLEND);
 
     // each piece is drawn once; while the material changes, once on each side of the wave
-    for (const [matter, on] of layers()) { side = on; drawPieces(pour(matter), { about, hole, deep, turn, waved }); }
+    for (const [matter, on] of layers()) { side = on; drawPieces(made[matter], { about, hole, deep, turn, waved }); }
     side = 0;
     const next = after(stuff.worn);
-    if (stuff.drop > 0.02 && made[next]) {
+    if (stuff.drop > 0.02 && made[next]?.tried) {
       const { x, y, r } = knob();
       at = made[next].metal.use();
       base(at);
@@ -816,7 +831,7 @@ export function mount(canvas, options) {
     turn: (id, atOnce) => {
       const to = id ? matterOf(id) : after(stuff.asked < 0 ? stuff.worn : stuff.asked);
       if (falling || to === stuff.worn) return;
-      if (atOnce) { paintGrain(); Object.assign(stuff, { worn: to, was: to, gone: 1, floor: [...MATTERS[to].floor] }); } else stuff.asked = to;
+      if (atOnce) { paintGrain(); pour(to, true); Object.assign(stuff, { worn: to, was: to, gone: 1, floor: [...MATTERS[to].floor] }); } else stuff.asked = to;
       options.onMatter(MATTERS[to], MATTERS[after(to)]);
     },
     /** The hand is over the drop. */
