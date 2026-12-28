@@ -29,7 +29,7 @@ export const apps: App[] = [
     id: "aksum", name: "Aksum", word: ["Aksum"], kind: "Our own product, 2026",
     dyes: ["#12352b", "#1f6b55"],
     line: "A platform that turns meetings and documents into knowledge the team can reuse. The brand, the website and the product were all ours.",
-    loop: "/videos/apps/aksum.mp4", film: `${STUDIO}/portfolio/aksum/video-explicativo.mp4`, link: { label: "How we built it", href: "/work/aksum" },
+    loop: "/videos/apps/aksum.mp4", film: `${STUDIO}/portfolio/aksum/video-explicativo.mp4`,
   },
   {
     id: "noticed", name: "Made to be noticed", word: ["Made to be", "noticed"], kind: "Launch film for algoreto",
