@@ -126,7 +126,7 @@ export function mount(canvas, options) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, wordMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, it.w, it.h, 0, gl.RG, gl.FLOAT, it.data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, it.w, it.h, 0, gl.RGBA, gl.FLOAT, it.data);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     Object.assign(word, it, { air: 0, age: 0, ready: true });
   };
@@ -134,7 +134,7 @@ export function mount(canvas, options) {
   // ---- what says hello at the first place: the word, blown up, with the figure as the dot of its i; the figure himself; or the drop
   const hiMap = kit.texture(), hi = { air: options.intro ? 0 : 1, v: 0, w: 1, h: 1, pad: 0, size: 1, stem: 0, top: 0 };
   if (hello === "hi") {
-    const it = inflate(["h\u0131"], options.family, 900, 420, 0.035), ink = (x, y) => it.data[(y * it.w + x) * 2 + 1] > 0.5;
+    const it = inflate(["h\u0131"], options.family, 900, 420, 0.035), ink = (x, y) => it.data[(y * it.w + x) * 4 + 3] > 0.5;
     const column = x => { for (let y = 0; y < it.h; y++) if (ink(x, y)) return y; return -1; };
     let right = it.w - 1;
     while (right > 0 && column(right) < 0) right--;
@@ -143,7 +143,7 @@ export function mount(canvas, options) {
     Object.assign(hi, { w: it.w, h: it.h, pad: it.pad, size: it.size, stem: (left + right) / 2, top: column(Math.round((left + right) / 2)) });
     gl.bindTexture(gl.TEXTURE_2D, hiMap);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, it.w, it.h, 0, gl.RG, gl.FLOAT, it.data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, it.w, it.h, 0, gl.RGBA, gl.FLOAT, it.data);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   }
   /** Where the word is, how big a dot of its picture is and where the stem of the i ends. */

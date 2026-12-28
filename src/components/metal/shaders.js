@@ -163,18 +163,17 @@ void main(){vec2 p=here()-at,q=abs(p)-box.xy;if(max(q.x,q.y)>.5)discard;float px
   if(in_>0.){vec3 f=picture(p);f*=.62+.38*smoothstep(0.,.030,-i);vec2 v=(p-vec2(0.,lift))/full;f+=.035*smoothstep(.0,.9,v.y*.8+v.x*.35-.25)*smoothstep(1.5,.7,v.y*.8+v.x*.35);c=mix(c,f,in_);}
   o=vec4(c*body,body)+under*(1.-body);}`;
 
-/** Letters blown up like balloons, in the same metal. x: how high, y: the letter itself. */
+/** Letters blown up like balloons, in the same metal. xy: the slope, z: how high, w: the letter itself. */
 export const WORD_VERT = `${HEAD}
 uniform vec2 res;uniform vec4 box;uniform float U;out vec2 uv;
 void main(){vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));uv=vec2(q.x,1.-q.y);gl_Position=vec4((box.xy+(q-.5)*box.zw)*U*2./res,0.,1.);}`;
 export const WORD = `${HEAD}
 ${SCREEN}${STUDIO}
 in vec2 uv;uniform sampler2D word,row;uniform vec2 texel;uniform float air,under_;out vec4 o;
-void main(){vec2 T=texture(word,uv).rg;float a=smoothstep(.5-.42,.5+.42,T.g+(min(air,1.)-1.)*.9);vec2 e=texel*1.5;
-  vec2 g=vec2(texture(word,uv+vec2(e.x,0.)).r-texture(word,uv-vec2(e.x,0.)).r,texture(word,uv-vec2(0.,e.y)).r-texture(word,uv+vec2(0.,e.y)).r)/3.;
-  float under=texture(word,uv+vec2(0.,-9.)*texel).g*under_*air;
+void main(){vec4 T=texture(word,uv);float a=smoothstep(.5-.42,.5+.42,T.a+(min(air,1.)-1.)*.9);
+  float under=texture(word,uv+vec2(0.,-9.)*texel).a*under_*air;
   if(a<.004){o=vec4(0.,0.,0.,under);return;}
-  vec3 n=normalize(vec3(-g*(5.2*air),1.));vec3 c=studio(reflect(vec3(0.,0.,-1.),n),uv.x*1.6);c*=.46+.50*smoothstep(0.,.42,T.r*.11);
+  vec3 n=normalize(vec3(-T.xy*(5.2*air),1.));vec3 c=studio(reflect(vec3(0.,0.,-1.),n),uv.x*1.6);c*=.46+.50*smoothstep(0.,.42,T.z*.11);
   vec2 m=(gl_FragCoord.xy+n.xy*U*.5)/res;c=mix(c,c*.35+texture(row,clamp(m,.002,.998)).rgb*.75,.38);c=heated(c,warmth());o=vec4(c*a,a+under*(1.-a));}`;
 
 /** Today's little figure. The same boy of the Journey, poured in metal. */

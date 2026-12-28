@@ -14,7 +14,7 @@ function wear(a, w, h, r) {
   for (let i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(0, (a[i] - 0.5) * r * 1.2 + 0.5));
 }
 
-/** Text blown up like a balloon: how high it is at every point (a sheet of rubber held at the edge of the letters) and the letters themselves. */
+/** Text blown up like a balloon (a sheet of rubber held at the edge of the letters). For every point: its slope to the right and up, its height and the letter itself. */
 export function inflate(lines, family, width = 900, most = 210, worn = 0) {
   const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
   const font = px => `800 ${px}px ${family}`;
@@ -28,7 +28,7 @@ export function inflate(lines, family, width = 900, most = 210, worn = 0) {
   g.lineJoin = "round";
   g.lineWidth = size * 0.035;
   lines.forEach((l, i) => { g.fillText(l, pad, pad + size * 0.76 + i * step); g.strokeText(l, pad, pad + size * 0.76 + i * step); });
-  const paint = g.getImageData(0, 0, W, H).data, ink = new Float32Array(W * H), h = new Float32Array(W * H), out = new Float32Array(W * H * 2), inside = [];
+  const paint = g.getImageData(0, 0, W, H).data, ink = new Float32Array(W * H), h = new Float32Array(W * H), out = new Float32Array(W * H * 4), inside = [];
   for (let i = 0; i < ink.length; i++) ink[i] = paint[i * 4 + 3] / 255;
   if (worn) wear(ink, W, H, Math.round(size * worn));
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (ink[y * W + x] > 0.43) inside.push(y * W + x);
@@ -37,9 +37,11 @@ export function inflate(lines, family, width = 900, most = 210, worn = 0) {
     const go = k & 1 ? 1 : -1;
     for (let j = go > 0 ? 0 : inside.length - 1; j >= 0 && j < inside.length; j += go) {
       const i = inside[j], v = (h[i - 1] + h[i + 1] + h[i - W] + h[i + W] + load) * 0.25;
-      h[i] += (v - h[i]) * 1.82;
+      h[i] += (v - h[i]) * (k < turns - 8 ? 1.82 : 1);
     }
   }
-  for (let i = 0; i < W * H; i++) { out[i * 2] = Math.sqrt(Math.max(0, h[i]) * reach * 0.5); out[i * 2 + 1] = ink[i]; }
+  for (let i = 0; i < W * H; i++) { h[i] = Math.sqrt(Math.max(0, h[i]) * reach * 0.5); out[i * 4 + 2] = h[i]; out[i * 4 + 3] = ink[i]; }
+  // The slope is worked out here: a texture of the height alone is too coarse for it, and the metal would show it.
+  for (const i of inside) { out[i * 4] = (h[i + 1] - h[i - 1]) / 2; out[i * 4 + 1] = (h[i - W] - h[i + W]) / 2; }
   return { data: out, w: W, h: H, pad, size, lines: lines.length };
 }
