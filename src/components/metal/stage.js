@@ -809,8 +809,9 @@ export function mount(canvas, options) {
     last = now;
     frame(clamp(real, 0.001, 0.05));
     // A computer that cannot follow gets a slightly softer picture. If it was only busy for a moment, it gets the good one back.
-    if (real > 0.2 || ++frames < 40) return;
-    slow = mix(slow || real, Math.min(real, 0.05), 0.06);
+    if (real > 0.2) return;
+    if (++frames < 40) { slow = 0; return; }
+    slow = mix(slow || real, Math.min(real, 0.034), 0.06);
     if (slow > 0.0225 && scale > 0.6) { scale *= 0.86; slow = 0; frames = 0; }
     else if (scale < 1 && frames > 300 && slow < 0.0176 && tries) { tries--; scale = Math.min(1, scale / 0.86); slow = 0; frames = 0; }
   };
