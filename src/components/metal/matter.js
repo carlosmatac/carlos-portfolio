@@ -65,7 +65,8 @@ vec3 fire(float x){return mix(mix(vec3(.10,.004,.0),vec3(.95,.12,.01),smoothstep
 vec3 matter(Skin k){vec2 q=k.p*k.f+k.s*.31;float t1=t*.010;vec2 bend=vec2(texture(grain,q*.55+t1).g,texture(grain,q*.55+vec2(.43,.17)-t1).g)-.5;
   float big=texture(grain,q*.52+bend*.16).b,fine=texture(grain,q*1.35-bend*.20+.21).b,rock=texture(grain,q*1.5).g,rx=texture(grain,q*1.5+vec2(.008,0.)).g,ry=texture(grain,q*1.5+vec2(0.,.008)).g;
   float beat=.72+.28*sin(t*1.5+rock*9.+k.p.y*4.),low=1.-.35*k.v;
-  float open=smoothstep(.13,.0,big)*1.05+smoothstep(.10,.0,fine)*.38*smoothstep(.45,.62,rock)+k.l*.95;float heat_=open*beat*low+smoothstep(.60,.78,rock)*.16+k.h*1.25*(1.25-big);
+  float open=smoothstep(.13,.0,big)*1.05+smoothstep(.10,.0,fine)*.38*smoothstep(.45,.62,rock)+k.l*.95;float heat_=open*beat*low+smoothstep(.60,.78,rock)*.16+k.h*1.15*(1.2-big);
+  heat_=min(heat_,mix(1.25,.34+.95*rock+.10*sin(t*2.+rock*14.)+open*.25,smoothstep(.05,.5,k.h)));
   vec3 n=normalize(k.n+vec3(rock-rx,rock-ry,0.)*7.+vec3(0.,0.,.05));float l=max(dot(n,normalize(vec3(-.45,.7,.55))),0.);
   vec3 crust=mix(vec3(.055,.045,.05),vec3(.17,.15,.16),rock)*(.35+1.25*l)*(.30+1.05*k.a*k.a)+gloss(n)*.10;crust=mix(crust,k.tint.rgb*(.3+.8*l),k.tint.a*.55);
   // what is under the crust lights the sides of the crack
