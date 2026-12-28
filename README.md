@@ -27,6 +27,10 @@ plastic around the words about him. An app that opens turns into a screen where 
 silent or with its sound. A few little balls wander about, behind everything
 and away from the words.
 
+Inside a project, and only there, the page does scroll: the screen stays where
+it is and what is on it changes, part by part, to show how it was made. The
+arrow in the corner goes back to the same place in the row.
+
 The drop in the corner opens a box with nine materials: soft plastic (the one of
 the beginning, with the covers in their own colours), metal, jelly, lava, water,
 glass, cake, foil and fur. From the one that is chosen a wave turns everything
@@ -37,9 +41,16 @@ One notch more and the figure jumps into the head. There he becomes a drawing,
 the colour gets loose and what is inside is the journey: the page goes in after
 him, and one notch up at the beginning of the journey comes back out.
 
-- `src/content/apps.ts`: the five projects, their words, films and links.
+- `src/content/apps.ts`: the five projects, their words, films and links, and
+  the parts that tell how each one was made.
 - `src/components/metal/MetalHome.tsx`: the page and its words, which are real
   text. Without WebGL or JavaScript they make an ordinary page.
+- `src/components/metal/MetalProject.tsx`: a project that is open: the scroll,
+  the words of each part and the places where the canvas draws the balls and the
+  arrow (`.mt-ball`).
+- `src/components/metal/reel.js`: what can be on the screen (a film, a picture,
+  two halves to compare, something to turn round, a long page) and `live.js`,
+  the drawings that are done while they are watched.
 - `src/components/metal/stage.js`: what happens when: the row, the drop, the
   figure, the project that opens and the fall into the journey (`dive`).
 - `src/components/metal/shaders.js`: the metal, the glass of the edges, the
@@ -54,6 +65,19 @@ him, and one notch up at the beginning of the journey comes back out.
   how far the nearest contour is).
 
 In development `window.metal.step(seconds)` moves the time by hand.
+
+### A new project
+
+1. Its icon, in `public/images/apps/`, and a short silent loop in
+   `public/videos/apps/`.
+2. Its entry in `src/content/apps.ts`, with three to five `parts`. Each part is a
+   short title, two or three sentences that anybody understands and something to
+   see: the plan next to the result, the model that turns round, the page, a
+   demo. If Blender was used, Blender is shown.
+3. What the parts show goes in `public/images/made/` and `public/videos/made/`.
+   The two halves of a comparison are one file, the plan on top of the result, so
+   that they are always at the same moment.
+4. `npm test` checks that every file is there and that the words fit.
 
 ## The journey
 

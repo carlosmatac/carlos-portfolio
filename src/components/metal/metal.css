@@ -1,7 +1,7 @@
 /* The home page: one fixed white screen. The canvas draws, the words sit on top. */
 html:has(.mt) { background: #fff; color-scheme: light; }
 html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overscroll-behavior: none; }
-.mt { --ink: #0b0c10; --quiet: #6a6e78; --hello: 0; --about: 0; --ring: 34cqh; --words: 47cqh; --dark: 0; --ready: 0; position: fixed; z-index: 10; inset: 0; overflow: hidden; container-type: size; background: #fff; color: var(--ink); font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; user-select: none; -webkit-user-select: none; }
+.mt { --ink: #0b0c10; --quiet: #6a6e78; --hello: 0; --about: 0; --ring: 34cqh; --words: 47cqh; --dark: 0; --ready: 0; --deep: 0; position: fixed; z-index: 10; inset: 0; overflow: hidden; container-type: size; background: #fff; color: var(--ink); font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; user-select: none; -webkit-user-select: none; }
 .mt[data-mode="live"] { touch-action: none; }
 .mt[data-climbing][data-mode="wait"] { opacity: 0; }
 .mt button, .mt a { font: inherit; letter-spacing: inherit; color: inherit; }
@@ -62,15 +62,45 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 .mt-fall, .mt-doors > * { display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px !important; border-radius: 999px; background: var(--ink) !important; color: #fff !important; font-size: 15px; font-weight: 500; transition: background .25s; }
 .mt-fall:hover { background: #1f3a9e !important; }
 
-/* What is said about the open app: under its name, next to the screen that the canvas draws. --words is where the name stands. */
-.mt-project { position: absolute; z-index: 2; left: 4cqw; top: calc(var(--words) + 4.2cqh); width: 27cqw; font-size: clamp(15px, 1.05cqw, 20px); line-height: 1.45; animation: mt-in .6s .55s both cubic-bezier(.2, .8, .2, 1); }
-.mt-project p { margin: 0; color: #40444d; text-wrap: pretty; }
-.mt-project .mt-kind { margin-bottom: .35em; font-weight: 600; color: var(--ink); }
+/* A project that is open: what scrolls is this layer, on top of the canvas. Its words stay in one place and take turns; --words is where the big title stands
+   and --deep how many parts have gone by. The distance they move is LIFT, in stage.js. */
+.mt-project { position: absolute; z-index: 2; inset: 0; }
+.mt-roll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y proximity; scrollbar-width: none; touch-action: pan-y; }
+.mt-roll:focus { outline: none; }
+.mt-stay { position: sticky; top: 0; height: 100cqh; margin-bottom: -100cqh; animation: mt-in .6s .55s both cubic-bezier(.2, .8, .2, 1); }
+.mt-stop { height: 100cqh; scroll-snap-align: start; }
+.mt-part { --d: calc(var(--k) - var(--deep)); --far: max(var(--d), -1 * var(--d)); position: absolute; left: 4cqw; top: calc(var(--words) + 4.2cqh); width: 27cqw; font-size: clamp(15px, 1.05cqw, 20px); line-height: 1.45; opacity: calc((.44 - var(--far)) / .26); transform: translateY(calc(var(--d) * 22cqh)); pointer-events: none; }
+.mt-part[data-on="yes"] :is(button, a) { pointer-events: auto; }
+.mt-part p { margin: 0; color: #40444d; text-wrap: pretty; }
+.mt-part .mt-kind { margin-bottom: .35em; font-weight: 600; color: var(--ink); }
+/* The canvas writes them. */
+.mt-part h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 @keyframes mt-in { from { opacity: 0; transform: translateY(10px); } }
 .mt-doors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2.8cqh; }
 .mt-doors > :hover { background: #1f3a9e !important; }
 .mt-doors > :not(:first-child) { background: #eceef2 !important; color: var(--ink) !important; }
 .mt-doors > :not(:first-child):hover { background: #dde1e9 !important; }
+
+/* Where the canvas puts a ball, as big as this. */
+.mt-ball { display: block; flex: none; width: 34px; height: 34px; }
+.mt-picks { display: flex; flex-wrap: wrap; gap: 6px 0; margin: 2.2cqh -20px 0 -10px; }
+.mt .mt-picks button { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 50px; max-width: 92px; padding: 5px min(.75cqw, 11px); font-size: 13px; line-height: 1.15; color: var(--quiet); transition: color .2s; }
+/* Too many for one line. */
+.mt-picks:has(:nth-child(7)) .mt-ball { width: 26px; height: 26px; }
+.mt .mt-picks:has(:nth-child(7)) button { min-width: 0; padding-inline: 5px; }
+.mt .mt-picks button:hover { color: var(--ink); }
+.mt .mt-picks button[aria-pressed="true"] { font-weight: 650; color: var(--ink); }
+
+/* The arrow that goes back to the row, opposite the drop of the texture, and how far down this is, in between. */
+.mt .mt-back { position: absolute; left: 22px; bottom: 22px; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 16px 0 10px; border-radius: 999px; font-size: 15px; font-weight: 500; animation: mt-in .5s .7s both cubic-bezier(.2, .8, .2, 1); }
+.mt-back .mt-ball { width: 52px; height: 52px; }
+.mt-dots { position: absolute; left: 50%; bottom: 36px; display: flex; transform: translateX(-50%); animation: mt-ask-in .5s .8s both; }
+@keyframes mt-ask-in { from { opacity: 0; } }
+.mt .mt-dots button { display: grid; place-items: center; width: 24px; height: 44px; }
+.mt-dots .mt-ball { width: 15px; height: 15px; }
+.mt-dots span { position: absolute; left: 100%; top: 0; margin-left: 12px; line-height: 44px; font-size: 14px; white-space: nowrap; color: var(--quiet); pointer-events: none; transition: opacity .3s; }
+.mt-dots span i { font-style: normal; }
+.mt-dots span[data-on="no"] { opacity: 0; }
 
 @media (max-width: 720px) {
   .mt-bar { grid-template-columns: 1fr auto; padding: 14px 16px; }
@@ -93,16 +123,29 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-about ul, .mt-fall { position: absolute; left: 50%; translate: -50% 0; margin: 0; }
   .mt-about ul { top: calc(50% + min(35cqh, 43cqw) + 78px); }
   .mt-fall { top: calc(50% + min(35cqh, 43cqw) + 136px); width: max-content; }
-  .mt-project { left: 20px; right: 20px; width: auto; font-size: clamp(15px, 4.1cqw, 21px); }
-  .mt-doors { margin-top: 18px; }
+  .mt-part { left: 20px; right: 20px; width: auto; font-size: clamp(15px, 3.95cqw, 21px); line-height: 1.4; }
+  .mt-doors { margin-top: 16px; }
+  .mt-picks { justify-content: flex-start; margin: 10px 0 0 -8px; }
+  .mt .mt-picks button { min-width: 42px; padding: 4px 6px; font-size: 12px; }
+  .mt-ball { width: 30px; height: 30px; }
+  .mt .mt-back { left: 8px; bottom: 12px; height: 60px; padding: 0 8px; font-size: 13px; gap: 8px; }
+  .mt-back .mt-ball { width: 44px; height: 44px; }
+  .mt-dots { bottom: 20px; left: auto; right: 14px; transform: none; }
+  .mt .mt-dots button { width: 22px; }
+  .mt-dots span { display: none; }
 }
-/* A film takes the corner of the drop. */
 /* Where there is no room for both, the box is over the words. */
 @media (max-width: 1080px), (max-aspect-ratio: 4/5) {
   .mt :is(.mt-hello, .mt-about, .mt-label) { filter: opacity(1); transition: filter .25s; }
   .mt[data-boxed="yes"] :is(.mt-hello, .mt-about, .mt-label) { filter: opacity(0); pointer-events: none; }
 }
-@media (max-height: 760px) { .mt[data-open="yes"] .mt-matter { display: none; } }
+/* On a short screen, everything closer together. */
+@media (min-width: 721px) and (max-height: 700px) {
+  .mt-part { font-size: 14px; line-height: 1.4; }
+  .mt-picks { margin-top: 1.4cqh; }
+  .mt-doors { margin-top: 1.8cqh; gap: 6px; }
+  .mt-doors > * { min-height: 38px; padding: 0 14px !important; font-size: 14px; }
+}
 /* A phone on its side. */
 @media (max-height: 480px) {
   .mt-hello { bottom: 14px; row-gap: 0; }
@@ -112,7 +155,8 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
   .mt-label { top: 72cqh; font-size: 13px; }
   .mt-label b { font-size: 15px; }
   .mt-about p { display: none; }
-  .mt-project { font-size: 13px; line-height: 1.35; }
+  .mt[data-open="yes"] .mt-matter { display: none; }
+  .mt-part { font-size: 13px; line-height: 1.35; }
   .mt-doors { gap: 6px; margin-top: 8px; }
   .mt-doors > * { min-height: 40px; padding: 0 14px !important; font-size: 13px; }
 }
@@ -131,3 +175,6 @@ html:has(.mt[data-mode="wait"], .mt[data-mode="live"]) { overflow: hidden; overs
 .mt[data-mode="plain"] .mt-apps button { font-size: 24px; font-weight: 600; text-align: left; pointer-events: none; }
 .mt[data-mode="plain"] .mt-apps button span { display: block; font-size: 16px; font-weight: 400; color: var(--quiet); }
 .mt[data-mode="plain"] .mt-apps a { margin-right: 16px; text-decoration: underline; }
+.mt[data-mode="plain"] .mt-apps :is(img, video) { display: block; width: 100%; margin: 12px 0; border-radius: 12px; }
+.mt[data-mode="plain"] .mt-apps figure { margin: 0; }
+.mt[data-mode="plain"] .mt-apps figcaption { font-size: 14px; color: var(--quiet); }
