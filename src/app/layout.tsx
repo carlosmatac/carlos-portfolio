@@ -9,6 +9,7 @@ import { site } from "@/content/site";
 const display = Inter_Tight({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.carlosmatac.com"),
   title: "Carlos Mata",
   description:
     "Carlos Mata, creative director and software engineer in Madrid. Selected work in web, product and AI film.",
@@ -20,6 +21,8 @@ export const metadata: Metadata = {
     description: "Creative director and software engineer in Madrid.",
     type: "website",
   },
+  // The picture is opengraph-image.jpg, beside this file; every page inherits it.
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
